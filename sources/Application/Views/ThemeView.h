@@ -83,7 +83,7 @@ private:
   uint8_t selectedColor_ = 0;
   uint8_t selectedColorComponent_ = 0;
   etl::vector<UIActionField, 2> actionField_;                     // For Import/Export buttons
-  etl::vector<UITextField<MAX_THEME_NAME_LENGTH>, 1> textFields_; // For theme name input
+  etl::vector<UITextField<MAX_THEME_NAME_LENGTH>, 1> textField_; // For theme name input
   StringVariable<MAX_THEME_NAME_LENGTH> themeNameVar_;
 
   // Reference to the theme name field for direct access

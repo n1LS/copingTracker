@@ -156,9 +156,10 @@ ProjectView::ProjectView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
 
   // Project name
   Variable *v = project_->FindVariable(Token::VarProjectName);
-  auto label = etl::make_string_with_capacity<MAX_UITEXTFIELD_LABEL_LENGTH>("Project");
+  auto label = etl::make_string_with_capacity<MAX_UITEXTFIELD_LABEL_LENGTH>("Project  ");
   auto defaultName = etl::make_string_with_capacity<MAX_PROJECT_NAME_LENGTH>(UNNAMED_PROJECT_NAME);
   textField_.emplace_back(*v, position, label, Token::ActionProjectRename, defaultName);
+  textField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   nameField_ = &textField_.back();
   nameField_->AddObserver(*this);
   fieldList_.insert(fieldList_.end(), nameField_);
@@ -181,7 +182,8 @@ ProjectView::ProjectView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
   // Scale root
   position.y_ += 2;
   v = project_->FindVariable(Token::VarScaleRoot);
-  intVarField_.emplace_back(position, *v, "Scale root   :%s", 0, 11, 1, 1);
+  intVarField_.emplace_back(position, *v, "Scale root   :%-12s", 0, 11, 1, 1);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   // if scale name is not found, set the default chromatic scale
@@ -190,37 +192,43 @@ ProjectView::ProjectView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
     v->SetInt(0);
   }
   position.y_ += 1;
-  intVarField_.emplace_back(position, *v, "Scale        :%s", 0, numScales - 1, 1, 10);
+  intVarField_.emplace_back(position, *v, "Scale        :%-12s", 0, numScales - 1, 1, 10);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   v = project_->FindVariable(Token::VarTranspose);
   position.y_ += 1;
-  intVarField_.emplace_back(position, *v, "Transpose    :%d", -48, 48, 0x1, 0xC);
+  intVarField_.emplace_back(position, *v, "Transpose    :%-12d", -48, 48, 0x1, 0xC);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   // Phrase length
   position.y_ += 2;
   v = project_->FindVariable(Token::VarPhraseLength);
-  intVarField_.emplace_back(position, *v, "Phrase length:%d", 2, 16, 1, 4);
+  intVarField_.emplace_back(position, *v, "Phrase length:%-12d", 2, 16, 1, 4);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   // Phrase division
   position.y_ += 1;
   v = project_->FindVariable(Token::VarPhraseDivision);
-  intVarField_.emplace_back(position, *v, "Steps/Beat   :%d", 2, 16, 1, 4);
+  intVarField_.emplace_back(position, *v, "Steps/Beat   :%-12d", 2, 16, 1, 4);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   // Master volume
   position.y_ += 2;
   v = project_->FindVariable(Token::VarMasterVolume);
-  intVarField_.emplace_back(position, *v, "Master volume:%d%%", 0, 100, 1, 5);
+  intVarField_.emplace_back(position, *v, "Master volume:%3d%%        ", 0, 100, 1, 5);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   // Tempo
   position.y_ += 1;
   v = project_->FindVariable(Token::VarTempo);
-  tempoField_.emplace_back(Token::ActionBPMChanged, position, *v, "Tempo        :" char_symbol_bpm_s " %d", MIN_TEMPO,
+  tempoField_.emplace_back(Token::ActionBPMChanged, position, *v, "Tempo        :" char_symbol_bpm_s " %-10d", MIN_TEMPO,
                            MAX_TEMPO, 1, 10);
+  tempoField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &tempoField_.back());
   tempoField_.back().AddObserver(*this);
 

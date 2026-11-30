@@ -48,75 +48,86 @@ DeviceView::DeviceView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
 
   Variable *v;
   v = config->FindVariable(Token::VarMidiDevice);
-  intVarField_.emplace_back(position, *v, "MIDI device  :%s", 0, 3, 1, 1);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
+  intVarField_.emplace_back(position, *v, "MIDI device  :%-12s", 0, 3, 1, 1);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
+  fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   position.y_ += 1;
   v = config->FindVariable(Token::VarMidiSync);
   // just hardcode max of 1, as only settings are "off" & "send"
-  intVarField_.emplace_back(position, *v, "MIDI sync    :%s", 0, 1, 1, 1);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
+  intVarField_.emplace_back(position, *v, "MIDI sync    :%-12s", 0, 1, 1, 1);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
+  fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   position.y_ += 1;
   v = config->FindVariable(Token::VarLineOut);
-  intVarField_.emplace_back(position, *v, "Line Out Mode:%s", 0, 2, 1, 1);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
+  intVarField_.emplace_back(position, *v, "Line Out Mode:%-12s", 0, 2, 1, 1);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
+  fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   position.y_ += 1;
   v = config->FindVariable(Token::VarMirrorUI);
-  intVarField_.emplace_back(position, *v, "mirrorUI     :%s", 0, 1, 1, 1);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
+  intVarField_.emplace_back(position, *v, "mirrorUI     :%-12s", 0, 1, 1, 1);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
+  fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   position.y_ += 1;
   v = config->FindVariable(Token::VarKeyDelay);
   intVarField_.emplace_back(position, *v, "Key delay/rep:%3d", 250, 750, 1, 100);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
+  fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   v = config->FindVariable(Token::VarKeyRepeat);
-  intVarField_.emplace_back(position + GUIPoint(18, 0), *v, "/:%d", 10, 200, 1, 10);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
+  intVarField_.emplace_back(position + GUIPoint(18, 0), *v, "/:%-6d", 10, 200, 1, 10);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
+  fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   position.y_ += 1;
   v = config->FindVariable(Token::VarMetronomeEnabled);
-  intVarField_.emplace_back(position, *v, "Metronome    :%s", 0, 1, 1, 1);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
+  intVarField_.emplace_back(position, *v, "Metronome    :%-12s", 0, 1, 1, 1);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
+  fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   position.y_ += 2;
   v = config->FindVariable(Token::VarPreviewVolume);
-  intVarField_.emplace_back(position, *v, "Preview vol. :%2d", 0, 99, 1, 10);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
+  intVarField_.emplace_back(position, *v, "Preview vol. :%-12d", 0, 99, 1, 10);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
+  fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   position.y_ += 1;
   v = config->FindVariable(Token::VarBacklightLevel);
   // MIN brightness is 0xF (15)
-  intVarField_.emplace_back(position, *v, "Brightness   :%2.2X", 0xF, 0xFF, 1, 16);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
+  intVarField_.emplace_back(position, *v, "Brightness   :%-12.2X", 0xF, 0xFF, 1, 16);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
+  fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   position.y_ += 1;
   v = config->FindVariable(Token::VarImportResampler);
-  intVarField_.emplace_back(position, *v, "ImprtResample:%s", 0, v->GetListSize() - 1, 1, 1);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
+  intVarField_.emplace_back(position, *v, "ImprtResample:%-12s", 0, v->GetListSize() - 1, 1, 1);
   intVarField_.back().AddObserver(*this);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
+  fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   position.y_ += 1;
   v = config->FindVariable(Token::VarConfigCommandPicker);
-  intVarField_.emplace_back(position, *v, "Command input:%s", 0, v->GetListSize() - 1, 1, 1);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
+  intVarField_.emplace_back(position, *v, "Command input:%-12s", 0, v->GetListSize() - 1, 1, 1);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
+  fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   position.y_ += 2;
   actionField_.emplace_back("Theme settings", Token::ActionShowTheme, position);
-  fieldList_.insert(fieldList_.end(), &actionField_.back());
   actionField_.back().AddObserver(*this);
+  fieldList_.insert(fieldList_.end(), &actionField_.back());
 
 #ifdef __PICO__
   position.y_ += 2;

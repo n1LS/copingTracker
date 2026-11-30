@@ -16,7 +16,7 @@
   #define FIXED(Y, A) static constexpr Color Y = A;
 
 #define KEY(x) (x ? LIGHT_BLUE : BLUE)
-#define INPUT(x) (x ? LIGHT_CYAN : LIGHT_CYAN)
+#define INPUT(x) (x ? LIGHT_RED : WHITE)
 #define BUTTON(x) (x ? LIGHT_BLUE : BLUE)
 struct Theme {
 

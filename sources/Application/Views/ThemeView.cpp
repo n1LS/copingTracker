@@ -69,8 +69,9 @@ ThemeView::ThemeView(GUIWindow &w, ViewData *data)
   themeNameVar_.SetString(currentThemeName.c_str(), false);
 
   // Add the text field
-  textFields_.emplace_back(themeNameVar_, position, label, Token::ActionThemeName, defaultValue);
-  themeNameField_ = &textFields_.back();
+  textField_.emplace_back(themeNameVar_, position, label, Token::ActionThemeName, defaultValue);
+  textField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
+  themeNameField_ = &textField_.back();
   themeNameField_->AddObserver(*this);
   fieldList_.insert(fieldList_.end(), themeNameField_);
 
@@ -83,9 +84,10 @@ ThemeView::ThemeView(GUIWindow &w, ViewData *data)
 
   // TEXT case Selection
   Variable *caseVar = config->FindVariable(Token::VarTextCase);
-  intVarField_.emplace_back(position, *caseVar, "Text Case:%s", 0, TextCase::Count - 1, 1, TextCase::Count - 1);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
+  intVarField_.emplace_back(position, *caseVar, "Text Case:%-16s", 0, TextCase::Count - 1, 1, TextCase::Count - 1);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
+  fieldList_.insert(fieldList_.end(), &intVarField_.back());
   position.y_ += 1;
 
   // Colors 0..15

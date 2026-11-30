@@ -17,6 +17,9 @@
 
 static const char *buttonText[MBL_LAST] = {"Ok", "Yes", "Cancel", "No", "Stop", "Autosave", "Project"};
 
+// number of spaces drawn before and after each button text
+static const int kButtonPadding = 1;
+
 bool MessageBox::inUse_ = false;
 alignas(MessageBox) static unsigned char MessageBoxStorage[sizeof(MessageBox)];
 void *MessageBox::storage_ = MessageBoxStorage;
@@ -105,7 +108,7 @@ void MessageBox::DrawView() {
 
   for (int i = 0; i < buttonCount_; i++) {
     const char *text = buttonText[button_[i]];
-    buttonWidth += strlen(text) + 2; // +2 for border chars
+    buttonWidth += strlen(text) + 2 * kButtonPadding + 2; // padding on both sides + 2 for border chars
   }
 
   // Ensure width is at least as wide as the buttons, title and messages
@@ -140,6 +143,7 @@ void MessageBox::DrawView() {
 
     const char *text = buttonText[button_[i]];
     int textLen = (int)strlen(text);
+    int innerLen = textLen + 2 * kButtonPadding; // text including padding
 
     // Draw left border
     SetColor(Theme::Dialog::Button::bg(sel));
@@ -149,18 +153,22 @@ void MessageBox::DrawView() {
     // Draw button text
     SetColor(Theme::Dialog::Button::fg(sel));
     SetBackgroundColor(Theme::Dialog::Button::bg(sel));
-    DrawString(buttonStartX + 1, y, text);
+    for (int p = 0; p < kButtonPadding; p++) {
+      DrawChar(buttonStartX + 1 + p, y, ' ');
+      DrawChar(buttonStartX + 1 + kButtonPadding + textLen + p, y, ' ');
+    }
+    DrawString(buttonStartX + 1 + kButtonPadding, y, text);
 
     // Draw right border
     SetColor(Theme::Dialog::Button::bg(sel));
     SetBackgroundColor(Theme::Dialog::bg);
-    DrawChar(buttonStartX + 1 + textLen, y, char_button_right(down));
+    DrawChar(buttonStartX + 1 + innerLen, y, char_button_right(down));
 
     if (sel) {
-      focusRect_ = GUIRect(buttonStartX + left_, y + top_, textLen + 2, 1);
+      focusRect_ = GUIRect(buttonStartX + left_, y + top_, innerLen + 2, 1);
     }
 
-    buttonStartX += textLen + 3; // text + left border + right border + 1 space between buttons
+    buttonStartX += innerLen + 3; // padded text + left border + right border + 1 space between buttons
   }
 }
 
