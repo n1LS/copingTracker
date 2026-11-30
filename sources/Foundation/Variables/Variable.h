@@ -46,7 +46,7 @@ public:
   virtual etl::string<MAX_VARIABLE_STRING_LENGTH> GetPersistenceString();
   void SetBool(bool value, bool notify = true);
   bool GetBool();
-  void CopyFrom(Variable &other);
+  virtual void CopyFrom(Variable &other);
   // Not very clean !
   uint8_t GetListSize();
   const char *const *GetListPointer();
@@ -55,6 +55,19 @@ public:
   // Check if the current value differs from the default value
   virtual bool IsModified();
 
+  // A variable that is not persistent is left out when saving. For variables that only hook other state into the
+  // variable handling (reset, modified check, clone) and have no value of their own to save.
+  bool IsPersistent() const {
+    return persist_;
+  }
+
+protected:
+  void SetPersistent(bool persist) {
+    persist_ = persist;
+  }
+
+public:
+
 protected:
   virtual void onChange() {};
   void setStringValue(const char *value);
@@ -62,6 +75,7 @@ protected:
   Token id_;
   Type type_;
   uint8_t listSize_ = 0;
+  bool persist_ = true;
 
   union {
     int int_;

@@ -17,6 +17,9 @@
 // the lists as the text of the chosen option (so they survive a change of the order of the options), strings as
 // strings.
 inline void WriteVariableJson(JsonWriter &writer, Variable &variable) {
+  if (!variable.IsPersistent()) {
+    return;
+  }
   switch (variable.GetType()) {
     case Variable::BOOL:
       writer.Bool(variable.GetName(), variable.GetBool());
