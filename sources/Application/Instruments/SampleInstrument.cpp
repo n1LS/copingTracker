@@ -47,7 +47,6 @@ bool SampleInstrument::useDirtyDownsampling_ = false;
 
 SlicePointsVariable::SlicePointsVariable(SampleInstrument &instrument)
     : Variable(Token::SampleInstrumentSlicePoints, 0), instrument_(instrument) {
-  SetPersistent(false);
 }
 
 void SlicePointsVariable::CopyFrom(Variable &other) {

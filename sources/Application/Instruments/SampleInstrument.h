@@ -49,6 +49,9 @@ public:
   virtual void CopyFrom(Variable &other) override;
   virtual void Reset() override;
   virtual bool IsModified() override;
+  virtual bool IsPersistent() override {
+    return false;
+  }
 
 private:
   SampleInstrument &instrument_;

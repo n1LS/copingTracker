@@ -13,7 +13,7 @@
     return selected ? A : B;                                                                                           \
   }
 
-  #define FIXED(Y, A) static constexpr Color Y = A;
+#define FIXED(Y, A) static constexpr Color Y = A;
 
 #define KEY(x) (x ? LIGHT_BLUE : BLUE)
 #define INPUT(x) (x ? LIGHT_RED : WHITE)
@@ -25,40 +25,40 @@ struct Theme {
     FIXED(warn, LIGHT_YELLOW)
     FIXED(normal, GREEN)
   };
-  
+
   struct Data {
     FIXED(negative, LIGHT_RED)
     FIXED(positive, LIGHT_GREEN)
   };
-  
+
   struct Waveform {
     FIXED(normal, LIGHT_GRAY)
     FIXED(baseline, GRAY)
     SWITCHABLE(marker, LIGHT_CYAN, CYAN)
     SWITCHABLE(border, LIGHT_BLUE, BLUE)
   };
-  
+
   struct Input {
     FIXED(cursor, LIGHT_RED)
     FIXED(placeholder, LIGHT_GRAY)
     SWITCHABLE(bg, INPUT(1), BLACK)
     SWITCHABLE(fg, BLACK, INPUT(0))
   };
-  
+
   struct InstrumentInput {
     FIXED(cursor, LIGHT_YELLOW)
     FIXED(placeholder, LIGHT_GRAY)
     SWITCHABLE(bg, WHITE, GRAY)
     SWITCHABLE(fg, LIGHT_RED, WHITE)
   };
-  
+
   struct PanelInput {
     FIXED(cursor, LIGHT_YELLOW)
     FIXED(placeholder, GRAY)
     SWITCHABLE(bg, WHITE, LIGHT_GRAY)
     SWITCHABLE(fg, LIGHT_RED, GRAY)
   };
-  
+
   struct SemanticColors {
     FIXED(offScale, LIGHT_YELLOW)
     FIXED(pitch, MAGENTA)
@@ -68,22 +68,22 @@ struct Theme {
     FIXED(effect, LIGHT_BLUE)
     FIXED(table, LIGHT_GRAY)
   };
-  
+
   struct Button {
     SWITCHABLE(bg, BUTTON(0), BLACK)
     SWITCHABLE(fg, WHITE, BUTTON(1))
   };
-  
+
   struct PanelButton {
     SWITCHABLE(bg, BUTTON(0), LIGHT_GRAY)
     SWITCHABLE(fg, WHITE, BUTTON(1))
   };
-  
+
   struct Notes {
     SWITCHABLE(bg, KEY(1), KEY(0))
     SWITCHABLE(fg, BLACK, BLACK)
   };
-  
+
   struct View {
     struct Title {
       FIXED(bg, KEY(0))
@@ -93,19 +93,19 @@ struct Theme {
     struct Map {
       SWITCHABLE(bg, KEY(1), Theme::View::bg)
       SWITCHABLE(fg, BLACK, Theme::View::fg)
-    };  
+    };
 
     FIXED(bg, BLACK)
     FIXED(fg, WHITE)
     FIXED(legend, LIGHT_GRAY)
     SWITCHABLE(empty, LIGHT_RED, LIGHT_BLUE)
-    
+
     FIXED(inactive, GRAY)
     // the load of core 0 (device), next to the one of core 1
     FIXED(uiLoad, LIGHT_GRAY)
     FIXED(scrollbar, LIGHT_GRAY)
     FIXED(separator, GRAY)
-    
+
     SWITCHABLE(index, LIGHT_CYAN, CYAN)
     SWITCHABLE(help, WHITE, LIGHT_GRAY)
 
@@ -122,7 +122,7 @@ struct Theme {
     struct Selection {
       SWITCHABLE(bg, LIGHT_CYAN, Theme::View::bg)
       SWITCHABLE(fg, BLACK, Theme::View::fg)
-    };  
+    };
 
     struct Button {
       SWITCHABLE(fg, BLACK, WHITE)

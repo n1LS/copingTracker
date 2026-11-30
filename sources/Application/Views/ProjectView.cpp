@@ -226,8 +226,8 @@ ProjectView::ProjectView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
   // Tempo
   position.y_ += 1;
   v = project_->FindVariable(Token::VarTempo);
-  tempoField_.emplace_back(Token::ActionBPMChanged, position, *v, "Tempo        :" char_symbol_bpm_s " %-10d", MIN_TEMPO,
-                           MAX_TEMPO, 1, 10);
+  tempoField_.emplace_back(Token::ActionBPMChanged, position, *v, "Tempo        :" char_symbol_bpm_s " %-10d",
+                           MIN_TEMPO, MAX_TEMPO, 1, 10);
   tempoField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &tempoField_.back());
   tempoField_.back().AddObserver(*this);

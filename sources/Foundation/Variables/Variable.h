@@ -56,18 +56,11 @@ public:
   virtual bool IsModified();
 
   // A variable that is not persistent is left out when saving. For variables that only hook other state into the
-  // variable handling (reset, modified check, clone) and have no value of their own to save.
-  bool IsPersistent() const {
-    return persist_;
+  // variable handling (reset, modified check, clone) and have no value of their own to save. A virtual and no flag,
+  // a flag would grow every Variable by 4 bytes (padding).
+  virtual bool IsPersistent() {
+    return true;
   }
-
-protected:
-  void SetPersistent(bool persist) {
-    persist_ = persist;
-  }
-
-public:
-
 protected:
   virtual void onChange() {};
   void setStringValue(const char *value);
@@ -75,7 +68,6 @@ protected:
   Token id_;
   Type type_;
   uint8_t listSize_ = 0;
-  bool persist_ = true;
 
   union {
     int int_;
