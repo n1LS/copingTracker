@@ -256,13 +256,13 @@ F 7                        8
 0                             
 4                          8  
 SongChordsNav                 
-F 7         F  9           8  
+F 7         F  C        9  8  
 0                             
 ù Unmute *  ò  Workspace   ∞∞∞
-F 7         F  9           8  
+F 7         F  C      9    8  
 0                             
 õ Stop      ó  Chain       ∞∞∞
-F 7         F  9           8  
+F 7         F  C    9      8  
 0                             
 ü Mute      ô  Mixer       ∞∞∞
 F 7         F  7           8  
@@ -316,13 +316,13 @@ F 7    0                   8
 0                          8  
 4                          8  
 ChainChordsNav                
-F 7    9    F 79        79 8  
+F 7    9    F 7C     9  79 8  
 0                             
 õ Play      ö  Song        ∞∞∞
-F 7   9    7F 79        79 8  
+F 7   9    7F C      9  79 8  
 0                             
 ü Mute      ó  Phrase      ∞∞∞
-F 7         F 79        79 8  
+F 7         F 7C        79 8  
 0                             
 ú Solo      ô  Generator   ∞∞∞
 F 7            9     7     8  
@@ -376,16 +376,16 @@ F 7   0                    8
 0                          8  
 4                          8  
 PhraseChordsNav               
-F 7   F9    F 79      7    8  
+F 7   F9    F C       7    8  
 0                             
 ü Mute      ò  Groove      ∞∞∞
-F 7   9 7   F 79      7    8  
+F 7   9 7   F C     9 7    8  
 0                             
 õ Play      ö  Chain       ∞∞∞
-F 7    9    F 79         7 8  
+F 7    9    F C          7 8  
 0                             
 ú Solo      ó  Instrument  ∞∞∞
-F 7         F 79      7    8  
+F 7         F C        7   8  
 0                             
 ù Unmute    ô  Table       ∞∞∞
 0                          8  
@@ -436,13 +436,13 @@ F 7   0                    8
 0                          8  
 4                          8  
 TableChordsNav                
-F 7   9     F 9         7  8  
+F 7   9     F 9C      9 7  8  
 0                             
 õ Play      ò  Phrase      ∞∞∞
-9       7   F  9        7  8  
+9       7   F C       9 7  8  
 0                             
             ö  Mixer       ∞∞∞
-0           F  9        0  8  
+0           F C      9  0  8  
 0                             
             ó  Table       ∞∞∞
 0                          8  
@@ -451,10 +451,10 @@ F 7   9     F 9         7  8
 0                          8  
 4                          8  
 Table2ChordsNav               
-F 7   F9    F  9         7 8  
+F 7   F9    F  C          78  
 0                             
 õ Play      ò  Instrument  ∞∞∞
-9           F  9         7 8  
+9           F  C     9   7 8  
 0                             
             ö  Table       ∞∞∞
 9            0             8  
@@ -511,10 +511,10 @@ F 7   0                    8
 0                          8  
 4                          8  
 GrooveChordsNav               
-F 7   F9    F  9          78  
+F 7   F9    F C          978  
 0                             
 õ Play      ö  Workspace   ∞∞∞
-9     7     F  9          78  
+9     7     F C       9   78  
 0                             
             ô  Phrase      ∞∞∞
 0                          8  
@@ -571,16 +571,16 @@ F 7      0                 8
 0                          8  
 4                          8  
 RollChordsNav                 
-F 7   9     F 9            8  
+F 7   9     F 9C       9   8  
 0                             
 ü Mute      ò  Groove      ∞∞∞
-F 7   9 7   F 9            8  
+F 7   9 7   F C        9   8  
 0                             
 õ Play      ö  Chain       ∞∞∞
-F 7       9 F 9          7 8  
+F 7       9 F C          7 8  
 0                             
 ú Solo      ó  Instrument  ∞∞∞
-F 7       9 F 9          7 8  
+F 7       9 F 9C       9 7 8  
 0                             
 ù Unmute    ô  Table       ∞∞∞
 0                          8  

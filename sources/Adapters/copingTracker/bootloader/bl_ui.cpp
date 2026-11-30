@@ -13,6 +13,7 @@
 #include "Foundation/Types/Colors.h"
 #include "bl_config.h"
 #include "bl_flash_logic.h"
+#include "bl_keys.h"
 #include "bl_log.h"
 #include "bl_menu.h"
 #include "bl_path_utils.h"
@@ -20,11 +21,48 @@
 #include "hardware/structs/watchdog.h"
 #include "hardware/watchdog.h"
 #include "pico/time.h"
-#include <cstring>
 
-// ── App trace reporting ─────────────────────────────────────────────────────
+namespace {
 
-static void report_app_boot_trace() {
+constexpr uint32_t kDebounceMs = 25;
+// Window after startup in which a held key cancels the auto boot.
+constexpr uint32_t kQuickBootWindowMs = 50;
+// Gives the display a moment to settle before the device resets.
+constexpr uint32_t kResetDelayMs = 100;
+
+// Everything the menu needs to know, in one place.
+struct UiState {
+  bool sd_ready = false;
+  Uf2FileEntry files[kMaxUf2Files] = {};
+  int count = 0;
+  int selected = 0;
+  char installed_firmware[64] = {0};
+  char installed_bin[80] = {0};
+  bool dirty = true; // the list needs to be redrawn
+
+  bool hasInstalled() const {
+    return installed_bin[0] != 0;
+  }
+
+  bool isInstalled(const char *path) const {
+    return hasInstalled() && bl_str_equals_ci(path, installed_bin);
+  }
+
+  void moveSelection(int step) {
+    if (count > 0) {
+      selected = (selected + step + count) % count;
+      dirty = true;
+    }
+  }
+
+  const char *selectedPath() const {
+    return files[selected].path;
+  }
+};
+
+// ── Startup ─────────────────────────────────────────────────────────────────
+
+void reportAppBootTrace() {
   bootlog("BOOTDBG: wd_caused=%d scratch2=0x%08x scratch3=0x%08x", watchdog_caused_reboot() ? 1 : 0,
           watchdog_hw->scratch[2], watchdog_hw->scratch[3]);
 
@@ -35,170 +73,144 @@ static void report_app_boot_trace() {
   bootlog("BOOTDBG: app-trace stage=0x%08x", stage);
 }
 
-// ── Startup initialisation ────────────────────────────────────────────────────
-
-static void startup_init(int &selected_file, Uf2FileEntry *uf2_files, int &uf2_count, bool &sd_ready,
-                         char *installed_firmware, char *installed_bin) {
-  if (bl_mount_sd()) {
-    sd_ready = true;
-    bl_read_firmware_info(installed_firmware, 64, installed_bin, 80);
-  } else {
+// Mounts the card, imports new UF2 files and loads the firmware library. The
+// installed firmware is preselected.
+void loadLibrary(UiState &ui) {
+  if (!bl_mount_sd()) {
     menu_show_sd_warning();
+    return;
   }
 
-  if (sd_ready) {
-    const int inbox_count = bl_scan_uf2_inbox(uf2_files, kMaxUf2Files);
-    bl_import_uf2_to_firmwares(uf2_files, inbox_count);
+  ui.sd_ready = true;
+  bl_read_firmware_info(ui.installed_firmware, sizeof(ui.installed_firmware), ui.installed_bin,
+                        sizeof(ui.installed_bin));
 
-    uf2_count = bl_scan_firmware_bins(uf2_files, kMaxUf2Files);
+  const int inbox_count = bl_scan_uf2_inbox(ui.files, kMaxUf2Files);
+  bl_import_uf2_to_firmwares(ui.files, inbox_count);
 
-    selected_file = 0;
-    if (installed_bin[0]) {
-      for (int i = 0; i < uf2_count; ++i) {
-        if (bl_str_equals_ci(uf2_files[i].path, installed_bin)) {
-          selected_file = i;
-          break;
-        }
+  ui.count = bl_scan_firmware_bins(ui.files, kMaxUf2Files);
+
+  ui.selected = 0;
+  if (ui.hasInstalled()) {
+    for (int i = 0; i < ui.count; ++i) {
+      if (ui.isInstalled(ui.files[i].path)) {
+        ui.selected = i;
+        break;
       }
     }
   }
 }
 
-// ── Main loop ─────────────────────────────────────────────────────────────────
-
-void bl_run_ui_loop() {
-  int selected_file = 0;
-  Uf2FileEntry uf2_files[kMaxUf2Files] = {};
-  int uf2_count = 0;
-  uint16_t stable_keys = 0;
-  uint16_t pending_keys = 0;
-  uint32_t pending_since_ms = 0;
-  constexpr uint32_t kDebounceMs = 25;
-  bool sd_ready = false;
-  uint32_t sd_last_check_ms = 0;
-  char installed_firmware[64] = {0};
-  char installed_bin[80] = {0};
-  bool display_dirty = true;
-
-  report_app_boot_trace();
-  startup_init(selected_file, uf2_files, uf2_count, sd_ready, installed_firmware, installed_bin);
-
-  // Initial key-press check: wait up to 50ms for keys to debounce. If no keys
-  // are held after debounce settles and firmware is installed, auto-boot.
-  {
-    const uint32_t check_start = millis();
-    while ((millis() - check_start) < 50) {
-      const uint16_t raw_keys = scanKeys();
-      if (raw_keys != pending_keys) {
-        pending_keys = raw_keys;
-        pending_since_ms = millis();
-      }
-
-      if (pending_keys != stable_keys && (millis() - pending_since_ms) >= kDebounceMs) {
-        stable_keys = pending_keys;
-        break;
-      }
-    }
-
-    if ((stable_keys == 0) && (installed_bin[0])) {
-      bl_boot_installed(true);
+// Boots the installed firmware right away, unless a key is held during the
+// first moments. Returns when the boot was cancelled (or there is nothing to
+// boot). Draws nothing before that, the auto boot path needs a blank screen.
+void autoBootUnlessKeyHeld(const UiState &ui, KeyDebouncer &keys) {
+  const uint32_t start_ms = millis();
+  while ((millis() - start_ms) < kQuickBootWindowMs) {
+    keys.update(scanKeys(), millis());
+    if (keys.keys() != 0) {
+      return;
     }
   }
 
-  // Quick boot has been cancelled (a key was pressed during the 50ms window),
-  // so commit to the interactive UI: paint the static title bar, labels and
-  // key legend once. Nothing is drawn above because the auto-boot path must
-  // boot with a clean/blank screen.
+  if (ui.hasInstalled()) {
+    bl_boot_installed(true);
+  }
+}
+
+// ── Actions ─────────────────────────────────────────────────────────────────
+
+void showNoFirmwareMessage() {
+  menu_show_message("No firmware in /firmwares. Add a UF2 to SD root, reboot.", nullptr, LIGHT_YELLOW);
+}
+
+// Reboots into the ROM USB mass storage mode for uploading a UF2.
+void enterUsbMode() {
+  sleep_ms(kResetDelayMs);
+  platform_bootloader();
+}
+
+// Flashes the selected firmware and boots it. The installed firmware is booted
+// directly, unless `always_flash` is set.
+void activateSelection(UiState &ui, bool always_flash) {
+  if (ui.count <= 0) {
+    showNoFirmwareMessage();
+    return;
+  }
+
+  const char *path = ui.selectedPath();
+  if (!always_flash && ui.isInstalled(path)) {
+    bl_boot_installed(false);
+  } else {
+    bl_handle_flash_and_boot(&g_sd, path);
+  }
+  ui.dirty = true;
+}
+
+// Polls whether the card is still there and warns when it got removed.
+void pollSdHotplug(UiState &ui, uint32_t now_ms, uint32_t &last_check_ms) {
+  if (!ui.sd_ready || (now_ms - last_check_ms) < kSdPollMs) {
+    return;
+  }
+  last_check_ms = now_ms;
+  if (!bl_probe_sd_alive()) {
+    ui.sd_ready = false;
+    menu_show_sd_warning();
+  }
+}
+
+// `pressed` are the keys that went down just now, `held` all the keys that are down.
+void handleKeys(UiState &ui, uint16_t pressed, uint16_t held) {
+  const bool alt = held & BM_ALT;
+
+  if (pressed & (BM_UP | BM_DOWN)) {
+    ui.moveSelection((held & BM_UP) ? -1 : 1);
+  }
+
+  if (pressed & BM_ENTER) {
+    activateSelection(ui, alt); // ALT+ENTER always flashes
+  }
+
+  if (pressed & BM_PLAY) {
+    if (alt) {
+      enterUsbMode(); // ALT+PLAY, like EDIT
+    } else {
+      bl_boot_installed(false); // PLAY: boot what is installed
+    }
+  }
+
+  if (pressed == BM_EDIT) {
+    enterUsbMode();
+  }
+}
+
+} // namespace
+
+// ── Main loop ───────────────────────────────────────────────────────────────
+
+void bl_run_ui_loop() {
+  UiState ui;
+  KeyDebouncer keys(kDebounceMs);
+  uint32_t sd_last_check_ms = 0;
+
+  reportAppBootTrace();
+  loadLibrary(ui);
+  autoBootUnlessKeyHeld(ui, keys);
+
+  // The quick boot was cancelled, so the screen is ours now: paint the static
+  // title bar, labels and key legend once.
   menu_render_static();
 
   while (true) {
     const uint32_t now_ms = millis();
-    const uint16_t raw_keys = scanKeys();
-    if (raw_keys != pending_keys) {
-      pending_keys = raw_keys;
-      pending_since_ms = now_ms;
-    }
+    const uint16_t pressed = keys.update(scanKeys(), now_ms);
 
-    uint16_t pressed = 0;
-    if (pending_keys != stable_keys && (now_ms - pending_since_ms) >= kDebounceMs) {
-      const uint16_t old_keys = stable_keys;
-      stable_keys = pending_keys;
-      pressed = stable_keys & ~old_keys;
-    }
-    const uint16_t keys = stable_keys;
+    pollSdHotplug(ui, now_ms, sd_last_check_ms);
+    handleKeys(ui, pressed, keys.keys());
 
-    // ── SD card hotplug detection (polled) ───────────────────────────────
-
-    if (sd_ready && (now_ms - sd_last_check_ms) >= kSdPollMs) {
-      sd_last_check_ms = now_ms;
-      if (!bl_probe_sd_alive()) {
-        sd_ready = false;
-        menu_show_sd_warning();
-      }
-    }
-
-    // ── Button dispatch ─────────────────────────────────────────────────
-
-    if (pressed & (BM_UP | BM_DOWN)) {
-      if (uf2_count > 0) {
-        selected_file = (selected_file + (keys & BM_UP ? -1 : 1) + uf2_count) % uf2_count;
-        display_dirty = true;
-      }
-    }
-
-    // ALT+PLAY: enter firmware update mode (USB recovery)
-    if ((pressed & BM_PLAY) && (keys & BM_ALT)) {
-      sleep_ms(100);
-      platform_bootloader();
-    }
-
-    // ALT+ENTER: flash the selected bin without booting it.
-    if ((pressed & BM_ENTER) && (keys & BM_ALT)) {
-      if (uf2_count <= 0) {
-        menu_show_message("No firmware in /firmwares. Add a UF2 to SD root, "
-                          "reboot.",
-                          nullptr, LIGHT_YELLOW);
-      } else {
-        bl_handle_flash_and_boot(&g_sd, uf2_files[selected_file].path);
-        display_dirty = true;
-      }
-    }
-
-    // ENTER (no ALT): flash (if needed) and boot selected firmware
-    if ((pressed & BM_ENTER) && !(keys & BM_ALT)) {
-      if (uf2_count <= 0) {
-        menu_show_message("No firmware in /firmwares. Add a UF2 to SD root, "
-                          "reboot.",
-                          nullptr, LIGHT_YELLOW);
-      } else {
-        const char *bin_path = uf2_files[selected_file].path;
-
-        if (installed_bin[0] && bl_str_equals_ci(bin_path, installed_bin)) {
-          // Already installed — boot directly.
-          bl_boot_installed(false);
-        } else {
-          bl_handle_flash_and_boot(&g_sd, bin_path);
-        }
-        display_dirty = true;
-      }
-    }
-
-    // PLAY (no ALT): boot the app slot directly.
-    if ((pressed & BM_PLAY) && !(keys & BM_ALT)) {
-      bl_boot_installed(false);
-    }
-
-    // EDIT: reboot to firmware update (USB mass storage) mode.
-    if (pressed == BM_EDIT) {
-      sleep_ms(100);
-      platform_bootloader();
-    }
-
-    // ── Render ───────────────────────────────────────────────────────────
-
-    if (display_dirty) {
-      menu_render_main(uf2_files, uf2_count, selected_file, installed_bin, sd_ready);
-      display_dirty = false;
+    if (ui.dirty) {
+      menu_render_main(ui.files, ui.count, ui.selected, ui.installed_bin, ui.sd_ready);
+      ui.dirty = false;
     }
 
     tight_loop_contents();

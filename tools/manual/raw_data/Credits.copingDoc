@@ -1,13 +1,16 @@
-F                             
+7                             
 0                             
                               
-F       0F                7F  
+0                             
+0                             
+                              
+0    F  0F                    
 0                             
       copingTracker        
-7 F                       7   
+F   7F                        
 0                             
-       nILS Podewski      
-7 F                       7   
+       nILS Podewski      
+F                             
 0                             
      	                      
 F                             
@@ -16,45 +19,36 @@ F
 F7                            
 0                             
  copingTracker is based on    
-F7                            
+7                             
 0                             
  picoTracker which is based on
-F7                            
+7                             
 0                             
  LGPT which is based on LSDJ. 
-F7                            
+7                             
 0                             
                               
-F                             
+7F                            
 0                             
  WWW:                         
 F7                            
 0                             
  props-north.com/copingTracker
-F7                            
+7                             
 0                             
                               
-F                             
+7F                            
 0                             
  DISCORD:                     
 F7                            
 0                             
  props-north.com/discord      
-F7                            
+7                             
 0                             
                               
 7F                            
 0                             
  MIRROR UI:                   
-7                             
+F7                            
 0                             
  ui.props-north.com           
-7                             
-0                             
-                              
-7F                            
-0                             
- SOURCE:                      
-07                            
-0                             
- github.com/n1LS/copingTracker

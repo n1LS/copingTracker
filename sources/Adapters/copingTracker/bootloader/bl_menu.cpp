@@ -12,6 +12,17 @@
 #include <cstdint>
 #include <cstring>
 
+// Layout of the main screen, in character cells.
+constexpr uint8_t kInstalledRow = 2;
+constexpr uint8_t kInstalledNameCol = 12;
+constexpr uint8_t kListBoxTop = 4;
+constexpr uint8_t kListBoxBottom = 23;
+constexpr uint8_t kListFirstRow = 6;
+constexpr int kListRows = 16;
+constexpr uint8_t kListCol = 3;
+constexpr uint8_t kListWidth = TEXT_WIDTH - 6;
+constexpr uint8_t kLegendFirstRow = 25;
+
 static void render_text(uint8_t x, uint8_t y, const char *s) {
   gfx_set_cursor(x, y);
   while (*s && x < TEXT_WIDTH) {
@@ -114,86 +125,64 @@ void menu_render_static(void) {
   // Static labels.
   gfx_set_background(BLACK);
   gfx_set_foreground(LIGHT_GRAY);
-  render_text(1, 2, "Installed:");
+  render_text(1, kInstalledRow, "Installed:");
 
-  // box around the firmware list. Box spans rows 4..23; the
-  // dynamic list lives on rows 5..22 inside it.
-  draw_border_rect(4, 23, LIGHT_GRAY);
+  // box around the firmware list, the dynamic list lives inside it.
+  draw_border_rect(kListBoxTop, kListBoxBottom, LIGHT_GRAY);
 
   // Key legend at the bottom
   gfx_set_foreground(LIGHT_GRAY);
   // max length      "KEYNAME " |                             "                             "
-  render_text(1, 25, "  ENTER " char_border_single_vertical_s " flash & boot selection      ");
-  render_text(1, 26, "   PLAY " char_border_single_vertical_s " boot installed firmware     ");
-  render_text(1, 27, "DOWN,UP " char_border_single_vertical_s " change selection            ");
-  render_text(1, 28, "   EDIT " char_border_single_vertical_s " run bootloader & upload .uf2");
+  render_text(1, kLegendFirstRow, "  ENTER " char_border_single_vertical_s " flash & boot selection      ");
+  render_text(1, kLegendFirstRow + 1, "   PLAY " char_border_single_vertical_s " boot installed firmware     ");
+  render_text(1, kLegendFirstRow + 2, "DOWN,UP " char_border_single_vertical_s " change selection            ");
+  render_text(1, kLegendFirstRow + 3, "   EDIT " char_border_single_vertical_s " run bootloader & upload .uf2");
 
   gfx_draw_changed();
 }
 
+// Display name of a firmware: no directory and no .bin/.uf2 extension.
+static void firmware_display_name(const char *path, char *out, size_t out_size) {
+  bl_copy_str(out, out_size, bl_path_basename(path));
+  if (!bl_strip_extension_ci(out, ".bin")) {
+    (void)bl_strip_extension_ci(out, ".uf2");
+  }
+}
+
 void menu_render_main(const Uf2FileEntry *uf2_files, int uf2_count, int selected_index, const char *installed_bin,
                       bool sd_ready) {
-  // Installed firmware name (row 3). Strip leading '/' and trailing
-  // .bin extension for display.
+  const bool has_installed = installed_bin && installed_bin[0];
+
+  // Installed firmware name
   char fw_buf[TEXT_WIDTH];
-  const char *fw_src = (installed_bin && installed_bin[0]) ? bl_path_basename(installed_bin) : "(none)";
-  bl_copy_str(fw_buf, sizeof(fw_buf), fw_src);
-  (void)bl_strip_extension_ci(fw_buf, ".bin");
+  firmware_display_name(has_installed ? installed_bin : "(none)", fw_buf, sizeof(fw_buf));
+  gfx_set_background(BLACK);
   gfx_set_foreground(WHITE);
-  render_text_padded(12, 2, fw_buf, TEXT_WIDTH - 4);
-
-  // Firmware list rows 5..19 (14 rows). Every row is repainted (with
-  // padding) so transitions between empty/non-empty and between different
-  // file counts clean themselves up.
-  const int kListRow0 = 6;
-  const int kRowsAvail = 16;
-
-  // List content is bounded by the box drawn in menu_render_static: cols 0
-  // and TEXT_WIDTH-1 hold the vertical borders, so dynamic content can only
-  // touch cols 1..TEXT_WIDTH-2 (width = TEXT_WIDTH - 2).
-  const uint8_t kBoxInnerX = 3;
-  const uint8_t kBoxInnerWidth = TEXT_WIDTH - 6;
+  render_text_padded(kInstalledNameCol, kInstalledRow, fw_buf, TEXT_WIDTH - 4);
 
   if (!sd_ready || uf2_count == 0) {
     menu_show_message_box("No firmware files found.", "Add .uf2 to SD card root, then reboot.");
-  } else {
-    const int shown = uf2_count < kRowsAvail ? uf2_count : kRowsAvail;
+    gfx_draw_changed();
+    return;
+  }
 
-    for (int i = 0; i < kRowsAvail; ++i) {
-      const bool sel = (i == selected_index);
+  // Every row is repainted (with padding) so transitions between different
+  // file counts clean themselves up.
+  const int shown = uf2_count < kListRows ? uf2_count : kListRows;
+  for (int i = 0; i < shown; ++i) {
+    gfx_set_background(i == selected_index ? BLUE : BLACK);
+    gfx_set_foreground(WHITE);
 
-      if (sel) {
-        gfx_set_background(BLUE);
-        gfx_set_foreground(WHITE);
-      } else {
-        gfx_set_background(BLACK);
-        gfx_set_foreground(WHITE);
-      }
+    char name[64];
+    firmware_display_name(uf2_files[i].path, name, sizeof(name));
 
-      const uint8_t y = static_cast<uint8_t>(kListRow0 + i);
-      if (i >= shown) {
-        break;
-      }
+    // Prefix the installed entry with "* "; align all others with "  ".
+    char row[40];
+    row[0] = (has_installed && bl_str_equals_ci(uf2_files[i].path, installed_bin)) ? '*' : ' ';
+    row[1] = ' ';
+    bl_copy_str(row + 2, sizeof(row) - 2, name);
 
-      // Show the firmware's display name: strip a leading directory and
-      // any trailing .bin/.uf2 extension.
-      const char *name = bl_path_basename(uf2_files[i].path);
-      char name_buf[64];
-      bl_copy_str(name_buf, sizeof(name_buf), name);
-      if (!bl_strip_extension_ci(name_buf, ".bin")) {
-        (void)bl_strip_extension_ci(name_buf, ".uf2");
-      }
-
-      // Prefix the installed entry with "* "; align all others with "  ".
-      // Total row: 2-char prefix + up to (kBoxInnerWidth-2) chars of name.
-      const bool is_installed = installed_bin && installed_bin[0] && bl_str_equals_ci(uf2_files[i].path, installed_bin);
-      char row_buf[40];
-      row_buf[0] = is_installed ? '*' : ' ';
-      row_buf[1] = ' ';
-      bl_copy_str(row_buf + 2, sizeof(row_buf) - 2, name_buf);
-
-      render_text_padded(3, y, row_buf, static_cast<uint8_t>(kBoxInnerWidth));
-    }
+    render_text_padded(kListCol, static_cast<uint8_t>(kListFirstRow + i), row, kListWidth);
   }
 
   gfx_draw_changed();
@@ -220,35 +209,16 @@ void menu_show_message(const char *message, const char *message2, Color color) {
   // the list area. The next menu_render_main() will fully overwrite it.
   const uint8_t y_top = 14;
 
-  gfx_set_foreground(color);
-  draw_border_rect(y_top, y_top + 2, color);
-
-  // Text row: combine message and optional message2 into one row.
-  gfx_set_cursor(1, y_top + 1);
-  gfx_putc(CHAR(char_border_single_vertical_s));
-
-  uint8_t col = 2;
-  const uint8_t end = TEXT_WIDTH - 2;
-  gfx_set_cursor(col, y_top + 1);
-  auto write_char = [&](char c) {
-    if (col < end) {
-      col++;
-      gfx_putc(c);
-    }
-  };
-  write_char(' ');
-  while (*message)
-    write_char(*message++);
+  // Combine message and optional message2 into one row.
+  char text[TEXT_WIDTH];
+  bl_copy_str(text, sizeof(text), message);
   if (message2) {
-    write_char(' ');
-    while (*message2)
-      write_char(*message2++);
+    bl_append_str(text, sizeof(text), " ");
+    bl_append_str(text, sizeof(text), message2);
   }
-  while (col < end)
-    write_char(' ');
 
-  gfx_set_cursor(TEXT_WIDTH - 2, y_top + 1);
-  gfx_putc(CHAR(char_border_single_vertical_s));
+  draw_border_rect(y_top, y_top + 2, color);
+  render_box_row(y_top + 1, text);
 
   gfx_draw_changed();
 }

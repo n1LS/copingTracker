@@ -41,7 +41,7 @@ bool bl_handle_flash_and_boot(SdFs *sd, const char *bin_path) {
 
   const int rc = flash_derived_bin_to_slot(sd, bin_path);
   if (rc != 0) {
-    menu_show_message("Flash failed. See bootloader.log", nullptr, LIGHT_RED);
+    menu_show_message("Flash failed. See boot.log", nullptr, LIGHT_RED);
     bootlog("BOOTDBG: flash_derived_bin_to_slot returned %d for %s", rc, bin_path);
     return false;
   }
