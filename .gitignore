@@ -36,6 +36,7 @@ tools/sf2converter/ctsb_converter/__pycache__
 tools/sf2converter/ctsb_converter
 build-debug
 build-host
+build-rp2350
 build-xcode
 .env
 tools/ram_usage/__pycache__

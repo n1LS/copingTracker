@@ -25,6 +25,20 @@ add_compile_options(
   -Wno-missing-field-initializers
 )
 
+# The chip to build for: rp2040 (the default) or rp2350. Use toolchain-rp2350.cmake with rp2350, build.py does that
+# for --chip rp2350. The bootloader only exists for the rp2040.
+set(TARGET_CHIP "rp2040" CACHE STRING "Chip to build for: rp2040 or rp2350")
+set_property(CACHE TARGET_CHIP PROPERTY STRINGS rp2040 rp2350)
+if(TARGET_CHIP STREQUAL "rp2350")
+  set(PICO_PLATFORM rp2350-arm-s)
+  if(NOT PICO_BOARD)
+    set(PICO_BOARD pico2)
+  endif()
+elseif(NOT TARGET_CHIP STREQUAL "rp2040")
+  message(FATAL_ERROR "TARGET_CHIP must be rp2040 or rp2350, got '${TARGET_CHIP}'")
+endif()
+message(STATUS "TARGET_CHIP=${TARGET_CHIP}")
+
 set(PICO_SDK_PATH ${CMAKE_CURRENT_SOURCE_DIR}/Externals/pico-sdk)
 # Pull in SDK (must be before project)
 include(pico_sdk_import.cmake)

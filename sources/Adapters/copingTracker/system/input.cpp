@@ -9,7 +9,27 @@
  */
 
 #include "input.h"
+#include "gpio.h"
 #include <stdio.h>
+
+// the pins in ButtonMask bit order, bit i of the key mask is the pin i of this list
+static constexpr uint8_t kInputPins[] = {INPUT_PIN_LIST};
+static constexpr int kInputCount = sizeof(kInputPins) / sizeof(kInputPins[0]);
+
+static constexpr bool inputPinsValid() {
+  for (int i = 0; i < kInputCount; i++) {
+    if (kInputPins[i] >= 32) {
+      return false; // gpio_get_all() only reads the first 32 pins
+    }
+    for (int j = 0; j < i; j++) {
+      if (kInputPins[i] == kInputPins[j]) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+static_assert(inputPinsValid(), "INPUT_PIN_LIST needs distinct pins below 32");
 
 uint16_t scanKeys() {
 #ifdef USB_REMOTE_UI_INPUT
@@ -39,5 +59,11 @@ uint16_t scanKeys() {
     return mask;
   }
 #endif
-  return (~gpio_get_all() & 0x0001FF00) >> 8;
+  // the buttons pull the pins low
+  const uint32_t pins = ~gpio_get_all();
+  uint16_t keys = 0;
+  for (int i = 0; i < kInputCount; i++) {
+    keys |= ((pins >> kInputPins[i]) & 1) << i;
+  }
+  return keys;
 }

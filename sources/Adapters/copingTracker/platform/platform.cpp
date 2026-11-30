@@ -61,6 +61,12 @@ void platform_init() {
     220.5 REFDIV: 2 FBDIV: 147 (VCO: 882.0 MHz) PD1: 4 PD2: 1 (overclocked)
   */
   // Reconfigure SYS PLL to desired frequency
+#if PICO_RP2350
+  // The rp2350 runs at 1.10V by default, which is good for 150 MHz. We're starting
+  // with that and check how far it gets us.
+  vreg_set_voltage(VREG_VOLTAGE_1_10);
+  sleep_ms(2);
+#endif
   pll_init(pll_sys, 2, 882 * MHZ, 4, 1); // 220.5 MHz
 
   // Finally set clk_sys to be clocked from SYS PLL
@@ -193,33 +199,12 @@ void platform_init() {
   // INPUT //
   ///////////
 
-  gpio_init(INPUT_UP);
-  gpio_set_dir(INPUT_UP, GPIO_IN);
-  gpio_pull_up(INPUT_UP);
-  gpio_init(INPUT_DOWN);
-  gpio_set_dir(INPUT_DOWN, GPIO_IN);
-  gpio_pull_up(INPUT_DOWN);
-  gpio_init(INPUT_LEFT);
-  gpio_set_dir(INPUT_LEFT, GPIO_IN);
-  gpio_pull_up(INPUT_LEFT);
-  gpio_init(INPUT_RIGHT);
-  gpio_set_dir(INPUT_RIGHT, GPIO_IN);
-  gpio_pull_up(INPUT_RIGHT);
-  gpio_init(INPUT_EDIT);
-  gpio_set_dir(INPUT_EDIT, GPIO_IN);
-  gpio_pull_up(INPUT_EDIT);
-  gpio_init(INPUT_ENTER);
-  gpio_set_dir(INPUT_ENTER, GPIO_IN);
-  gpio_pull_up(INPUT_ENTER);
-  gpio_init(INPUT_ALT);
-  gpio_set_dir(INPUT_ALT, GPIO_IN);
-  gpio_pull_up(INPUT_ALT);
-  gpio_init(INPUT_NAV);
-  gpio_set_dir(INPUT_NAV, GPIO_IN);
-  gpio_pull_up(INPUT_NAV);
-  gpio_init(INPUT_PLAY);
-  gpio_set_dir(INPUT_PLAY, GPIO_IN);
-  gpio_pull_up(INPUT_PLAY);
+  static constexpr uint8_t inputPins[] = {INPUT_PIN_LIST};
+  for (uint8_t pin : inputPins) {
+    gpio_init(pin);
+    gpio_set_dir(pin, GPIO_IN);
+    gpio_pull_up(pin);
+  }
 }
 
 void platform_reboot() {

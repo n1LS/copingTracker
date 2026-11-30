@@ -137,6 +137,12 @@ def main():
     parser.add_argument("--pre", action="store_true")
     parser.add_argument("--bootloader", action="store_true")
     parser.add_argument("--host", action="store_true")
+    parser.add_argument(
+        "--chip",
+        choices=["rp2040", "rp2350"],
+        default="rp2040",
+        help="chip to build the device firmware for (rp2350 has no bootloader and builds in build-rp2350)",
+    )
     parser.add_argument("--minimal-gm", action="store_true")
     parser.add_argument(
         "--manual",
@@ -151,6 +157,8 @@ def main():
     )
     parser.add_argument("-j", "--jobs", type=int, default=None)
     args = parser.parse_args()
+    # the rp2350 needs its own toolchain file (cortex-m33), the rp2040 one would build the wrong cpu
+    toolchain_var = "PICO_RP2350_TOOLCHAIN_FILE" if args.chip == "rp2350" else "PICO_TOOLCHAIN_FILE"
     if args.jobs is None:
         args.jobs = (os.cpu_count() or 2) if args.ci else 8
     if args.ci:
@@ -159,7 +167,7 @@ def main():
             "GM_SF2_FILE", str(ROOT / "tools/sf2converter/TimGM6mb.sf2")
         )
         os.environ.setdefault(
-            "PICO_TOOLCHAIN_FILE", str(ROOT / "sources/toolchain-rp2040.cmake")
+            toolchain_var, str(ROOT / f"sources/toolchain-{args.chip}.cmake")
         )
         # The SDK builds its host tool pioasm with the runner's own compiler (a recent GCC), and the pioasm
         # sources miss <cstdint> (uint8_t). The SDK configures that build itself, CXXFLAGS reaches it.
@@ -168,6 +176,10 @@ def main():
             os.environ["CXXFLAGS"] = f"{cxxflags} -include cstdint".strip()
     if args.host and args.bootloader:
         parser.error("--host and --bootloader are mutually exclusive")
+    if args.chip == "rp2350" and (args.bootloader or args.host):
+        parser.error("--chip rp2350 has no bootloader and no host build")
+    rp2350 = args.chip == "rp2350"
+    build_dir = "build-rp2350" if rp2350 else "build"
     start = time.monotonic()
     try:
         if not args.quick:
@@ -194,22 +206,23 @@ def main():
                     ["./build-host/main/copingTracker"],
                 )
         else:
-            toolchain = os.environ.get("PICO_TOOLCHAIN_FILE")
+            toolchain = os.environ.get(toolchain_var)
             if not args.quick and not toolchain:
-                parser.error("PICO_TOOLCHAIN_FILE is required")
+                parser.error(f"{toolchain_var} is required")
             if not args.quick:
                 device_cfg = [
                     "cmake",
                     "-S", "sources",
-                    "-B", "build",
+                    "-B", build_dir,
                     f"-DPICO_SDK_PATH={SDK}",
                     f"-DCMAKE_TOOLCHAIN_FILE={toolchain}",
+                    f"-DTARGET_CHIP={args.chip}",
                 ]
                 if args.ci:
                     device_cfg += ["-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release"]
                 step("Configuring device", device_cfg)
             target = "PatchBay" if args.bootloader else None
-            build = ["cmake", "--build", "build"]
+            build = ["cmake", "--build", build_dir]
             if target:
                 build += ["--target", target]
             build += [f"-j{args.jobs}"]
@@ -220,9 +233,10 @@ def main():
             if args.bootloader:
                 uf2 = "build/Adapters/copingTracker/bootloader/PatchBay.uf2"
             else:
-                uf2 = "build/Adapters/copingTracker/main/copingTracker.uf2"
-                if not args.build_only or args.ci:
-                    patched = ROOT / "build/Adapters/copingTracker/main/copingTracker.patched.uf2"
+                uf2 = f"{build_dir}/Adapters/copingTracker/main/copingTracker.uf2"
+                # the boot2 patch is for the rp2040 bootloader scheme, the rp2350 has no boot2
+                if not rp2350 and (not args.build_only or args.ci):
+                    patched = ROOT / f"{build_dir}/Adapters/copingTracker/main/copingTracker.patched.uf2"
                     shutil.copyfile(ROOT / uf2, patched)
                     step(
                         "Patching boot2",

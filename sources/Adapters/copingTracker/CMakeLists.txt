@@ -1,5 +1,8 @@
 add_subdirectory(main)
-add_subdirectory(bootloader)
+# the bootloader relies on the rp2040 boot2 and flash layout
+if(TARGET_CHIP STREQUAL "rp2040")
+  add_subdirectory(bootloader)
+endif()
 add_subdirectory(system)
 add_subdirectory(gui)
 add_subdirectory(timer)

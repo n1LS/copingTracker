@@ -34,6 +34,34 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+  firmware-rp2350:
+    runs-on: ubuntu-latest
+    env:
+      # pico-sdk 2.1.1 pioasm lacks <cstdint>, which newer host GCC no longer includes transitively
+      CXXFLAGS: -include cstdint
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+      - run: pip install -r tools/requirements.txt
+      - run: >
+          sudo apt-get update && sudo apt-get install -y
+          cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi
+          libstdc++-arm-none-eabi-newlib
+      - run: python3 build.py --ci --chip rp2350
+      - run: arm-none-eabi-size build-rp2350/Adapters/copingTracker/main/copingTracker.elf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-rp2350-${{ github.sha }}
+          path: build-rp2350/Adapters/copingTracker/main/copingTracker.uf2
+          if-no-files-found: error
+          retention-days: 90
+
   bootloader:
     runs-on: ubuntu-latest
     env:

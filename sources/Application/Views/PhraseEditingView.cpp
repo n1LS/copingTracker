@@ -387,7 +387,8 @@ bool PhraseEditingView::pasteLastValue(int step, StepField field) {
           // an empty parameter gets the last entered one
           if (viewData_->phraseLastParam_ != 0) {
             Token cmd = Token::enum_type(second ? data.getCmd2() : data.getCmd1());
-            uint16_t last = CommandList::RangeLimitCommandParam(cmd, static_cast<uint16_t>(viewData_->phraseLastParam_));
+            uint16_t last =
+                CommandList::RangeLimitCommandParam(cmd, static_cast<uint16_t>(viewData_->phraseLastParam_));
             (second ? editStep(step).param2 : editStep(step).param1) = last;
             return true;
           }

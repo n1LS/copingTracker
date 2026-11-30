@@ -11,6 +11,8 @@
 #ifndef _PLATFORM_PICO_GPIO_H_
 #define _PLATFORM_PICO_GPIO_H_
 
+#include "pico.h" // for PICO_RP2350
+
 // POWER
 #define BATT_VOLTAGE_IN 29
 
@@ -62,6 +64,19 @@
 #define SDIO_D3 7
 
 // Input
+// The button pins differ per target. The list INPUT_PIN_LIST has to be in ButtonMask bit order (LEFT, DOWN, RIGHT, UP,
+// ALT, EDIT, ENTER, NAV, PLAY), scanKeys() builds the key mask from it. The pins have to be below 32.
+#if PICO_RP2350
+#define INPUT_LEFT 15
+#define INPUT_DOWN 14
+#define INPUT_RIGHT 13
+#define INPUT_UP 16
+#define INPUT_ALT 12
+#define INPUT_EDIT 8
+#define INPUT_ENTER 9
+#define INPUT_NAV 11
+#define INPUT_PLAY 10
+#else
 #define INPUT_LEFT 8
 #define INPUT_DOWN 9
 #define INPUT_RIGHT 10
@@ -71,6 +86,10 @@
 #define INPUT_ENTER 14
 #define INPUT_NAV 15
 #define INPUT_PLAY 16
+#endif
+
+#define INPUT_PIN_LIST                                                                                                 \
+  INPUT_LEFT, INPUT_DOWN, INPUT_RIGHT, INPUT_UP, INPUT_ALT, INPUT_EDIT, INPUT_ENTER, INPUT_NAV, INPUT_PLAY
 
 // Sound
 #define AUDIO_PIO pio0
