@@ -228,6 +228,10 @@ static StepField fieldOf(PhraseColumn col) {
 void PhraseView::pasteLast() {
   if (pasteLastValue(row_, fieldOf(col_))) {
     isDirty_ = true;
+    // keep the parameter editor in sync with the pasted value
+    if (col_ == colCmdVal1 || col_ == colCmdVal2) {
+      loadParamEditor(row_, col_ == colCmdVal2);
+    }
   }
 }
 

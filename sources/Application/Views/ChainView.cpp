@@ -420,7 +420,10 @@ void ChainView::cutSelection() {
     for (int j = 0; j < clipboard_.height_; j++) {
       switch (i + clipboard_.col_) {
         case colPhrase:
-          chain.EditStep(chainId, j + clipboard_.row_).phrase = 0xFF;
+          chain.EditStep(chainId, j + clipboard_.row_).phrase = EMPTY_CHAIN_VALUE;
+          // deleting the chains clears the entire step
+          chain.EditStep(chainId, j + clipboard_.row_).transpose = 0x00;
+          chain.SetScaleAware(chainId, j + clipboard_.row_, false);
           break;
         case colTranspose:
           chain.EditStep(chainId, j + clipboard_.row_).transpose = 0x00;

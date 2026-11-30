@@ -97,6 +97,11 @@ private:
   void goToInstrumentPage();
   void goToImport();
   void changeInstrumentType();
+  void startDrumPreview();
+  void stopDrumPreview();
+
+  bool drumPreviewActive_ = false;
+  int previewInstrument_ = 0;
 
   size_t sliceCount_ = 0;
   Project *project_;

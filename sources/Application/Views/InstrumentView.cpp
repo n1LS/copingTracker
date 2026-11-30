@@ -359,14 +359,57 @@ void InstrumentView::warpToNext(int offset) {
   isDirty_ = true;
 }
 
+// last channel is used for previews, like in the slices view
+static constexpr uint16_t DrumPreviewChannel = SONG_CHANNEL_COUNT - 1;
+
 void InstrumentView::ButtonUp(uint16_t button, uint16_t mask) {
   if (AppWindow::GetInstance()->buttonDown(BM_NAV) != mapVisible_) {
     SetDirty(true);
   }
+  if (button == BM_ENTER) {
+    stopDrumPreview();
+  }
   FieldView::ButtonUp(button, mask);
 }
 
+// Previews the note of the focused drum voice field while ENTER is held
+void InstrumentView::startDrumPreview() {
+  I_Instrument *instr = getInstrument();
+  UIField *focus = GetFocus();
+  if (!instr || instr->GetType() != IT_DRUM || !focus) {
+    return;
+  }
+
+  for (auto &field : hexVarField_) {
+    if (&field != focus) {
+      continue;
+    }
+    Variable *var = field.GetVariable();
+    if (!var) {
+      return;
+    }
+    int note = var->GetID() - Token::DrumInstrumentParamsVoice0;
+    if (note < 0 || note > 11) {
+      return;
+    }
+    stopDrumPreview();
+    previewInstrument_ = viewData_->currentInstrumentID_;
+    Player::GetInstance()->PlayNote(previewInstrument_, DrumPreviewChannel, note, 0x7F);
+    drumPreviewActive_ = true;
+    return;
+  }
+}
+
+void InstrumentView::stopDrumPreview() {
+  if (!drumPreviewActive_) {
+    return;
+  }
+  Player::GetInstance()->StopNote(previewInstrument_, DrumPreviewChannel);
+  drumPreviewActive_ = false;
+}
+
 bool InstrumentView::navigationDown(uint16_t direction) {
+  stopDrumPreview();
   switch (direction) {
     case BM_LEFT:
       // remove listening when leaving this screen
@@ -432,6 +475,8 @@ void InstrumentView::ButtonDown(uint16_t newButton, uint16_t mask) {
   const bool enterAlone = IsChord(newButton, mask, BM_ENTER);
 
   if (enterAlone) {
+    startDrumPreview();
+
     // Get the current field to check if we're on the sample field.
     // fields without a variable (actions, labels) return nullptr here
     UIField *currentField = GetFocus();
