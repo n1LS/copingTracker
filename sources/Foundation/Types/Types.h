@@ -187,6 +187,7 @@ struct Token {
     VarSampleEditMarker = 257,
     ActionSampleTrim = 258,
     ActionSampleNormalize = 259,
+    SampleInstrumentSlicePoints = 260, // hook variable for the slice points, not persisted
     VarImportResampler = 185,
     VarConfigCommandPicker = 190,
 
@@ -379,6 +380,7 @@ struct Token {
   ETL_ENUM_TYPE_16(SampleInstrumentLoopStart, "loop-start")
   ETL_ENUM_TYPE_16(SampleInstrumentEnd, "end")
   ETL_ENUM_TYPE_16(SampleInstrumentGMInstrument, "gm-instrument")
+  ETL_ENUM_TYPE_16(SampleInstrumentSlicePoints, "slice-points")
   ETL_ENUM_TYPE_16(SampleInstrumentAttack, "attack")
   ETL_ENUM_TYPE_16(SampleInstrumentDecay, "decay")
   ETL_ENUM_TYPE_16(SampleInstrumentSustain, "sustain")

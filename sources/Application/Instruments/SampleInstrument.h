@@ -38,7 +38,27 @@ enum SampleInstrumentLoopMode { SILM_ONESHOT = 0, SILM_LOOP, SILM_LOOP_PINGPONG,
 #define NO_SAMPLE (-1)
 #define NO_GM_INSTRUMENT (-1)
 
+class SampleInstrument;
+
+// Hooks the slice points of a SampleInstrument into the variable handling. The slice points are an array and not a
+// value a Variable can hold, so this variable has no value of its own. It makes the generic variable code (reset,
+// "is modified", clone) cover the slice points, and it is not persisted, the instrument saves them as "slices".
+class SlicePointsVariable : public Variable {
+public:
+  explicit SlicePointsVariable(SampleInstrument &instrument);
+  virtual void CopyFrom(Variable &other) override;
+  virtual void Reset() override;
+  virtual bool IsModified() override;
+  virtual bool IsPersistent() override {
+    return false;
+  }
+
+private:
+  SampleInstrument &instrument_;
+};
+
 class SampleInstrument : public I_Instrument, I_Observer {
+  friend class SlicePointsVariable;
 
 public:
   SampleInstrument();
@@ -158,6 +178,8 @@ private:
   // (-1) when this instrument isn't playing from the GM bank. Only
   // meaningful while sample_ == NO_SAMPLE; see updateInstrumentData().
   Variable gmInstrument_;
+  // keep this the last variable, a clone copies it after the sample, which clamps the slice points
+  SlicePointsVariable slicePointsVar_;
   // Adapts the flash-resident GM bank PCM data to the SoundSource interface
   // (see GMBankSource.h). Used as source_ instead of a SamplePool-backed
   // source when gmInstrument_ selects a GM patch.

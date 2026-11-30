@@ -45,6 +45,25 @@ bool SampleInstrument::useDirtyDownsampling_ = false;
 // (the ramps convert back through the same constant and are self-normalizing)
 #define KRATE_SAMPLE_COUNT (SAMPLE_RATE_HZ / 441)
 
+SlicePointsVariable::SlicePointsVariable(SampleInstrument &instrument)
+    : Variable(Token::SampleInstrumentSlicePoints, 0), instrument_(instrument) {
+}
+
+void SlicePointsVariable::CopyFrom(Variable &other) {
+  // same token, so the same class
+  instrument_.slicePoints_ = static_cast<SlicePointsVariable &>(other).instrument_.slicePoints_;
+  instrument_.SetChanged();
+  instrument_.NotifyObservers();
+}
+
+void SlicePointsVariable::Reset() {
+  instrument_.ClearSlices();
+}
+
+bool SlicePointsVariable::IsModified() {
+  return instrument_.hasAnySliceValue();
+}
+
 SampleInstrument::SampleInstrument()
     : I_Instrument(&variables_), sample_(Token::SampleInstrumentSample),
       interpolation_(Token::SampleInstrumentInterpolation, interpolationTypes, 2, 0),
@@ -57,7 +76,7 @@ SampleInstrument::SampleInstrument()
       loopStart_(Token::SampleInstrumentLoopStart, 0), loopEnd_(Token::SampleInstrumentEnd, 0),
       attack_(Token::SampleInstrumentAttack, 0), decay_(Token::SampleInstrumentDecay, 0),
       sustain_(Token::SampleInstrumentSustain, 0xFF), release_(Token::SampleInstrumentRelease, 0),
-      gmInstrument_(Token::SampleInstrumentGMInstrument, NO_GM_INSTRUMENT) {
+      gmInstrument_(Token::SampleInstrumentGMInstrument, NO_GM_INSTRUMENT), slicePointsVar_(*this) {
 
   // Per-channel lastMidiNote_ sentinel (-1 = no note yet) is seeded by
   // sample_voice_t::init() when a fresh voice is acquired via AcquireVoice().
@@ -90,6 +109,7 @@ SampleInstrument::SampleInstrument()
   variables_.push_back(&loopStart_);
   variables_.push_back(&loopEnd_);
   variables_.push_back(&gmInstrument_);
+  variables_.push_back(&slicePointsVar_);
   variables_.push_back(&attack_);
   variables_.push_back(&decay_);
   variables_.push_back(&sustain_);
