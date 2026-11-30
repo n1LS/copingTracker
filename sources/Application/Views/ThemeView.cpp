@@ -106,7 +106,7 @@ ThemeView::ThemeView(GUIWindow &w, ViewData *data)
   position.y_ += 1;
   addColorField("Silver", config->FindVariable(Token::VarColor_7), LIGHT_GRAY, position);
   position.y_ += 1;
-  addColorField("Gray", config->FindVariable(Token::VarColor_8), DARK_GRAY, position);
+  addColorField("Gray", config->FindVariable(Token::VarColor_8), GRAY, position);
   position.y_ += 1;
   addColorField("Red", config->FindVariable(Token::VarColor_9), LIGHT_RED, position);
   position.y_ += 1;

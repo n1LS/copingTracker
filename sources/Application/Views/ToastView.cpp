@@ -140,7 +140,7 @@ void ToastView::Draw(GUIWindow &w) {
 
   // SetColor(Theme::View::fg);
   SetColor(LIGHT_BLUE);
-  SetBackgroundColor(DARK_GRAY);
+  SetBackgroundColor(GRAY);
 
   int y = std::max(0, (int)(SCREEN_HEIGHT - lineCount_ - 1 + animationOffset_));
   int iconY = y + 2;

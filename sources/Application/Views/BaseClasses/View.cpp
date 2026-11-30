@@ -277,7 +277,7 @@ void View::drawTitleCPUMeter() {
   } else if (load >= RENDER_LOAD_CRITICAL) {
     SetColor(Theme::View::warning);
   } else {
-    SetColor(Theme::View::fg);
+    SetColor(Theme::View::Title::fg);
   }
 
   DrawChar(INDICATOR_CPU_X, 0, char_v_bar_lookup[load / 10 + 1], fGraphic);
@@ -740,29 +740,9 @@ void View::drawBattery() {
 
   GUIPoint battpos = GUIPoint(SCREEN_WIDTH - 4, 0); // battery gauge is consistently 4 chars
 
-#if BATTERY_LEVEL_AS_PERCENTAGE
-  uint8_t batteryPercent = std::max(batteryState_.percentage, 99);
-
-  Color batteryColor = CD_NORMAL;
-  if (batteryPercent <= 5) {
-    batteryColor = Theme::View::error;
-  } else if (batteryPercent < 20) {
-    batteryColor = Theme::View::war;
-  } else if (batteryState_.charging) {
-    batteryColor = Theme::View::fg;
-  }
-
-  SetColor(batteryColor);
-
-  // Keep percentage branch compact: 3 digits + right battery cap.
-  char batteryText[5];
-  char endCap = batteryState_.charging ? char_symbol_charging_s : char_battery_right_s;
-  npf_snprintf(batteryText, sizeof(batteryText), char_battery_left_s "%2u%c", batteryPercent, endCap);
-  DrawString(battpos.x_, battpos.y_, , batteryText);
-#else
   // use define to choose between drawing battery percentage or battery level as
   // bars
-  SetColor(Theme::View::fg);
+  SetColor(Theme::View::Title::fg);
   const char *battText = nullptr;
 
   if (batteryState_.charging) {
@@ -791,7 +771,6 @@ void View::drawBattery() {
   int startX = SCREEN_WIDTH - kBattWidth;
   battpos.x_ = startX + (kBattWidth - battLen);
   DrawString(battpos.x_, battpos.y_, battText);
-#endif
 }
 
 void View::DrawBorder(int32_t x, int32_t y, int32_t width, int32_t height, bool thick = false) {

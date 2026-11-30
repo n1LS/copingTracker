@@ -30,7 +30,7 @@ typedef enum {
   MAGENTA,
   CYAN,
   LIGHT_GRAY,
-  DARK_GRAY,
+  GRAY,
   LIGHT_RED,
   LIGHT_GREEN,
   LIGHT_YELLOW,

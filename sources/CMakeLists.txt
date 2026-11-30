@@ -43,8 +43,6 @@ endif()
 # add_definitions(-DSHOW_MEM_USAGE)
 # Enable loading samples into Flash
 add_definitions(-DLOAD_IN_FLASH)
-# define to use battery level as percentage instead of battery level as "+" bars
-#add_definitions(-DBATTERY_LEVEL_AS_PERCENTAGE)
 
 #disabled for now as USB **input** is not yet fully implemented
 #add_definitions(USB_REMOTE_UI_INPUT)

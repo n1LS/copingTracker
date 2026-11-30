@@ -6,31 +6,31 @@ C
                               
 70    7       F              7
 0                             
-      ⁄ƒø⁄ƒø  > Play          
+      ⁄ƒø⁄ƒø  õ Play          
 7      F7 F7  F              7
 0                             
-   ⁄ƒø≥>≥≥E≥                  
+   ⁄ƒø≥õ≥≥ü≥                  
 7   F7        F              7
 0                             
-   ≥^≥¿ƒŸ¿ƒŸ  E Edit          
+   ≥ò≥¿ƒŸ¿ƒŸ  ü Edit          
 7             F              7
 0                             
  ⁄ƒŸ ¿ƒø ⁄ƒø                  
 7 F7  F7  F7  F              7
 0                             
- ≥<   >≥ ≥R≥  R Return        
+ ≥ö   ó≥ ≥ú≥  ú Return        
 7             F              7
 0                             
  ¿ƒø ⁄ƒŸ ¿ƒŸ                  
 7   F7        F              7
 0                             
-   ≥v≥⁄ƒø⁄ƒø  N Navigate      
+   ≥ô≥⁄ƒø⁄ƒø  û Navigate      
 7      F7 F7  F              7
 0                             
-   ¿ƒŸ≥A≥≥N≥                  
+   ¿ƒŸ≥ù≥≥û≥                  
 7             F               
 0                             
-      ¿ƒŸ¿ƒŸ  A Alternate     
+      ¿ƒŸ¿ƒŸ  ù Alternate     
 7             F               
 0                             
                               
@@ -46,75 +46,84 @@ Navigation
 F                           7 
 0                             
                               
-F       7                     
+F   7     F    7          F   
 0                             
-û+RIGHT Go to Chain View      
+û+ó Go to Chain View          
+F   7     F      7        F   
+0                             
+û+ò Go to Project View        
+F   7     F    7          F   
+0                             
+û+ô Go to Mixer View          
+F   7      F   7             F
+0                             
+û+ö Toggle Loop mode. When    
+7                           F 
+0                             
+    pressed once, the first   
+7                            F
+0                             
+    loop marker is set on the 
+7                           F 
+0                             
+    current row. Pressing     
+7                          F  
+0                             
+    again will set the 2nd    
+7                            F
+0                             
+    marker at the current row 
+7                         F   
+0                             
+    and enable loop mode.     
+0   7            F   7      F 
+0                             
+    In loop mode û+ö removes  
 F   7                         
 0                             
-û+UP    Go to Project View    
-F     7                       
-0                             
-û+DOWN  Go to Mixer View      
-F     7                       
-0                             
-û+LEFT  Toggle Loop mode      
-7                             
-0                             
-        When pressed once, the
-7                             
-0                             
-        first loop marker is  
-7                             
-0                             
-        set on the current row
-7                             
-0                             
-        Pressing again will   
-7                             
-0                             
-        set the 2nd marker at 
-7                             
-0                             
-        the current row and   
-7                             
-0                             
-        enable loop mode.     
-7                    F     7  
-0                             
-        In loop mode û+LEFT   
-7                             
-0                             
-        removes the loop.     
+    the loop.                 
 7                             
 0                             
                               
-9            7                
+9                             
 0                             
 Moving around                 
+9                             
+0                             
+                              
+F       7                     
+0                             
+öòôó    Move the cursor       
 7                             
 0                             
                               
-F   7                         
-0                             
-öòôó    Move the cursor       
-9                           7 
-0                             
-                              
-9                           7 
+9                             
 0                             
 Changing values               
-F                            7
+9      7                     9
 0                             
                               
-F                          7  
+F      7                      
 0                             
 ú+öòôó  Change the value at   
-F                          7  
+F      7                      
 0                             
         the cursor position   
-F                             
+F      7                      
 0                             
-ú       If empty, fill wit the
-F                          7  
+ú       If empty,fill with the
+F      7                      
 0                             
         last used chain id.   
+7                             
+0                             
+                              
+7                             
+0                             
+Hold down any key other than  
+F   7                         
+0                             
+öòôó to show the help legend  
+7                             
+0                             
+for all key combinations.     
