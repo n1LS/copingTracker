@@ -71,12 +71,15 @@ void ListView::DrawListItems() {
     Color fg = Theme::View::Selection::fg(isSelected);
 
     dataSource_->PrepareItemDrawing((int)i, isSelected, &fg, &bg, buffer, sizeof(buffer));
+    
     SetColor(fg);
     SetBackgroundColor(bg);
     dataSource_->DrawItem(x, y, (int)i, isSelected, fg, bg, buffer);
 
     if (isSelected) {
-      SwapColors();
+      SetColor(bg);
+      SetBackgroundColor(Theme::View::Selection::bg(false));
+
       DrawString(0, y, char_button_border_left_s);
       DrawString(SCREEN_WIDTH - 2, y, char_button_border_right_s);
 

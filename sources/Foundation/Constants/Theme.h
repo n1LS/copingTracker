@@ -120,8 +120,8 @@ struct Theme {
     };
 
     struct Selection {
-      SWITCHABLE(bg, LIGHT_CYAN, Theme::View::bg)
-      SWITCHABLE(fg, BLACK, Theme::View::fg)
+      SWITCHABLE(bg, WHITE, Theme::View::bg)
+      SWITCHABLE(fg, RED, Theme::View::fg)
     };
 
     struct Button {
