@@ -188,6 +188,7 @@ struct Token {
     ActionSampleTrim = 258,
     ActionSampleNormalize = 259,
     SampleInstrumentSlicePoints = 260, // hook variable for the slice points, not persisted
+    VarColorComponent = 261,           // scratch variable of the theme editor, not persisted
     VarImportResampler = 185,
     VarConfigCommandPicker = 190,
 

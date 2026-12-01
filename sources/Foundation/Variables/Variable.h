@@ -19,10 +19,26 @@
 
 static const int MAX_VARIABLE_STRING_LENGTH = 40;
 
-class Variable {
+typedef union ListType {
+  const char *const *list;
+  etl::istring *string;
+} ListType;
 
-public:
-  enum Type { INT, FLOAT, BOOL, CHAR_LIST, STRING };
+typedef union ValueType {
+  int int_;
+  float float_;
+  bool bool_;
+  int index_;
+} ValueType;
+
+typedef enum VariableType : uint8_t { Integer, Float, Bool, CharList, String } VariableType;
+
+// Default values are not stored per Variable. They live in a const table indexed by Token. The table is defined by
+// the application (Application/Model/VariableDefaults.cpp) because it needs the application's default constants.
+// A Token that is not in the table defaults to 0. A Token must have one default, shared by all its Variables.
+ValueType GetVariableDefault(Token id);
+
+class Variable {
 
 public:
   Variable(Token id, int value = 0);
@@ -36,7 +52,7 @@ public:
   Token GetID();
   const char *GetName();
 
-  Type GetType();
+  VariableType GetType();
   void SetInt(int value, bool notify = true);
   int GetInt();
   void SetFloat(float value, bool notify = true);
@@ -61,34 +77,21 @@ public:
   virtual bool IsPersistent() {
     return true;
   }
+
 protected:
   virtual void onChange() {};
   void setStringValue(const char *value);
 
-  Token id_;
-  Type type_;
-  uint8_t listSize_ = 0;
+  ValueType value_; // 4
 
-  union {
-    int int_;
-    float float_;
-    bool bool_;
-    int index_;
-  } value_;
-
-  union {
-    int int_;
-    float float_;
-    bool bool_;
-    int index_;
-  } defaultValue_;
+  Token id_;             // 2
+  VariableType type_;    // 1
+  uint8_t listSize_ = 0; // 1
 
   // list_ and stringValue_ are mutually exclusive:
   // list_ is only used when type_ == CHAR_LIST
   // stringValue_ is only used when type_ == STRING
-  union {
-    const char *const *list_;
-    etl::istring *stringValue_;
-  };
+  ListType list_; // 4
 };
+
 #endif

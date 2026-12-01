@@ -35,16 +35,16 @@ void UIIntVarField::Draw(GUIWindow &w, int offset) {
   GUIPoint position = GetPosition();
   position.y_ += offset;
 
-  Variable::Type type = src_.GetType();
+  VariableType type = src_.GetType();
   char buffer[MAX_FIELD_WIDTH + 1];
   switch (type) {
-    case Variable::INT:
+    case VariableType::Integer:
       {
         int ivalue = src_.GetInt() + displayOffset_;
         npf_snprintf(buffer, sizeof(buffer), format_, ivalue, ivalue);
       }
       break;
-    case Variable::CHAR_LIST:
+    case CharList:
       // if no value initialize with "NONE"
       if (src_.GetInt() < 0) {
         npf_snprintf(buffer, sizeof(buffer), format_, "None");
@@ -54,7 +54,7 @@ void UIIntVarField::Draw(GUIWindow &w, int offset) {
         npf_snprintf(buffer, sizeof(buffer), format_, cvalue);
       }
       break;
-    case Variable::BOOL:
+    case Bool:
       {
         auto value = src_.GetString();
         const char *cvalue = value.c_str();

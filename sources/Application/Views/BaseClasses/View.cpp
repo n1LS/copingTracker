@@ -34,6 +34,11 @@ bool View::initPrivate_ = false;
 int View::margin_ = 0;
 int View::songRowCount_ = 16;
 
+bool View::menuOpen_ = false;
+bool View::menuUsedUndo_ = false;
+uint16_t View::heldButtons_ = 0;
+uint32_t View::heldSinceMs_ = 0;
+
 BatteryState View::batteryState_ = {
     .voltage_mv = 0,
     .temperature_c = 0,
@@ -595,6 +600,8 @@ void View::ProcessButton(uint16_t button, uint16_t mask, bool pressed) {
 }
 
 void View::setHeldButtons(uint16_t held) {
+  held &= ~BM_DIRECTIONAL; // directional buttons are not part of the chord hints
+
   if (held != heldButtons_) {
     heldButtons_ = held;
     heldSinceMs_ = System::GetInstance()->Millis();
@@ -605,22 +612,17 @@ void View::undoRedo(bool undo) {
   if (UIController::GetInstance()->UndoRedo(undo)) {
     menuUsedUndo_ = true;
     AfterUndoRedo();
-    ToastView::GetInstance()->Show(undo ? "Undo" : "Redo", &ttInfo, ToastDuration::quick);
+    ToastView::GetInstance()->Show(undo ? "Undone" : "Redone", &ttSuccess, ToastDuration::quick);
   } else {
     ToastView::GetInstance()->Show(undo ? "Nothing to undo" : "Nothing to redo", &ttInfo, ToastDuration::quick);
   }
 }
 
-bool View::menuOpen_ = false;
-bool View::menuUsedUndo_ = false;
-uint16_t View::heldButtons_ = 0;
-uint32_t View::heldSinceMs_ = 0;
-
 uint16_t View::chordHintButtons() const {
   if (modalView_ || System::GetInstance()->Millis() - heldSinceMs_ < kChordHintDelayMs) {
     return 0;
   }
-  return heldButtons_;
+  return heldButtons_ & ~BM_DIRECTIONAL;
 }
 
 void View::AfterUndoRedo() {

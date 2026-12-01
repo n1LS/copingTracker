@@ -13,7 +13,7 @@
 
 InstrumentNameVariable::InstrumentNameVariable(I_Instrument *instrument)
     : Variable(Token::InstrumentName, 0), instrument_(instrument) {
-  type_ = STRING;
+  type_ = String;
   // Initialize with the instrument's user-set name only, not the display name
   // This ensures we don't automatically populate the name field with the sample
   // filename

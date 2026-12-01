@@ -26,12 +26,7 @@
 
 #include <math.h>
 
-#define DEFAULT_CHANNEL_VOLUME 99
-#define DEFAULT_MASTER_VOLUME 60
 #define DATA_UNUSED_VALUE 0xFF
-#define DEFAULT_DELAY_TIME 0x0C
-#define DEFAULT_DELAY_FEEDBACK 0x60
-#define DEFAULT_DELAY_WET 0x80
 
 Project::Project(const char *name)
     : Persistent(JSON_NODE_PROJECT), VariableContainer(&variables_), song_(), tempoNudge_(0),

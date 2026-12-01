@@ -28,6 +28,13 @@ const uint16_t MAX_TEMPO = 300;
 const uint16_t MIN_TEMPO = 60;
 const uint16_t DEFAULT_TEMPO = 138;
 
+// Defaults of the project variables, see VariableDefaults.cpp
+#define DEFAULT_CHANNEL_VOLUME 99
+#define DEFAULT_MASTER_VOLUME 60
+#define DEFAULT_DELAY_TIME 0x0C
+#define DEFAULT_DELAY_FEEDBACK 0x60
+#define DEFAULT_DELAY_WET 0x80
+
 class Project : public Persistent, public VariableContainer, I_Observer {
 public:
   Project(const char *name);

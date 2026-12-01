@@ -19,8 +19,8 @@
 template <size_t MaxLen = MAX_VARIABLE_STRING_LENGTH> class StringVariable : public Variable {
 public:
   explicit StringVariable(Token id, const char *value = "") : Variable(id, 0) {
-    type_ = STRING;
-    stringValue_ = &storage_;
+    type_ = VariableType::String;
+    list_.string = &storage_;
     setStringValue(value ? value : "");
     defaultValue_ = storage_;
   }
@@ -45,8 +45,8 @@ private:
 template <size_t MaxLen = MAX_VARIABLE_STRING_LENGTH> class StringWatchedVariable : public WatchedVariable {
 public:
   explicit StringWatchedVariable(Token id, const char *value = "") : WatchedVariable(id, false) {
-    type_ = STRING;
-    stringValue_ = &storage_;
+    type_ = String;
+    list_.string = &storage_;
     setStringValue(value ? value : "");
     defaultValue_ = storage_;
   }

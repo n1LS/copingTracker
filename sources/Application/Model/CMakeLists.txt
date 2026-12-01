@@ -11,6 +11,7 @@ add_library(application_model
   Scale.cpp
   Song.cpp
   UndoJournal.cpp
+  VariableDefaults.cpp
   Table.cpp
 )
 

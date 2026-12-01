@@ -45,18 +45,7 @@ static constexpr int kImportResamplerOptionCount = 2;
 typedef etl::string<13> ParamString;
 
 // Use default color values from ThemeConstants.h
-// Other default values not related to theme colors:
-constexpr int DEFAULT_LINEOUT = 0x2;
-constexpr int DEFAULT_MIDIDEVICE = 0x0;
-constexpr int DEFAULT_MIDISYNC = 0x0;
-constexpr int DEFAULT_REMOTEUI = 0x1;
-constexpr int DEFAULT_BACKLIGHT_LEVEL = 0xFF; // Default to max brightness (255)
-constexpr int DEFAULT_OUTPUT_VOLUME = 40;
-constexpr int DEFAULT_IMPORT_RESAMPLER = 0; // default for picoTracker is none (as original)
-constexpr int DEFAULT_USE_COMMAND_PICKER = 1;
-constexpr int DEFAULT_KEY_DELAY = 500;
-constexpr int DEFAULT_KEY_REPEAT = 30;
-constexpr int DEFAULT_METRONOME = 0;
+// Other default values not related to theme colors are in Config.h
 
 // Use a struct to define parameter information
 struct ConfigParam {
@@ -281,7 +270,7 @@ void Config::SaveContent(JsonWriter &writer) {
       continue;
     }
     // the lists are saved as their index, not as the text of the option
-    if (var->GetType() == Variable::STRING) {
+    if (var->GetType() == String) {
       writer.String(var->GetName(), var->GetString().c_str());
     } else {
       writer.Int(var->GetName(), var->GetInt());
@@ -312,7 +301,7 @@ bool Config::LoadContent(JsonReader &reader) {
       reader.Skip();
       continue;
     }
-    if (var->GetType() == Variable::STRING) {
+    if (var->GetType() == String) {
       char text[MAX_VARIABLE_STRING_LENGTH + 1];
       reader.ReadString(text, sizeof(text));
       if (!reader.HadError()) {

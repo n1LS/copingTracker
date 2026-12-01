@@ -14,7 +14,7 @@
 
 SampleVariable::SampleVariable(Token id) : WatchedVariable(id, 0, 0, -1) {
   SamplePool *pool = SamplePool::GetInstance();
-  list_ = pool->GetNameList();
+  list_.list = pool->GetNameList();
   listSize_ = pool->GetNameListSize();
   pool->AddObserver(*this);
 }
@@ -45,6 +45,6 @@ void SampleVariable::Update(Observable &o, I_ObservableData *d) {
   // For inserts, just refresh list pointers below
   // indices remain valid since imports append at the end
   SamplePool *pool = (SamplePool *)&o;
-  list_ = pool->GetNameList();
+  list_.list = pool->GetNameList();
   listSize_ = pool->GetNameListSize();
 }

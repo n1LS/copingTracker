@@ -22,6 +22,19 @@
 
 #define DEFAULT_PREVIEW_VOLUME 60
 
+// Defaults of the config variables, see VariableDefaults.cpp
+constexpr int DEFAULT_LINEOUT = 0x2;
+constexpr int DEFAULT_MIDIDEVICE = 0x0;
+constexpr int DEFAULT_MIDISYNC = 0x0;
+constexpr int DEFAULT_REMOTEUI = 0x1;
+constexpr int DEFAULT_BACKLIGHT_LEVEL = 0xFF; // Default to max brightness (255)
+constexpr int DEFAULT_OUTPUT_VOLUME = 40;
+constexpr int DEFAULT_IMPORT_RESAMPLER = 0; // default for picoTracker is none (as original)
+constexpr int DEFAULT_USE_COMMAND_PICKER = 1;
+constexpr int DEFAULT_KEY_DELAY = 500;
+constexpr int DEFAULT_KEY_REPEAT = 30;
+constexpr int DEFAULT_METRONOME = 0;
+
 class Config : public T_Singleton<Config>, public VariableContainer {
 public:
   Config();

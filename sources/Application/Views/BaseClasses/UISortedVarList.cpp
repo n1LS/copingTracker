@@ -13,7 +13,7 @@
 
 UISortedVarList::UISortedVarList(const GUIPoint &position, Variable &v, const char *format)
     : UIIntVarField(position, v, format, 0, v.GetListSize(), 0, 0) {
-  NAssert(v.GetType() == Variable::CHAR_LIST);
+  NAssert(v.GetType() == CharList);
 }
 
 void UISortedVarList::ProcessArrow(uint16_t mask) {

@@ -31,7 +31,7 @@ constexpr uint8_t COLOR_COMPONENT_X_OFFSETS[COLOR_COMPONENT_COUNT] = {
     COLOR_LABEL_WIDTH, COLOR_LABEL_WIDTH + COMPONENT_WIDTH, COLOR_LABEL_WIDTH + 2 * COMPONENT_WIDTH};
 
 ThemeView::ThemeView(GUIWindow &w, ViewData *data)
-    : FieldView(w, data), colorComponentVar_(Token::VarColor_0, 0),
+    : FieldView(w, data), colorComponentVar_(Token::VarColorComponent, 0),
       themeNameVar_(Token::ActionThemeName, ThemeConstants::DEFAULT_THEME_NAME) {
 
   GUIPoint position = GetAnchor();

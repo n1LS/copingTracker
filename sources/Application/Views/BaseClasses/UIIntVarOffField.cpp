@@ -65,10 +65,10 @@ void UIIntVarOffField::Draw(GUIWindow &w, int offset) {
   GUIPoint position = GetPosition();
   position.y_ += offset;
 
-  Variable::Type type = src_.GetType();
+  VariableType type = src_.GetType();
   char buffer[MAX_FIELD_WIDTH + 1];
   switch (type) {
-    case Variable::INT:
+    case Integer:
       {
         int ivalue = src_.GetInt();
         if (ivalue != VAR_OFF) {

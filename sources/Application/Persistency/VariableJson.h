@@ -21,11 +21,11 @@ inline void WriteVariableJson(JsonWriter &writer, Variable &variable) {
     return;
   }
   switch (variable.GetType()) {
-    case Variable::BOOL:
+    case Bool:
       writer.Bool(variable.GetName(), variable.GetBool());
       break;
-    case Variable::CHAR_LIST:
-    case Variable::STRING:
+    case CharList:
+    case String:
       writer.String(variable.GetName(), variable.GetPersistenceString().c_str());
       break;
     default:
@@ -37,7 +37,7 @@ inline void WriteVariableJson(JsonWriter &writer, Variable &variable) {
 // reads the value that WriteVariableJson wrote, a value of the wrong kind is an error of the reader
 inline void ReadVariableJson(JsonReader &reader, Variable &variable) {
   switch (variable.GetType()) {
-    case Variable::BOOL:
+    case Bool:
       {
         const bool value = reader.ReadBool();
         if (!reader.HadError()) {
@@ -45,13 +45,13 @@ inline void ReadVariableJson(JsonReader &reader, Variable &variable) {
         }
         break;
       }
-    case Variable::CHAR_LIST:
-    case Variable::STRING:
+    case CharList:
+    case String:
       {
         char text[MAX_VARIABLE_STRING_LENGTH + 1];
         reader.ReadString(text, sizeof(text));
         // an empty option text is a list without a valid selection
-        if (!reader.HadError() && (text[0] != '\0' || variable.GetType() == Variable::STRING)) {
+        if (!reader.HadError() && (text[0] != '\0' || variable.GetType() == String)) {
           variable.SetString(text);
         }
         break;
