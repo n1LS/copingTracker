@@ -280,51 +280,51 @@ F                 7
 7                             
 0                             
                               
-7        B       F7           
+78  7C  7B       F7           
 0                             
- ÚÄ¿ ÚÄ¿ You     Help         
-7 F787F7B                     
+ àÜã àÜã You     Help         
+78F8 CFCB                     
+0 80  C0                      
+ ÞDÝÄÞHÝšare                  
+B8  7C  7B       F7           
 0                             
- ³D³Ä³H³šare                  
-B7       B       F7           
-0                             
- ÀÄÙ ÀÄÙ here    Workspace    
+ áßâ áßâ here    Workspace    
 7 8                           
 0                             
   ³                           
-87               F7           
+8   7    8  7    F7           
 0                             
- ÚÄ¿     ÚÄ¿     Groove       
-7 F78    7F7                  
+ àÜã     àÜã     Groove       
+78F8      F87                 
+0 80      80                  
+ ÞWÝÆÄÄÄÄÞGÝ                  
+78  7    8  7    F7           
 0                             
- ³W³ÄÄÄÄÄ³G³                  
-7                F7           
-0                             
- ÀÄÙ     ÀÄÙ     Song         
+ áßâ     áßâ     Song         
 7 8                           
 0                             
   ³       ³                   
-87               F7           
+8   78  78  78  7F7           
 0                             
- ÚÄ¿ ÚÄ¿ ÚÄ¿ ÚÄ¿ Chain        
-7 F787F787F787F7              
+ àÜã àÜã àÜã àÜã Chain        
+78F8  F8  F8  F87             
+0 80  80  80  80              
+ ÞSÝÄÞCÝÄÞPÝÄÞIÝ              
+78  78  78  78  7F7     F7    
 0                             
- ³S³Ä³C³Ä³P³Ä³I³              
-7                F7           
-0                             
- ÀÄÙ ÀÄÙ ÀÄÙ ÀÄÙ Phrase       
+ áßâ áßâ áßâ áßâ Phrase/Roll  
 7 8                           
 0                             
   ³       ³   ³               
-87               F7           
+8   7    8  78  7F7           
 0                             
- ÚÄ¿     ÚÄ¿ ÚÄ¿ Instrument   
-7 F78    7F787F7              
+ àÜã     àÜã àÜã Instrument   
+78F8      F8  F87             
+0 80      80  80              
+ ÞMÝÆÄÄÄÄÞTÝÄÞTÝ              
+78  7    8  78  7F7           
 0                             
- ³M³ÄÄÄÄÄ³T³Ä³T³              
-7                F7           
-0                             
- ÀÄÙ     ÀÄÙ ÀÄÙ Mixer        
+ áßâ     áßâ áßâ Mixer        
 7                             
 0                             
                               
@@ -334,10 +334,61 @@ B7       B       F7
 7                             
 0                             
                               
+7                             
+0                             
+You can navigate the app by   
+7                             
+0                             
+holding down ž and pressing   
+7                             
+0                             
+one of š˜™— to navigate in the
+7                          8  
+0                             
+corresponding direction, if   
+7                             
+0                             
+that path is enabled.         
+7                           8 
+0                             
+You can for instance only go  
+7    F7      F7              8
+0                             
+from Song to Chain if a chain 
+7                  F7        8
+0                             
+is selected in the Song View. 
+7                   F7      8 
+0                             
+The same applies to Chain to  
+F7     F7                    F
+0                             
+Phrase/Piano Roll navigation. 
+7                            F
+0                             
+Disabled navigation paths are 
+7                     F       
+0                             
+grayed out in the map.        
+7                  F7        F
+0                             
+Navigation between Groove and 
+F7                   F7       
+0                             
+Workspace as well as Mixer and
+F7                           F
+0                             
+Table are only possible left- 
+7    F                        
+0                             
+ward.                         
+F                             
+0                             
+                              
 0F                            
 C                             
  TRANSPOSITION & SCALES       
-7                             
+F                             
 0                             
                               
 7                             
