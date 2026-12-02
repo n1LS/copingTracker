@@ -34,6 +34,9 @@ const uint32_t DEFAULT_COLOR13 = 0xFF64B4;
 const uint32_t DEFAULT_COLOR14 = 0x14F0F0;
 const uint32_t DEFAULT_COLOR15 = 0xDEDEDE;
 
+const char *const COLOR_NAMES[16] = {"Black", "Maroon", "Green", "Olive",  "Navy", "Purple",  "Cyan", "Silver",
+                                     "Gray",  "Red",    "Lime",  "Yellow", "Blue", "Magenta", "Aqua", "White"};
+
 // Font constants
 const TextCase DEFAULT_CASE = tcRegular;
 const int DEFAULT_UIFONT = 0x0;

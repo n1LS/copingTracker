@@ -42,12 +42,9 @@ protected:
   void ConfirmMassStorage();
 
 private:
-  void addSwatchField(Color color, GUIPoint position);
-
   etl::vector<UIIntVarField, 12> intVarField_;
   etl::vector<UIActionField, 3> actionField_;
   etl::vector<UIHexVarField, 16> hexVarField_;
-  etl::vector<UISwatchField, 16> swatchField_;
   bool configDirty_ = false;
 };
 #endif

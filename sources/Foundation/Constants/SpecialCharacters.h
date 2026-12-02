@@ -162,7 +162,7 @@
 
 #define char_upper_cursor_s "\xCF"
 
-#define char_dotted_horizontal_s "\xC6"
+#define char_dotted_arrow_left_s "\xC6"
 #define char_back_s "\xC7"
 
 #define char_file_folder_s "\xD0"

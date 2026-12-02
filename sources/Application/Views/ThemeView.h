@@ -58,8 +58,6 @@ protected:
 private:
   void onConfirmThemeOverwrite(View &view, ModalView &dialog);
 
-  void addSwatchField(Color color, GUIPoint position);
-  void addColorField(const char *label, Variable *colorVar, Color color, GUIPoint position);
   void syncFieldsFromConfig();
   void syncColorComponentVars(Variable *colorVar);
   void updateColorComponentField();
@@ -75,8 +73,6 @@ private:
 
   ColorComponentTarget *selectedColorComponentTarget();
   etl::vector<UIIntVarField, 3> intVarField_; // font selector + selected color component
-  etl::vector<UISwatchField, COLOR_COUNT> swatchField_;
-  etl::vector<UIStaticField, COLOR_COUNT> staticField_;
   Variable colorComponentVar_;
   UIIntVarField *colorComponentField_ = nullptr;
   etl::vector<ColorComponentTarget, COLOR_SUB_FIELDS_COUNT> colorComponentTargets_;

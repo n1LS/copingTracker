@@ -18,6 +18,8 @@
 #include "Application/Views/UIController.h"
 #include <algorithm>
 
+ViewType PhraseEditingView::currentViewType_ = VT_PHRASE;
+
 static const int16_t stepOffsets_[4] = {-1, 1, 16, -16};
 
 static void SetCommandCallback(View &v, ModalView &dialog) {
@@ -93,7 +95,8 @@ bool PhraseEditingView::navigationDown(uint16_t direction) {
 bool PhraseEditingView::OnNavDoubleTap() {
   // NAV + NAV switches to the alternative view of the same phrase
   stopAudition();
-  Navigate(otherView(), vtDissolve);
+  currentViewType_ = otherView();
+  Navigate(currentViewType_, vtDissolve);
   return true;
 }
 
