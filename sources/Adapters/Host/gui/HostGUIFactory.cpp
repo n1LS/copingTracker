@@ -272,7 +272,8 @@ int HostEventManager::MainLoop() {
     // A change event only reports the buttons that changed, so a held
     // direction is not re-sent when another button is pressed or released.
     // Repeat ticks (no change) re-send the held directions.
-    ButtonMask send_mask = static_cast<ButtonMask>((new_mask != previous_mask_) ? (new_mask ^ previous_mask_) : (new_mask & BM_DIRECTIONAL));
+    ButtonMask send_mask = static_cast<ButtonMask>((new_mask != previous_mask_) ? (new_mask ^ previous_mask_)
+                                                                                : (new_mask & BM_DIRECTIONAL));
     bool newly_pressed = (new_mask & ~previous_mask_) != 0;
 
     bool got_event = false;

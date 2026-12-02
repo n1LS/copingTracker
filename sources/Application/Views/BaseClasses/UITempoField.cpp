@@ -56,9 +56,8 @@ void UITempoField::ProcessArrow(ButtonMask mask) {
     case BM_RIGHT:
       value += xOffset_;
       break;
-              default:
-        break;
-
+    default:
+      break;
   }
   if (value < min_) {
     value = min_;
@@ -84,8 +83,7 @@ void UITempoField::ProcessEditArrow(ButtonMask mask) {
     case BM_RIGHT:
       dispatcher->OnNudgeUp();
       break;
-              default:
-        break;
-
+    default:
+      break;
   };
 }

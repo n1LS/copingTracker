@@ -662,9 +662,8 @@ bool SongView::NavigationDown(ButtonMask direction) {
     case BM_LEFT:
       toggleLoopState();
       return true;
-              default:
-        break;
-
+    default:
+      break;
   }
   return false;
 }
@@ -777,9 +776,8 @@ void SongView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
           startImmediate();
         }
         break;
-                default:
+      default:
         break;
-
     }
     return;
   }
@@ -803,9 +801,8 @@ void SongView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_RIGHT:
         updateChain(0x01);
         break;
-                default:
+      default:
         break;
-
     }
     return;
   }
@@ -851,9 +848,8 @@ void SongView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_RIGHT:
         nudgeTempo(1);
         break;
-                default:
+      default:
         break;
-
     }
     return;
   }
@@ -876,9 +872,8 @@ void SongView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_PLAY:
         onStart();
         break;
-                default:
+      default:
         break;
-
     }
   }
 }
@@ -933,9 +928,8 @@ void SongView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mask)
       case BM_PLAY:
         onStart();
         break;
-                default:
+      default:
         break;
-
     }
   }
 }

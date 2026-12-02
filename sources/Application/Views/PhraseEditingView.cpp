@@ -88,9 +88,8 @@ bool PhraseEditingView::NavigationDown(ButtonMask direction) {
 
       Navigate(VT_GROOVE, vtRevealFromTop);
       return true;
-              default:
-        break;
-
+    default:
+      break;
   }
   return false;
 }
@@ -133,9 +132,8 @@ bool PhraseEditingView::processPhraseSwitchInput(ButtonMask newButton, ButtonMas
     case BM_DOWN:
       warpInChain(1);
       return true;
-              default:
-        break;
-
+    default:
+      break;
   }
   return false;
 }

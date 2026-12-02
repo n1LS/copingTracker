@@ -272,9 +272,8 @@ bool ProjectView::NavigationDown(ButtonMask direction) {
                  direction == BM_DOWN ? vtRevealFromBottom : vtRevealFromTop);
       }
       return true;
-              default:
-        break;
-
+    default:
+      break;
   }
   return false;
 }

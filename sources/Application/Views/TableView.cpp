@@ -536,9 +536,8 @@ bool TableView::NavigationDown(ButtonMask direction) {
         return true;
       }
       break;
-              default:
-        break;
-
+    default:
+      break;
   }
   return false;
 }
@@ -644,9 +643,8 @@ void TableView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_RIGHT:
         updateCursorValue(BM_RIGHT);
         break;
-                default:
+      default:
         break;
-
     }
   } else if (IsChord(newButton, mask, BM_ENTER, BM_ALT)) {
     pasteClipboard();
@@ -673,9 +671,8 @@ void TableView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_PLAY:
         player->OnStartButton(PM_PHRASE, viewData_->songX_, false, viewData_->chainRow_);
         break;
-                default:
+      default:
         break;
-
     }
   }
 }
@@ -715,9 +712,8 @@ void TableView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mask
       case BM_PLAY:
         player->OnStartButton(PM_PHRASE, viewData_->songX_, false, viewData_->chainRow_);
         break;
-                default:
+      default:
         break;
-
     }
   }
 }

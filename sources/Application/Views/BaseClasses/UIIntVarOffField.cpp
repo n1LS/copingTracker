@@ -31,7 +31,7 @@ void UIIntVarOffField::ProcessArrow(ButtonMask mask) {
       case BM_RIGHT:
         value = min_;
         break;
-        default:
+      default:
         break;
     }
   } else {
@@ -48,7 +48,7 @@ void UIIntVarOffField::ProcessArrow(ButtonMask mask) {
       case BM_RIGHT:
         value += xOffset_;
         break;
-        default:
+      default:
         break;
     }
     if (value < min_) {

@@ -6,7 +6,7 @@
  * This file is part of the copingTracker firmware
  */
 
- #include <cstdint>
+#include <cstdint>
 
 #pragma once
 

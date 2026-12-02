@@ -552,9 +552,8 @@ bool ChainView::NavigationDown(ButtonMask direction) {
     case BM_DOWN:
       openGeneratorWizard();
       return true;
-              default:
-        break;
-
+    default:
+      break;
   }
   return false;
 }
@@ -643,9 +642,8 @@ void ChainView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_DOWN:
         warpInColumn(+1);
         break;
-                default:
+      default:
         break;
-
     }
   } else if (mask == BM_ENTER) {
     // ENTER Modifier
@@ -665,9 +663,8 @@ void ChainView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_RIGHT:
         updateCursorValue(+1);
         break;
-                default:
+      default:
         break;
-
     }
   } else if (newButton == BM_ENTER) {
     if (mask == BM_ALT) {
@@ -714,9 +711,8 @@ void ChainView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_PLAY:
         player->OnStartButton(PM_CHAIN, viewData_->songX_, false, viewData_->chainRow_);
         break;
-                default:
+      default:
         break;
-
     }
   }
 }
@@ -749,9 +745,8 @@ void ChainView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mask
       case BM_RIGHT:
         updateSelectionValue(0x01);
         break;
-                default:
+      default:
         break;
-
     }
   } else if (IsChord(newButton, mask, BM_ENTER, BM_ALT)) {
     cutSelection();
@@ -781,9 +776,8 @@ void ChainView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mask
       case BM_PLAY:
         player->OnStartButton(PM_CHAIN, viewData_->songX_, false, viewData_->chainRow_);
         break;
-                default:
+      default:
         break;
-
     }
   }
 }

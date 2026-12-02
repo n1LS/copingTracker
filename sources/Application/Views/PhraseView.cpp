@@ -710,9 +710,8 @@ void PhraseView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) 
       case BM_RIGHT:
         updateCursorValue(VUD_RIGHT);
         break;
-                default:
+      default:
         break;
-
     }
   } else if (newButton == BM_ENTER) {
     if (mask == BM_ALT) {
@@ -735,9 +734,8 @@ void PhraseView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) 
       case BM_RIGHT:
         updateCursor(1, 0);
         break;
-                default:
+      default:
         break;
-
     }
   }
 }
@@ -772,9 +770,8 @@ void PhraseView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mas
       case BM_RIGHT:
         updateSelectionValue(VUD_RIGHT);
         break;
-                default:
+      default:
         break;
-
     }
   } else if (IsChord(newButton, mask, BM_ENTER, BM_ALT)) {
     cutSelection();
@@ -795,9 +792,8 @@ void PhraseView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mas
       case BM_RIGHT:
         updateCursor(1, 0);
         break;
-                default:
+      default:
         break;
-
     }
   }
 }

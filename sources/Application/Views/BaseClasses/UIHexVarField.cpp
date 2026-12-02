@@ -82,8 +82,8 @@ void UIHexVarField::ProcessArrow(ButtonMask mask) {
         value = (value & ~mask) | (nibble << bits);
       }
       break;
-      default:
-        break;
+    default:
+      break;
   }
 
   if (value > max_) {
