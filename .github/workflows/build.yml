@@ -12,7 +12,7 @@ jobs:
       # pico-sdk 2.1.1 pioasm lacks <cstdint>, which newer host GCC no longer includes transitively
       CXXFLAGS: -include cstdint
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
       - uses: actions/setup-python@v5
@@ -40,7 +40,7 @@ jobs:
       # pico-sdk 2.1.1 pioasm lacks <cstdint>, which newer host GCC no longer includes transitively
       CXXFLAGS: -include cstdint
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
       - uses: actions/setup-python@v5
@@ -65,7 +65,7 @@ jobs:
   host:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
       - uses: actions/setup-python@v5
@@ -80,6 +80,6 @@ jobs:
   format:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: pip install clang-format==20.1.6
       - run: ./format.sh && git diff --exit-code
