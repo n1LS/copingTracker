@@ -75,7 +75,7 @@ void CommandView::DrawView() {
   drawCommandLegend(3, top + 12, CommandList::AllCommands[index_]);
 }
 
-void CommandView::ProcessSelection(uint16_t mask) {
+void CommandView::ProcessSelection(ButtonMask mask) {
   if (mask & BM_RIGHT) {
     index_ = (index_ + 1) % CommandList::CommandCount;
   } else if (mask & BM_LEFT) {
@@ -89,14 +89,14 @@ void CommandView::ProcessSelection(uint16_t mask) {
   SetDirty(true);
 }
 
-void CommandView::ButtonUp(uint16_t button, uint16_t mask) {
+void CommandView::ButtonUp(ButtonMask button, ButtonMask mask) {
   if (mask == 0) {
     // all keys up, return
     EndModal(GetCommmand().raw());
   }
 }
 
-void CommandView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void CommandView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   // directional navigation through the commands. The picker is opened while
   // ENTER is held, so other held buttons are deliberately ignored here.
   if (newButton & BM_DIRECTIONAL) {

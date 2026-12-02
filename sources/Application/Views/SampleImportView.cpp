@@ -211,7 +211,7 @@ void SampleImportView::DrawButtons(int selectedButton) {
   }
 }
 
-bool SampleImportView::OnButtonOverride(uint16_t button, uint16_t mask, bool pressed) {
+bool SampleImportView::OnButtonOverride(ButtonMask button, ButtonMask mask, bool pressed) {
   // Key release events
   if (!pressed) {
     // Open selected directory only when ENTER is released

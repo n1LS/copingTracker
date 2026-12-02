@@ -63,7 +63,7 @@ template <uint8_t MaxLength> void UITextField<MaxLength>::OnEditClick() {
   NotifyObservers(reinterpret_cast<I_ObservableData *>(static_cast<uintptr_t>(token_)));
 }
 
-template <uint8_t MaxLength> void UITextField<MaxLength>::ProcessArrow(uint16_t mask) {
+template <uint8_t MaxLength> void UITextField<MaxLength>::ProcessArrow(ButtonMask mask) {
   etl::string<MAX_VARIABLE_STRING_LENGTH> buffer(src_->GetString());
   auto applyAndNotify = [&]() {
     src_->SetString(buffer.c_str(), true);

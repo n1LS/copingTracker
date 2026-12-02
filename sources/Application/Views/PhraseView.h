@@ -43,8 +43,8 @@ public:
   PhraseView(GUIWindow &w, ViewData *viewData);
   ~PhraseView();
   void Reset();
-  virtual void ButtonDown(uint16_t newButton, uint16_t mask);
-  virtual void ButtonUp(uint16_t button, uint16_t mask);
+  virtual void ButtonDown(ButtonMask newButton, ButtonMask mask);
+  virtual void ButtonUp(ButtonMask button, ButtonMask mask);
   virtual void DrawView();
   ContextLegend currentContextLegend() const override;
   void DrawEditingValue();
@@ -91,8 +91,8 @@ protected:
   }
   void onPhraseSwitched() override;
 
-  void processNormalButtonMask(uint16_t newButton, uint16_t mask);
-  void processSelectionButtonMask(uint16_t newButton, uint16_t mask);
+  void processNormalButtonMask(ButtonMask newButton, ButtonMask mask);
+  void processSelectionButtonMask(ButtonMask newButton, ButtonMask mask);
 
   void setTextProps(int row, int col, Color textColor, int limit);
 

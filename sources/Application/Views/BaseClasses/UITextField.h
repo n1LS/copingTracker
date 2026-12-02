@@ -25,7 +25,7 @@ public:
 
   virtual ~UITextField();
   void Draw(GUIWindow &w, int offset = 0);
-  void ProcessArrow(uint16_t mask);
+  void ProcessArrow(ButtonMask mask);
   void OnClick();
   void OnEditClick();
   etl::string<MaxLength> GetString();

@@ -145,7 +145,7 @@ DeviceView::DeviceView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
 DeviceView::~DeviceView() {
 }
 
-bool DeviceView::navigationDown(uint16_t direction) {
+bool DeviceView::NavigationDown(ButtonMask direction) {
   switch (direction) {
     case BM_DOWN:
       Navigate(VT_PROJECT, vtRevealFromBottom);
@@ -157,7 +157,7 @@ bool DeviceView::navigationDown(uint16_t direction) {
   return false;
 }
 
-void DeviceView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void DeviceView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   FieldView::ButtonDown(newButton, mask);
 
   if (IsChord(newButton, mask, BM_PLAY)) {

@@ -21,8 +21,8 @@ public:
   FieldView(GUIWindow &w, ViewData *viewData);
 
   virtual void Redraw();
-  virtual void ButtonDown(uint16_t newButton, uint16_t mask) override;
-  virtual void ButtonUp(uint16_t button, uint16_t mask) override;
+  virtual void ButtonDown(ButtonMask newButton, ButtonMask mask) override;
+  virtual void ButtonUp(ButtonMask button, ButtonMask mask) override;
 
   virtual void SetFocus(UIField *field);
   UIField *GetFocus();

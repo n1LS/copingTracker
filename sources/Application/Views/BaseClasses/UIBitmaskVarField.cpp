@@ -39,7 +39,7 @@ void UIBitmaskVarField::Draw(GUIWindow &w, int offset) {
   focusWidth_ = DrawLabeledField(w, position, buffer, focus_, subSelectionOffset);
 }
 
-void UIBitmaskVarField::ProcessArrow(uint16_t mask) {
+void UIBitmaskVarField::ProcessArrow(ButtonMask mask) {
 
   int value = src_.GetInt();
 

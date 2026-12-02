@@ -371,7 +371,7 @@ void ThemeView::Update(Observable &o, I_ObservableData *d) {
   };
 }
 
-bool ThemeView::navigationDown(uint16_t direction) {
+bool ThemeView::NavigationDown(ButtonMask direction) {
   if (direction == BM_LEFT) {
     // Go back to Device view with NAV+LEFT
     Navigate(VT_DEVICE, vtCollapse);
@@ -380,7 +380,7 @@ bool ThemeView::navigationDown(uint16_t direction) {
   return false;
 }
 
-void ThemeView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void ThemeView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   bool wasColorComponentFocus = isColorComponentFocus();
 
   if (wasColorComponentFocus && mask == 0) {

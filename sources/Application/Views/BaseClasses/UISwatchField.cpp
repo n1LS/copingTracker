@@ -23,7 +23,7 @@ void UISwatchField::Draw(GUIWindow &w, int offset) {
   w.DrawString(position.x_, position.y_, "   ");
 }
 
-void UISwatchField::ProcessArrow(uint16_t mask) {};
+void UISwatchField::ProcessArrow(ButtonMask mask) {};
 
 bool UISwatchField::IsStatic() {
   return true;

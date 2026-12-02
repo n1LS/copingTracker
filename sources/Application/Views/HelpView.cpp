@@ -24,13 +24,13 @@ HelpView::HelpView(GUIWindow &w, ViewData *viewData) : ScreenView(w, viewData) {
 HelpView::~HelpView() {
 }
 
-void HelpView::ButtonUp(uint16_t button, uint16_t mask) {
+void HelpView::ButtonUp(ButtonMask button, ButtonMask mask) {
   if (AppWindow::GetInstance()->buttonDown(BM_NAV) != mapShown_) {
     SetDirty(true);
   }
 }
 
-bool HelpView::navigationDown(uint16_t direction) {
+bool HelpView::NavigationDown(ButtonMask direction) {
   if (direction == BM_LEFT) {
     Navigate(VT_DEVICE, vtRevealFromLeft);
     return true;
@@ -38,7 +38,7 @@ bool HelpView::navigationDown(uint16_t direction) {
   return false;
 }
 
-void HelpView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void HelpView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   if (AppWindow::GetInstance()->buttonDown(BM_NAV) != mapShown_) {
     SetDirty(true);
   }

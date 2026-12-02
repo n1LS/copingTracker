@@ -186,11 +186,11 @@ void PianoRollView::onPhraseSwitched() {
 }
 
 // one of the four arrows (the button that was just pressed is a single button)
-static bool isDirection(uint16_t button) {
+static bool isDirection(ButtonMask button) {
   return (button & BM_DIRECTIONAL) != 0;
 }
 
-static ViewUpdateDirection toDirection(uint16_t button) {
+static ViewUpdateDirection toDirection(ButtonMask button) {
   switch (button) {
     case BM_LEFT:
       return VUD_LEFT;
@@ -203,7 +203,7 @@ static ViewUpdateDirection toDirection(uint16_t button) {
   }
 }
 
-void PianoRollView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void PianoRollView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   // playback and switching to another phrase, as in the phrase view
   if (processPlaybackInput(newButton, mask) || processPhraseSwitchInput(newButton, mask)) {
     return;
@@ -305,7 +305,7 @@ void PianoRollView::ButtonDown(uint16_t newButton, uint16_t mask) {
   }
 }
 
-void PianoRollView::ButtonUp(uint16_t button, uint16_t mask) {
+void PianoRollView::ButtonUp(ButtonMask button, ButtonMask mask) {
   // there is nothing to do in the menu without ALT: the selection starts here instead of with the next button (when
   // the menu was used for undo / redo it just ends)
   if (menu_ && button == BM_ALT) {
@@ -525,7 +525,7 @@ GUIRect PianoRollView::panelFieldRect() {
   return GUIRect(STEP_INFO_X, y + 1, 3, 1);
 }
 
-void PianoRollView::processPanelInput(uint16_t newButton, uint16_t mask) {
+void PianoRollView::processPanelInput(ButtonMask newButton, ButtonMask mask) {
   if (isDirection(newButton) && mask == 0) {
     movePanelField(newButton);
   } else if (IsChord(newButton, mask, BM_ENTER)) {

@@ -113,7 +113,7 @@ void SampleSlicesView::OnFocus() {
   isDirty_ = true;
 }
 
-void SampleSlicesView::ButtonUp(uint16_t button, uint16_t mask) {
+void SampleSlicesView::ButtonUp(ButtonMask button, ButtonMask mask) {
   if (playKeyHeld_ && button == BM_PLAY) {
     playKeyHeld_ = false;
     stopPreview();
@@ -122,7 +122,7 @@ void SampleSlicesView::ButtonUp(uint16_t button, uint16_t mask) {
   FieldView::ButtonUp(button, mask);
 }
 
-bool SampleSlicesView::navigationDown(uint16_t direction) {
+bool SampleSlicesView::NavigationDown(ButtonMask direction) {
   if (direction == BM_LEFT) {
     // Go back to sample browser NAV+LEFT
     stopPreview();
@@ -132,7 +132,7 @@ bool SampleSlicesView::navigationDown(uint16_t direction) {
   return false;
 }
 
-void SampleSlicesView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void SampleSlicesView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   if (newButton == BM_NAV || (mask & BM_NAV)) {
     // For other NAV combinations, let parent handle it
     FieldView::ButtonDown(newButton, mask);

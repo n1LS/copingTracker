@@ -192,7 +192,7 @@ void picoTrackerGUIWindowImp::ProcessEvent(picoTrackerEvent &event) {
   }
 }
 
-void picoTrackerGUIWindowImp::ProcessButtonChange(uint16_t changeMask, uint16_t buttonMask) {
+void picoTrackerGUIWindowImp::ProcessButtonChange(uint16_t changeMask, ButtonMask buttonMask) {
   int e = 1;
   System *system = System::GetInstance();
 

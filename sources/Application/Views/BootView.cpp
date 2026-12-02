@@ -31,7 +31,7 @@ void BootView::Reset() {
   wrongCount_ = animationSize_;
 }
 
-void BootView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void BootView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   // Don't respond to button input while a project load is in progress
   if (picoTrackerProjectLoader::IsLoadInProgress()) {
     return;

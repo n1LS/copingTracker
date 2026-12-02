@@ -21,8 +21,8 @@ public:
                int xOffset, int yOffset);
   virtual void OnEditClick();
   void Update(Observable &, I_ObservableData *);
-  void ProcessArrow(uint16_t mask);
-  void ProcessEditArrow(uint16_t mask);
+  void ProcessArrow(ButtonMask mask);
+  void ProcessEditArrow(ButtonMask mask);
 
 private:
   Token action_;

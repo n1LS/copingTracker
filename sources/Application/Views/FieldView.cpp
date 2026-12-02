@@ -114,7 +114,7 @@ void FieldView::ensureFocus() {
   }
 }
 
-void FieldView::ButtonUp(uint16_t button, uint16_t mask) {
+void FieldView::ButtonUp(ButtonMask button, ButtonMask mask) {
   ensureFocus();
   //  Empty field view, we don't have anything to do
   if (focus_ == nullptr)
@@ -138,7 +138,7 @@ void FieldView::ButtonUp(uint16_t button, uint16_t mask) {
   }
 }
 
-void FieldView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void FieldView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   ensureFocus();
   if (focus_ == nullptr)
     return;

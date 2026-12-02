@@ -69,7 +69,7 @@ void PhraseEditingView::stopAudition() {
   }
 }
 
-bool PhraseEditingView::navigationDown(uint16_t direction) {
+bool PhraseEditingView::NavigationDown(ButtonMask direction) {
   switch (direction) {
     case BM_LEFT:
       Navigate(VT_CHAIN, vtRevealFromLeft);
@@ -100,7 +100,7 @@ bool PhraseEditingView::OnNavDoubleTap() {
   return true;
 }
 
-bool PhraseEditingView::processPlaybackInput(uint16_t newButton, uint16_t mask) {
+bool PhraseEditingView::processPlaybackInput(ButtonMask newButton, ButtonMask mask) {
   if (IsChord(newButton, mask, BM_PLAY, BM_NAV)) {
     playPhrase(true);
     return true;
@@ -112,7 +112,7 @@ bool PhraseEditingView::processPlaybackInput(uint16_t newButton, uint16_t mask) 
   return false;
 }
 
-bool PhraseEditingView::processPhraseSwitchInput(uint16_t newButton, uint16_t mask) {
+bool PhraseEditingView::processPhraseSwitchInput(ButtonMask newButton, ButtonMask mask) {
   if (mask != BM_EDIT) {
     return false;
   }

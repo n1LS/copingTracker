@@ -140,7 +140,7 @@ private:
 
   bool shouldQuit_;
   TextCase case_;
-  uint16_t mask_;
+  ButtonMask mask_;
 
   bool lowBatteryState_;
   bool lowBatteryMessageShown_;

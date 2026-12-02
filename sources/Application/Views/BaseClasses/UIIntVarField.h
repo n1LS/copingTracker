@@ -23,7 +23,7 @@ public:
 
   virtual ~UIIntVarField() {};
   virtual void Draw(GUIWindow &w, int offset = 0);
-  virtual void ProcessArrow(uint16_t mask);
+  virtual void ProcessArrow(ButtonMask mask);
   virtual void OnClick() {};
 
   void ProcessClear();

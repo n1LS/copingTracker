@@ -25,7 +25,7 @@ ListView::~ListView() {
 void ListView::OnFocus() {
 }
 
-void ListView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void ListView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   if (mask != 0 && mask != BM_ALT) {
     return;
   }

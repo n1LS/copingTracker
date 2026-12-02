@@ -84,7 +84,7 @@ void RenderProgressModal::OnPlayerUpdate(PlayerEventType eventType, unsigned int
 void RenderProgressModal::OnFocus() {
 }
 
-void RenderProgressModal::ButtonDown(uint16_t newButton, uint16_t mask) {
+void RenderProgressModal::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   if (newButton == BM_ENTER) {
     // If player is still running, stop it first
     Player *player = Player::GetInstance();

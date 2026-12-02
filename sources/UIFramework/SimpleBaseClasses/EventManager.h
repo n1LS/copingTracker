@@ -20,8 +20,7 @@
 
 #pragma once
 
-#include "Externals/etl/include/etl/string.h"
-#include "config/StringLimits.h"
+#include "Foundation/Types/ButtonTypes.h"
 
 #define etClock_INTERVAL 33 // ~30Hz
 #define etClock_HZ (1000 / etClock_INTERVAL)
@@ -37,7 +36,7 @@ public:
   virtual ~EventManager() {};
   virtual bool Init();
   virtual int MainLoop() = 0;
-  virtual void SetVirtualButtonMask(uint16_t buttonMask, bool pressed) = 0;
+  virtual void SetVirtualButtonMask(ButtonMask buttonMask, bool pressed) = 0;
   virtual void SetKeyRepeatAndDelay(int repeat, int delay) {};
 
 private:

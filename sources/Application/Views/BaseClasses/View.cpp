@@ -517,7 +517,7 @@ void View::SetDirty(bool isDirty) {
   isDirty_ = isDirty;
 }
 
-bool View::trackNavDoubleTap(uint16_t button, uint16_t mask, bool pressed) {
+bool View::trackNavDoubleTap(ButtonMask button, ButtonMask mask, bool pressed) {
   const uint32_t now = System::GetInstance()->Millis();
 
   if (pressed) {
@@ -551,13 +551,13 @@ bool View::trackNavDoubleTap(uint16_t button, uint16_t mask, bool pressed) {
 
 // Everything a button does is one entry of the undo history: the data classes record what they change while the action
 // is open. A modal handles its buttons through the same function, the outermost call is the action.
-void View::ProcessButton(uint16_t button, uint16_t mask, bool pressed) {
+void View::ProcessButton(ButtonMask button, ButtonMask mask, bool pressed) {
   static int depth = 0;
 
   // The buttons that are down feed the chord hints of the view. While a modal is open the view below it keeps showing
   // what it showed when the modal opened (the part of the screen the modal does not cover), the buttons of the modal
   // do not change it.
-  const uint16_t held = pressed ? (mask | button) : mask;
+  const ButtonMask held = pressed ? static_cast<ButtonMask>(mask | button) : mask;
   if (depth == 0 && !modalView_) {
     setHeldButtons(held);
   }
@@ -585,7 +585,7 @@ void View::ProcessButton(uint16_t button, uint16_t mask, bool pressed) {
     journal.BeginAction(key, static_cast<uint32_t>(System::GetInstance()->GetClock()));
   }
   depth++;
-  dispatchButton(button, mask, pressed);
+  DispatchButton(button, mask, pressed);
   depth--;
   if (depth == 0 && !modalView_) {
     // a modal that was open is closed now
@@ -635,7 +635,7 @@ void View::AfterUndoRedo() {
   isDirty_ = true;
 }
 
-void View::dispatchButton(uint16_t button, uint16_t mask, bool pressed) {
+void View::DispatchButton(ButtonMask button, ButtonMask mask, bool pressed) {
   if (!pressed) {
     // a mute / solo chord that is held ends here, whichever view or modal gets the release
     UIController::GetInstance()->OnButtonUp(button, mask);
@@ -648,7 +648,7 @@ void View::dispatchButton(uint16_t button, uint16_t mask, bool pressed) {
   } else if (pressed) {
     if (trackNavDoubleTap(button, mask, true) && OnNavDoubleTap()) {
       // handled by the view, no ButtonDown
-    } else if (!((button & BM_DIRECTIONAL) && mask == BM_NAV && navigationDown(button))) {
+    } else if (!((button & BM_DIRECTIONAL) && mask == BM_NAV && NavigationDown(button))) {
       ButtonDown(button, mask);
     }
   } else {

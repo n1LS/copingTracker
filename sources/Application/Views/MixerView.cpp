@@ -110,14 +110,14 @@ void MixerView::toggleMute() {
   isDirty_ = true;
 }
 
-void MixerView::ButtonUp(uint16_t button, uint16_t mask) {
+void MixerView::ButtonUp(ButtonMask button, ButtonMask mask) {
   // mask is what remains held after the release
   FieldView::ButtonUp(button, mask);
   // Force a full redraw of the mixer view
   SetDirty(true);
 }
 
-bool MixerView::navigationDown(uint16_t direction) {
+bool MixerView::NavigationDown(ButtonMask direction) {
   switch (direction) {
     case BM_UP:
       Navigate(VT_SONG, vtRevealFromTop);
@@ -126,7 +126,7 @@ bool MixerView::navigationDown(uint16_t direction) {
   return false;
 }
 
-void MixerView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void MixerView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   // Ignore up/down arrow keys when pressed by themselves in MixerView
   // We only want left/right to navigate between channels
   if (mask == 0 && (newButton == BM_UP || newButton == BM_DOWN)) {

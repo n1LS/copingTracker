@@ -11,9 +11,9 @@
 
 #include "Application/Views/BaseClasses/View.h"
 
-uint16_t scanKeys() {
+ButtonMask scanKeys() {
   const uint8_t *key_state = SDL_GetKeyboardState(nullptr);
-  uint16_t mask = 0;
+  uint16_t mask = BM_EMPTY;
 
   if (key_state[SDL_SCANCODE_LEFT])
     mask |= BM_LEFT;
@@ -34,5 +34,5 @@ uint16_t scanKeys() {
   if (key_state[SDL_SCANCODE_SPACE])
     mask |= BM_PLAY;
 
-  return mask;
+  return static_cast<ButtonMask>(mask);
 }

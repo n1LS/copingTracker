@@ -459,7 +459,7 @@ static Token stepCommand(Token command, uint16_t button) {
   return command;
 }
 
-void TableView::updateCursorValue(uint16_t button) {
+void TableView::updateCursorValue(ButtonMask button) {
   unsigned char *c = 0;
   unsigned char limit = 0;
   bool wrap = false;
@@ -518,7 +518,7 @@ void TableView::pasteLast() {
   }
 }
 
-bool TableView::navigationDown(uint16_t direction) {
+bool TableView::NavigationDown(ButtonMask direction) {
   switch (direction) {
     case BM_UP:
       if (viewType_ == VT_TABLE) {
@@ -550,7 +550,7 @@ void TableView::beginSelection() {
   }
 }
 
-void TableView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void TableView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   // the menu that ALT + EDIT opened: any other button starts the selection (as in the song, chain and phrase view)
   if (viewMode_ == VM_CLONE) {
     viewMode_ = VM_SELECTION;
@@ -564,7 +564,7 @@ void TableView::ButtonDown(uint16_t newButton, uint16_t mask) {
   };
 }
 
-void TableView::processNormalButtonMask(uint16_t newButton, uint16_t mask) {
+void TableView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
 
   Player *player = Player::GetInstance();
 
@@ -671,7 +671,7 @@ void TableView::processNormalButtonMask(uint16_t newButton, uint16_t mask) {
   }
 }
 
-void TableView::processSelectionButtonMask(uint16_t newButton, uint16_t mask) {
+void TableView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mask) {
 
   Player *player = Player::GetInstance();
 
@@ -971,7 +971,7 @@ void TableView::AnimationUpdate() {
   // Flush the window to ensure changes are displayed
 }
 
-void TableView::ButtonUp(uint16_t button, uint16_t mask) {
+void TableView::ButtonUp(ButtonMask button, ButtonMask mask) {
   // there is nothing to do in the menu without ALT: the selection starts here instead of with the next button (when
   // the menu was used for undo / redo it just ends)
   if (viewMode_ == VM_CLONE && button == BM_ALT) {

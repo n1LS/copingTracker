@@ -20,8 +20,8 @@ public:
   GrooveView(GUIWindow &w, ViewData *viewData);
   ~GrooveView();
   void Reset();
-  virtual void ButtonDown(uint16_t newButton, uint16_t mask);
-  bool navigationDown(uint16_t direction) override;
+  virtual void ButtonDown(ButtonMask newButton, ButtonMask mask);
+  bool NavigationDown(ButtonMask direction) override;
   virtual void DrawView();
   virtual void OnPlayerUpdate(PlayerEventType, unsigned int tick = 0);
   virtual void OnFocus();
@@ -30,7 +30,7 @@ public:
   }
   ContextLegend currentContextLegend() const override;
   void AfterUndoRedo() override;
-  virtual void ButtonUp(uint16_t button, uint16_t mask) override;
+  virtual void ButtonUp(ButtonMask button, ButtonMask mask) override;
 
 protected:
   void updateCursorValue(int val, bool sync = false);
@@ -40,8 +40,8 @@ protected:
   void initCursorValue();
   void clearCursorValue();
   void warpGroove(int dir);
-  void processNormalButtonMask(uint16_t newButton, uint16_t mask);
-  void processSelectionButtonMask(uint16_t newButton, uint16_t mask);
+  void processNormalButtonMask(ButtonMask newButton, ButtonMask mask);
+  void processSelectionButtonMask(ButtonMask newButton, ButtonMask mask);
 
   // the selection starts at the cursor
   void beginSelection();

@@ -18,8 +18,8 @@ public:
   virtual void Destroy() override;
   virtual ~CommandView();
 
-  virtual void ButtonDown(uint16_t newButton, uint16_t mask);
-  virtual void ButtonUp(uint16_t button, uint16_t mask);
+  virtual void ButtonDown(ButtonMask newButton, ButtonMask mask);
+  virtual void ButtonUp(ButtonMask button, ButtonMask mask);
   virtual void DrawView();
   virtual void OnFocus();
 
@@ -35,7 +35,7 @@ protected:
   CommandView(View &view, Token command);
 
 private:
-  void ProcessSelection(uint16_t mask);
+  void ProcessSelection(ButtonMask mask);
 
   static bool inUse_;
   static void *storage_;

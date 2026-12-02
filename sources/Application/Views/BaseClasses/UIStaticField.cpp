@@ -28,7 +28,7 @@ void UIStaticField::Draw(GUIWindow &w, int offset) {
   w.DrawString(position.x_, position.y_, string_, font_);
 }
 
-void UIStaticField::ProcessArrow(uint16_t mask) {
+void UIStaticField::ProcessArrow(ButtonMask mask) {
 }
 
 bool UIStaticField::IsStatic() {

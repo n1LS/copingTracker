@@ -13,6 +13,7 @@
 #define _UI_CONTROLLER_H
 
 #include "Foundation/T_Singleton.h"
+#include "Foundation/Types/ButtonTypes.h"
 #include "ViewData.h"
 
 class UIController : public T_Singleton<UIController> {
@@ -42,7 +43,7 @@ public:
   // tables is worked out again afterwards.
   bool UndoRedo(bool undo);
   // every button release, from View::ProcessButton
-  void OnButtonUp(uint16_t button, uint16_t mask);
+  void OnButtonUp(ButtonMask button, ButtonMask mask);
 
 private:
   void toggleMute(int from, int to);

@@ -16,7 +16,7 @@ UISortedVarList::UISortedVarList(const GUIPoint &position, Variable &v, const ch
   NAssert(v.GetType() == CharList);
 }
 
-void UISortedVarList::ProcessArrow(uint16_t mask) {
+void UISortedVarList::ProcessArrow(ButtonMask mask) {
   int value = src_.GetInt();
 
   switch (mask) {

@@ -373,7 +373,7 @@ void SampleEditorView::addAllFields() {
   SetFocus(markerField_);
 }
 
-void SampleEditorView::ButtonUp(uint16_t button, uint16_t mask) {
+void SampleEditorView::ButtonUp(ButtonMask button, ButtonMask mask) {
   // The sample browser opens this view when ENTER is pressed, so its release comes here. It must not click the
   // field that has the focus.
   if (button == BM_ENTER && ignoreEnterRelease_) {
@@ -403,7 +403,7 @@ void SampleEditorView::ButtonUp(uint16_t button, uint16_t mask) {
   FieldView::ButtonUp(button, mask);
 }
 
-bool SampleEditorView::navigationDown(uint16_t direction) {
+bool SampleEditorView::NavigationDown(ButtonMask direction) {
   if (direction == BM_LEFT) {
     navigateToView(SampleEditorView::sourceViewType_);
     return true;
@@ -411,7 +411,7 @@ bool SampleEditorView::navigationDown(uint16_t direction) {
   return false;
 }
 
-void SampleEditorView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void SampleEditorView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   if (newButton == BM_ENTER) {
     // a press in this view: its release is a click
     ignoreEnterRelease_ = false;

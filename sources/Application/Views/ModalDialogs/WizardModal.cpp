@@ -210,7 +210,7 @@ void WizardModal::activate() {
   }
 }
 
-void WizardModal::ButtonUp(uint16_t button, uint16_t mask) {
+void WizardModal::ButtonUp(ButtonMask button, ButtonMask mask) {
   // actions fire on ENTER release, so the release doesn't leak into
   // whatever the modal hands control to next
   if (enterDown_ && button == BM_ENTER) {
@@ -225,7 +225,7 @@ void WizardModal::ButtonUp(uint16_t button, uint16_t mask) {
   }
 }
 
-void WizardModal::ButtonDown(uint16_t newButton, uint16_t mask) {
+void WizardModal::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   // rows 0..RowCount()-1 are the fields, RowCount() is the button row
   const uint8_t focusCount = RowCount(step_) + 1;
 

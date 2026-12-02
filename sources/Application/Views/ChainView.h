@@ -22,9 +22,9 @@ class ChainView : public ScreenView {
 public:
   ChainView(GUIWindow &w, ViewData *data);
   void Reset();
-  virtual void ButtonDown(uint16_t newButton, uint16_t mask);
-  bool navigationDown(uint16_t direction) override;
-  virtual void ButtonUp(uint16_t button, uint16_t mask);
+  virtual void ButtonDown(ButtonMask newButton, ButtonMask mask);
+  bool NavigationDown(ButtonMask direction) override;
+  virtual void ButtonUp(ButtonMask button, ButtonMask mask);
   virtual void DrawView();
   ContextLegend currentContextLegend() const override;
   virtual void OnFocus();
@@ -65,8 +65,8 @@ protected:
   void toggleMute();
   void switchSoloMode();
 
-  void processNormalButtonMask(uint16_t newButton, uint16_t mask);
-  void processSelectionButtonMask(uint16_t newButton, uint16_t mask);
+  void processNormalButtonMask(ButtonMask newButton, ButtonMask mask);
+  void processSelectionButtonMask(ButtonMask newButton, ButtonMask mask);
   void finalizePhraseUpdate();
   void openGeneratorWizard();
   void enterPhraseUnderCursor();

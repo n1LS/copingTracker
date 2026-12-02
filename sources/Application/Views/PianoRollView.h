@@ -18,7 +18,7 @@ public:
   PianoRollView(GUIWindow &w, ViewData *viewData);
   ~PianoRollView();
 
-  virtual void ButtonDown(uint16_t newButton, uint16_t mask) override;
+  virtual void ButtonDown(ButtonMask newButton, ButtonMask mask) override;
   virtual void DrawView() override;
   virtual void OnFocus() override;
   bool SupportsUndo() const override {
@@ -27,7 +27,7 @@ public:
   void onCommandPicked(Token command) override;
   // the legend of the selection is shown in the info area while there is one
   ContextLegend currentContextLegend() const override;
-  virtual void ButtonUp(uint16_t button, uint16_t mask) override;
+  virtual void ButtonUp(ButtonMask button, ButtonMask mask) override;
   void AfterUndoRedo() override;
   virtual void AnimationUpdate() override;
 
@@ -69,7 +69,7 @@ private:
   void movePanelField(uint16_t direction);
   // the input while the fields have the focus: ENTER pastes the last value, ENTER + arrows edit the selected
   // field as in the phrase view, ENTER + EDIT clears it
-  void processPanelInput(uint16_t newButton, uint16_t mask);
+  void processPanelInput(ButtonMask newButton, ButtonMask mask);
   void editPanelField(ViewUpdateDirection direction);
   void clearPanelField();
   // the cursor follows the note of the step, as after moving it

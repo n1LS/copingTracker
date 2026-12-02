@@ -22,6 +22,7 @@
 #include "Application/Utils/updateData.h"
 #include "Externals/etl/include/etl/delegate.h"
 #include "Foundation/Constants/Theme.h"
+#include "Foundation/Types/ButtonTypes.h"
 #include "Foundation/Types/Colors.h"
 #include "Foundation/Types/GraphicTypes.h"
 #include "Foundation/Types/ViewType.h"
@@ -37,20 +38,6 @@
 
 #define NUM_COLORS 16
 
-typedef enum ButtonMask : uint16_t {
-  BM_LEFT = 1 << 0,  // LEFT button.
-  BM_DOWN = 1 << 1,  // DOWN button.
-  BM_RIGHT = 1 << 2, // RIGHT button.
-  BM_UP = 1 << 3,    // UP button.
-  BM_ALT = 1 << 4,   // ALT button.
-  BM_EDIT = 1 << 5,  // EDIT button.
-  BM_ENTER = 1 << 6, // ENTER button.
-  BM_NAV = 1 << 7,   // NAV button.
-  BM_PLAY = 1 << 8,  // PLAY button.
-
-  BM_DIRECTIONAL = BM_LEFT | BM_RIGHT | BM_UP | BM_DOWN,
-} ButtonMask;
-
 // Info area draw mode - ensures drawNotes(), drawCommandLegend() and drawContextLegend() are mutually exclusive.
 // Context help trumps the notes, and so does everything else that wants the space.
 enum class InfoAreaDrawMode : uint8_t { Notes, HelpLegend, Context };
@@ -61,7 +48,6 @@ enum class ContextLegend : uint8_t;
 enum ViewMode { VM_NORMAL, VM_NEW, VM_CLONE, VM_SELECTION };
 
 enum ViewUpdateDirection : int { VUD_LEFT = 0, VUD_RIGHT = 1, VUD_UP = 2, VUD_DOWN = 3 };
-const ButtonMask DirectionalButtons[4] = {BM_LEFT, BM_RIGHT, BM_UP, BM_DOWN};
 
 class View;
 class ModalView;
@@ -94,7 +80,7 @@ public:
   // Entry point for button events. `button` is the single button that changed,
   // `mask` holds the OTHER buttons held at that moment (it never contains
   // `button`). On release `mask` is what remains held after the release.
-  void ProcessButton(uint16_t button, uint16_t mask, bool pressed);
+  void ProcessButton(ButtonMask button, ButtonMask mask, bool pressed);
   // ALT + EDIT + LEFT / RIGHT undo / redo the song data in the views that return true here
   virtual bool SupportsUndo() const {
     return false;
@@ -166,12 +152,12 @@ public:
 protected:
   // `newButton` was just pressed (or auto-repeated) while exactly `mask` was
   // already held. Views match chords as (newButton, mask) pairs, see IsChord().
-  virtual void ButtonDown(uint16_t newButton, uint16_t mask) = 0;
+  virtual void ButtonDown(ButtonMask newButton, ButtonMask mask) = 0;
   // `button` was just released; `mask` is what is still held afterwards.
-  virtual void ButtonUp(uint16_t button, uint16_t mask) {};
+  virtual void ButtonUp(ButtonMask button, ButtonMask mask) {};
   // NAV + a direction was pressed. Called before ButtonDown, independent of any
   // view state. Return true if the press was handled (ButtonDown is skipped).
-  virtual bool navigationDown(uint16_t direction) {
+  virtual bool NavigationDown(ButtonMask direction) {
     return false;
   }
   // NAV was tapped twice in a row: press, release and press again within
@@ -213,7 +199,7 @@ protected:
   virtual ContextLegend currentContextLegend() const;
   // the data under the view was replaced by an undo / redo: modes and selections end, the cursor is put back in range
   virtual void AfterUndoRedo();
-  void dispatchButton(uint16_t button, uint16_t mask, bool pressed);
+  void DispatchButton(ButtonMask button, ButtonMask mask, bool pressed);
   void undoRedo(bool undo);
   static void setHeldButtons(uint16_t held);
   // Draws the legend of the current mode into the info area and claims it
@@ -336,7 +322,7 @@ private:
   static uint32_t navTapTime_; // when the last clean NAV tap was released
   static bool navTapArmed_;    // a clean NAV tap was released and nothing was pressed since
   static bool navHoldClean_;   // NAV is held and no other button was pressed meanwhile
-  bool trackNavDoubleTap(uint16_t button, uint16_t mask, bool pressed);
+  bool trackNavDoubleTap(ButtonMask button, ButtonMask mask, bool pressed);
 };
 
 #endif

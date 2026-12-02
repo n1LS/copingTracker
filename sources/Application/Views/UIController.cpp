@@ -85,7 +85,7 @@ void UIController::BeginSolo(int from, int to) {
   armed_ = Armed::Solo;
 }
 
-void UIController::OnButtonUp(uint16_t button, uint16_t mask) {
+void UIController::OnButtonUp(ButtonMask button, ButtonMask mask) {
   if (armed_ == Armed::None) {
     return;
   }

@@ -31,7 +31,7 @@
 
 bool picoTrackerEventManager::finished_ = false;
 bool picoTrackerEventManager::redrawing_ = false;
-uint16_t picoTrackerEventManager::buttonMask_ = 0;
+ButtonMask picoTrackerEventManager::buttonMask_ = 0;
 
 bool picoTrackerEventManager::isRepeating_ = false;
 unsigned long picoTrackerEventManager::time_ = 0;
@@ -40,8 +40,8 @@ unsigned int picoTrackerEventManager::keyDelay_ = 500;
 unsigned int picoTrackerEventManager::keyKill_ = 5;
 
 unsigned int picoTrackerEventManager::lastDebounceTime_ = 0;
-uint16_t picoTrackerEventManager::debounceMask_ = 0;
-uint16_t picoTrackerEventManager::virtualButtonMask_ = 0;
+ButtonMask picoTrackerEventManager::debounceMask_ = 0;
+ButtonMask picoTrackerEventManager::virtualButtonMask_ = 0;
 
 repeating_timer_t picoTrackerEventManager::timer_ = repeating_timer_t();
 SerialDebugUI picoTrackerEventManager::serialDebugUI_ = SerialDebugUI();
@@ -149,7 +149,7 @@ int picoTrackerEventManager::MainLoop() {
   return 0;
 }
 
-void picoTrackerEventManager::SetVirtualButtonMask(uint16_t buttonMask, bool pressed) {
+void picoTrackerEventManager::SetVirtualButtonMask(ButtonMask buttonMask, bool pressed) {
   if (pressed) {
     virtualButtonMask_ |= buttonMask;
   } else {
@@ -158,7 +158,7 @@ void picoTrackerEventManager::SetVirtualButtonMask(uint16_t buttonMask, bool pre
 }
 
 void picoTrackerEventManager::ProcessInputEvent() {
-  uint16_t newMask, sendMask;
+  ButtonMask newMask, sendMask;
 
   if (redrawing_)
     return;

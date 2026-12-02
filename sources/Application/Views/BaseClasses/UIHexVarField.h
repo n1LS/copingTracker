@@ -22,7 +22,7 @@ public:
                 bool wrap = false);
   virtual ~UIHexVarField() {};
   virtual void Draw(GUIWindow &w, int offset = 0);
-  virtual void ProcessArrow(uint16_t mask);
+  virtual void ProcessArrow(ButtonMask mask);
 
   void SetWrapDigits(bool wrapDigits);
   void SetWrap(bool wrap);

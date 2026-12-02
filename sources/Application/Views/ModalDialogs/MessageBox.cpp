@@ -178,7 +178,7 @@ void MessageBox::OnPlayerUpdate(PlayerEventType, unsigned int currentTick) {
 void MessageBox::OnFocus() {
 }
 
-void MessageBox::ButtonDown(uint16_t newButton, uint16_t mask) {
+void MessageBox::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   // Dialogs are usually opened mid-chord, so other held buttons are ignored here
   if (newButton == BM_LEFT) {
     selected_ = (selected_ + 1);
@@ -197,7 +197,7 @@ void MessageBox::ButtonDown(uint16_t newButton, uint16_t mask) {
   isDirty_ = true;
 }
 
-void MessageBox::ButtonUp(uint16_t button, uint16_t mask) {
+void MessageBox::ButtonUp(ButtonMask button, ButtonMask mask) {
   // Confirm on ENTER release, and only if the press happened inside this dialog:
   // the dialog is usually opened by an ENTER press whose release must not
   // dismiss it right away.

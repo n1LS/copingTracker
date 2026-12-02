@@ -362,7 +362,7 @@ void InstrumentView::warpToNext(int offset) {
 // last channel is used for previews, like in the slices view
 static constexpr uint16_t DrumPreviewChannel = SONG_CHANNEL_COUNT - 1;
 
-void InstrumentView::ButtonUp(uint16_t button, uint16_t mask) {
+void InstrumentView::ButtonUp(ButtonMask button, ButtonMask mask) {
   if (AppWindow::GetInstance()->buttonDown(BM_NAV) != mapVisible_) {
     SetDirty(true);
   }
@@ -408,7 +408,7 @@ void InstrumentView::stopDrumPreview() {
   drumPreviewActive_ = false;
 }
 
-bool InstrumentView::navigationDown(uint16_t direction) {
+bool InstrumentView::NavigationDown(ButtonMask direction) {
   stopDrumPreview();
   switch (direction) {
     case BM_LEFT:
@@ -435,7 +435,7 @@ bool InstrumentView::navigationDown(uint16_t direction) {
   return false;
 }
 
-void InstrumentView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void InstrumentView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   if (AppWindow::GetInstance()->buttonDown(BM_NAV) != mapVisible_) {
     SetDirty(true);
   }

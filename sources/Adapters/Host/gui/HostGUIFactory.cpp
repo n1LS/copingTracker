@@ -11,6 +11,7 @@
 #include "Adapters/Host/system/input.h"
 #include "Application/AppWindow.h"
 #include "Application/Views/BaseClasses/View.h"
+#include "Foundation/Types/ButtonTypes.h"
 #include "Foundation/Types/GraphicTypes.h"
 #include "System/System/System.h"
 #include "UIFramework/Framework/GUIColor.h"
@@ -56,7 +57,7 @@ public:
   virtual void SetPalette(const GUIColor *palette, int colorCount) override;
   virtual void mirrorUIConnectionChanged(bool connected) override;
 
-  static void ProcessButtonChange(uint16_t changeMask, uint16_t buttonMask);
+  static void ProcessButtonChange(ButtonMask changeMask, ButtonMask buttonMask);
   virtual void Update(Observable &o, I_ObservableData *d);
 
 private:
@@ -204,7 +205,7 @@ void HostGUIWindowImp::SetPalette(const GUIColor *palette, int colorCount) {
 void HostGUIWindowImp::mirrorUIConnectionChanged(bool connected) {
 }
 
-void HostGUIWindowImp::ProcessButtonChange(uint16_t changeMask, uint16_t buttonMask) {
+void HostGUIWindowImp::ProcessButtonChange(ButtonMask changeMask, ButtonMask buttonMask) {
   int e = 1;
   AppWindow *window = AppWindow::GetInstance();
   if (!window)
@@ -236,10 +237,10 @@ static HostGUIWindowImp *s_window_imp = nullptr;
 class HostEventManager : public EventManager {
 public:
   virtual int MainLoop() override;
-  virtual void SetVirtualButtonMask(uint16_t buttonMask, bool pressed) override;
+  virtual void SetVirtualButtonMask(ButtonMask buttonMask, bool pressed) override;
 
 private:
-  uint16_t previous_mask_ = 0;
+  ButtonMask previous_mask_ = BM_EMPTY;
   unsigned long last_key_time_ = 0;
   bool is_repeating_ = false;
   static constexpr unsigned long KEY_DELAY = 500;
@@ -264,14 +265,14 @@ int HostEventManager::MainLoop() {
       }
     }
 
-    uint16_t new_mask = scanKeys() | 0;
+    ButtonMask new_mask = scanKeys();
 
     unsigned long now = tick * 33;
 
     // A change event only reports the buttons that changed, so a held
     // direction is not re-sent when another button is pressed or released.
     // Repeat ticks (no change) re-send the held directions.
-    uint16_t send_mask = (new_mask != previous_mask_) ? (new_mask ^ previous_mask_) : (new_mask & BM_DIRECTIONAL);
+    ButtonMask send_mask = static_cast<ButtonMask>((new_mask != previous_mask_) ? (new_mask ^ previous_mask_) : (new_mask & BM_DIRECTIONAL));
     bool newly_pressed = (new_mask & ~previous_mask_) != 0;
 
     bool got_event = false;
@@ -319,7 +320,7 @@ int HostEventManager::MainLoop() {
   }
 }
 
-void HostEventManager::SetVirtualButtonMask(uint16_t buttonMask, bool pressed) {
+void HostEventManager::SetVirtualButtonMask(ButtonMask buttonMask, bool pressed) {
 }
 
 static HostEventManager s_event_manager;

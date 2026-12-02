@@ -109,7 +109,7 @@ void GrooveView::clearCursorValue() {
   isDirty_ = true;
 }
 
-bool GrooveView::navigationDown(uint16_t direction) {
+bool GrooveView::NavigationDown(ButtonMask direction) {
   switch (direction) {
     case BM_DOWN:
       NavigateToPhrase(vtRevealFromBottom);
@@ -134,7 +134,7 @@ void GrooveView::selectionRows(int &first, int &last) const {
   last = std::max<int>(clipboard_.row_, position_);
 }
 
-void GrooveView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void GrooveView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   // the menu that ALT + EDIT opened: any other button starts the selection
   if (viewMode_ == VM_CLONE) {
     viewMode_ = VM_SELECTION;
@@ -149,7 +149,7 @@ void GrooveView::ButtonDown(uint16_t newButton, uint16_t mask) {
   }
 }
 
-void GrooveView::ButtonUp(uint16_t button, uint16_t mask) {
+void GrooveView::ButtonUp(ButtonMask button, ButtonMask mask) {
   // there is nothing to do in the menu without ALT: the selection starts here instead of with the next button (when
   // the menu was used for undo / redo it just ends)
   if (viewMode_ == VM_CLONE && button == BM_ALT) {
@@ -172,7 +172,7 @@ void GrooveView::AfterUndoRedo() {
   }
 }
 
-void GrooveView::processNormalButtonMask(uint16_t newButton, uint16_t mask) {
+void GrooveView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
 
   Player *player = Player::GetInstance();
 
@@ -242,7 +242,7 @@ void GrooveView::processNormalButtonMask(uint16_t newButton, uint16_t mask) {
   }
 }
 
-void GrooveView::processSelectionButtonMask(uint16_t newButton, uint16_t mask) {
+void GrooveView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mask) {
 
   Player *player = Player::GetInstance();
 

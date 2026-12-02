@@ -9,8 +9,10 @@
 #ifndef HOST_INPUT_H_
 #define HOST_INPUT_H_
 
+#include "Foundation/Types/ButtonTypes.h"
+
 #include <cstdint>
 
-uint16_t scanKeys();
+ButtonMask scanKeys();
 
 #endif

@@ -40,7 +40,7 @@ void UIIntField::Draw(GUIWindow &w) {
   focusWidth_ = DrawLabeledField(w, position, buffer);
 }
 
-void UIIntField::ProcessArrow(uint16_t mask) {
+void UIIntField::ProcessArrow(ButtonMask mask) {
 
   int value = *src_;
 

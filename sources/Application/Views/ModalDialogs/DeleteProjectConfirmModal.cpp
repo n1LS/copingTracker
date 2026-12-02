@@ -92,7 +92,7 @@ void DeleteProjectConfirmModal::AnimationUpdate() {
   UpdateProgress_();
 }
 
-void DeleteProjectConfirmModal::ButtonDown(uint16_t newButton, uint16_t mask) {
+void DeleteProjectConfirmModal::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   currentMask_ = mask | newButton;
 
   if (newButton == BM_ENTER) {
@@ -105,7 +105,7 @@ void DeleteProjectConfirmModal::ButtonDown(uint16_t newButton, uint16_t mask) {
   UpdateProgress_();
 }
 
-void DeleteProjectConfirmModal::ButtonUp(uint16_t button, uint16_t mask) {
+void DeleteProjectConfirmModal::ButtonUp(ButtonMask button, ButtonMask mask) {
   currentMask_ = mask;
 
   // Only if the press happened inside this dialog, so the release of whatever

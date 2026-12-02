@@ -49,9 +49,9 @@ public:
   virtual ~UIField();
   virtual void Draw(GUIWindow &w, int offset = 0) = 0;
   virtual void OnClick() = 0; // ENTER pressed
-  virtual void ProcessArrow(uint16_t mask) = 0;
+  virtual void ProcessArrow(ButtonMask mask) = 0;
   virtual void OnEditClick() {}; // EDIT pressed
-  virtual void ProcessEditArrow(uint16_t mask) {};
+  virtual void ProcessEditArrow(ButtonMask mask) {};
   virtual void ProcessClear() {}; // EDIT+ENTER pressed
 
   // Text editing fields opt in to the on screen keyboard modal: FieldView

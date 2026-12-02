@@ -59,7 +59,7 @@ public: // I_GUIWindowImp implementation
   virtual const GUIRect GetFocusRect() const override;
 
   static void ProcessEvent(picoTrackerEvent &event);
-  static void ProcessButtonChange(uint16_t changeMask, uint16_t buttonMask);
+  static void ProcessButtonChange(uint16_t changeMask, ButtonMask buttonMask);
 
   static picoTrackerGUIWindowImp *instance_;
 

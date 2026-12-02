@@ -178,7 +178,7 @@ void ModulationView::OnFocus() {
   buildFields();
 }
 
-bool ModulationView::navigationDown(uint16_t direction) {
+bool ModulationView::NavigationDown(ButtonMask direction) {
   if (direction == BM_LEFT) {
     Navigate(VT_INSTRUMENT, vtCollapse);
     return true;
@@ -186,7 +186,7 @@ bool ModulationView::navigationDown(uint16_t direction) {
   return false;
 }
 
-void ModulationView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void ModulationView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   if (mask & BM_NAV || newButton == BM_NAV) {
     return;
   }

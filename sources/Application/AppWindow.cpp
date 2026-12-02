@@ -189,7 +189,7 @@ AppWindow::AppWindow(I_GUIWindowImp &imp, const char *projectName)
   // Init all members
 
   currentView_ = nullptr;
-  mask_ = 0;
+  mask_ = BM_EMPTY;
   lowBatteryMessageShown_ = false;
   sdCardMissing_ = false;
   sdCardMessageShown_ = false;
@@ -581,19 +581,19 @@ bool AppWindow::onEvent(GUIEvent &event) {
 
   shouldQuit_ = false;
 
-  uint16_t v = 1 << event.GetValue();
+  ButtonMask v = static_cast<ButtonMask>(1 << event.GetValue());
 
   switch (event.GetType()) {
     case ET_PADBUTTONDOWN:
-      mask_ |= v;
+      mask_ = static_cast<ButtonMask>(mask_ | v);
       if (currentView_)
-        currentView_->ProcessButton(v, mask_ & ~v, true);
+        currentView_->ProcessButton(v, static_cast<ButtonMask>(mask_ & ~v), true);
       break;
 
     case ET_PADBUTTONUP:
-      mask_ &= ~v;
+      mask_ = static_cast<ButtonMask>(mask_ & ~v);
       if (currentView_)
-        currentView_->ProcessButton(v, mask_, false);
+        currentView_->ProcessButton(v, static_cast<ButtonMask>(mask_ & ~v), false);
       break;
 
     default:

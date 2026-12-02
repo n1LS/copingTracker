@@ -276,7 +276,7 @@ void TextInputModal::DrawView() {
   DrawString(GRID_X0 + 9, ly + 2, char_key_alt_s "+" char_key_enter_s " Backspace");
 }
 
-void TextInputModal::ButtonDown(uint16_t newButton, uint16_t mask) {
+void TextInputModal::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   if (IsChord(newButton, mask, BM_ENTER, BM_ALT)) {
     deleteChar();
     isDirty_ = true;

@@ -16,9 +16,9 @@ class HelpView : public ScreenView {
 public:
   HelpView(GUIWindow &w, ViewData *viewData);
   ~HelpView();
-  virtual void ButtonDown(uint16_t newButton, uint16_t mask) override;
-  bool navigationDown(uint16_t direction) override;
-  virtual void ButtonUp(uint16_t button, uint16_t mask) override;
+  virtual void ButtonDown(ButtonMask newButton, ButtonMask mask) override;
+  bool NavigationDown(ButtonMask direction) override;
+  virtual void ButtonUp(ButtonMask button, ButtonMask mask) override;
   virtual void DrawView() override;
   virtual void OnFocus();
   virtual void AnimationUpdate() override;

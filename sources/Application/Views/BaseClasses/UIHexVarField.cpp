@@ -41,7 +41,7 @@ void UIHexVarField::Draw(GUIWindow &w, int offset) {
   focusWidth_ = DrawLabeledField(w, position, buffer, subSelectionOffset, 1);
 }
 
-void UIHexVarField::ProcessArrow(uint16_t mask) {
+void UIHexVarField::ProcessArrow(ButtonMask mask) {
 
   int32_t value = src_.GetInt();
   int32_t offset = 1;

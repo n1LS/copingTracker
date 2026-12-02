@@ -31,7 +31,7 @@ public:
 
   void Draw(GUIWindow &w, int offset = 0) override;
   void OnClick() override {};
-  void ProcessArrow(uint16_t) override {};
+  void ProcessArrow(ButtonMask mask) override {};
 
   void Reset();
   void SetShowBaseline(bool show);

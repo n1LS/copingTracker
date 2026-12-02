@@ -25,7 +25,7 @@ public:
   ~PhraseEditingView();
 
   // NAV + arrows: the same places from both views
-  bool navigationDown(uint16_t direction) override;
+  bool NavigationDown(ButtonMask direction) override;
   // NAV + NAV: switch to the other view
   bool OnNavDoubleTap() override;
   // remembers this view as the one the other views open when they navigate to the phrase
@@ -62,10 +62,10 @@ protected:
   void unMuteAll();
   void toggleMute();
   void switchSoloMode();
-  bool processPlaybackInput(uint16_t newButton, uint16_t mask);
+  bool processPlaybackInput(ButtonMask newButton, ButtonMask mask);
   // EDIT + LEFT / RIGHT: the phrase of the previous / next channel,
   // EDIT + UP / DOWN: the previous / next phrase in the chain
-  bool processPhraseSwitchInput(uint16_t newButton, uint16_t mask);
+  bool processPhraseSwitchInput(ButtonMask newButton, ButtonMask mask);
 
   // the steps of the phrase that is edited: to read them. editStep / editSteps record what they hand out in the undo
   // history, call them right before the change.

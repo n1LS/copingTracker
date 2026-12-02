@@ -262,7 +262,7 @@ ProjectView::ProjectView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
 ProjectView::~ProjectView() {
 }
 
-bool ProjectView::navigationDown(uint16_t direction) {
+bool ProjectView::NavigationDown(ButtonMask direction) {
   switch (direction) {
     case BM_DOWN:
     case BM_UP:
@@ -276,7 +276,7 @@ bool ProjectView::navigationDown(uint16_t direction) {
   return false;
 }
 
-void ProjectView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void ProjectView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   FieldView::ButtonDown(newButton, mask);
 
   if (IsChord(newButton, mask, BM_PLAY)) {

@@ -40,7 +40,7 @@ void UITempoField::Update(Observable &, I_ObservableData *data) {
   NotifyObservers(reinterpret_cast<I_ObservableData *>(static_cast<uintptr_t>(action_)));
 }
 
-void UITempoField::ProcessArrow(uint16_t mask) {
+void UITempoField::ProcessArrow(ButtonMask mask) {
   int value = src_.GetInt();
 
   switch (mask) {
@@ -67,7 +67,7 @@ void UITempoField::ProcessArrow(uint16_t mask) {
   src_.SetInt(value);
 }
 
-void UITempoField::ProcessEditArrow(uint16_t mask) {
+void UITempoField::ProcessEditArrow(ButtonMask mask) {
 
   ApplicationCommandDispatcher *dispatcher = ApplicationCommandDispatcher::GetInstance();
   switch (mask) {

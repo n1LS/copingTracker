@@ -46,8 +46,8 @@ public:
   virtual void DrawView();
   virtual void OnPlayerUpdate(PlayerEventType, unsigned int currentTick);
   virtual void OnFocus();
-  virtual void ButtonDown(uint16_t newButton, uint16_t mask);
-  virtual void ButtonUp(uint16_t button, uint16_t mask) override;
+  virtual void ButtonDown(ButtonMask newButton, ButtonMask mask);
+  virtual void ButtonUp(ButtonMask button, ButtonMask mask) override;
   virtual void AnimationUpdate() {};
 
 protected:

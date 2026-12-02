@@ -23,9 +23,9 @@ public:
   void Reset();
 
   // View implementation
-  virtual void ButtonDown(uint16_t newButton, uint16_t mask);
-  bool navigationDown(uint16_t direction) override;
-  virtual void ButtonUp(uint16_t button, uint16_t mask);
+  virtual void ButtonDown(ButtonMask newButton, ButtonMask mask);
+  bool NavigationDown(ButtonMask direction) override;
+  virtual void ButtonUp(ButtonMask button, ButtonMask mask);
   virtual void DrawView();
   void DrawLoopMarker();
   virtual void OnPlayerUpdate(PlayerEventType, unsigned int tick = 0);
@@ -37,8 +37,8 @@ public:
   virtual void AnimationUpdate();
 
 protected:
-  void processNormalButtonMask(uint16_t newButton, uint16_t mask);
-  void processSelectionButtonMask(uint16_t newButton, uint16_t mask);
+  void processNormalButtonMask(ButtonMask newButton, ButtonMask mask);
+  void processSelectionButtonMask(ButtonMask newButton, ButtonMask mask);
   void switchTo(ViewType vt, ViewTransition transition);
   void enterChainUnderCursor();
 

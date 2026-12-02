@@ -69,7 +69,7 @@ void UIIntVarField::Draw(GUIWindow &w, int offset) {
   focusWidth_ = DrawLabeledField(w, position, buffer);
 }
 
-void UIIntVarField::ProcessArrow(uint16_t mask) {
+void UIIntVarField::ProcessArrow(ButtonMask mask) {
   int value = src_.GetInt();
 
   switch (mask) {

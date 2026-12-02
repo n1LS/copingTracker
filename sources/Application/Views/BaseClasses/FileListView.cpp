@@ -132,7 +132,7 @@ void FileListView::RefreshFileList() {
   isDirty_ = true;
 }
 
-bool FileListView::navigationDown(uint16_t direction) {
+bool FileListView::NavigationDown(ButtonMask direction) {
   if (direction == BM_LEFT) {
     HandleBackNavigation();
     return true;
@@ -140,7 +140,7 @@ bool FileListView::navigationDown(uint16_t direction) {
   return false;
 }
 
-void FileListView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void FileListView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   // Give subclass first chance to handle
   if (OnButtonOverride(newButton, mask, true)) {
     return;
@@ -204,7 +204,7 @@ void FileListView::ButtonDown(uint16_t newButton, uint16_t mask) {
   }
 }
 
-void FileListView::ButtonUp(uint16_t button, uint16_t mask) {
+void FileListView::ButtonUp(ButtonMask button, ButtonMask mask) {
   // Give subclass first chance to handle
   if (OnButtonOverride(button, mask, false)) {
     return;
@@ -363,7 +363,7 @@ void FileListView::OnTabAction(int tabIndex, const char *filename) {
   OnFileSelected(filename);
 }
 
-bool FileListView::OnButtonOverride(uint16_t button, uint16_t mask, bool pressed) {
+bool FileListView::OnButtonOverride(ButtonMask button, ButtonMask mask, bool pressed) {
   return false; // Not handled by default
 }
 

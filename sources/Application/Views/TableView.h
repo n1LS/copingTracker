@@ -34,8 +34,8 @@ public:
   TableView(GUIWindow &w, ViewData *viewData);
   ~TableView();
   void Reset();
-  virtual void ButtonDown(uint16_t newButton, uint16_t mask);
-  bool navigationDown(uint16_t direction) override;
+  virtual void ButtonDown(ButtonMask newButton, ButtonMask mask);
+  bool NavigationDown(ButtonMask direction) override;
   virtual void DrawView();
   ContextLegend currentContextLegend() const override;
   virtual void OnPlayerUpdate(PlayerEventType, unsigned int tick = 0);
@@ -44,15 +44,15 @@ public:
     return true;
   }
   void AfterUndoRedo() override;
-  virtual void ButtonUp(uint16_t button, uint16_t mask) override;
+  virtual void ButtonUp(ButtonMask button, ButtonMask mask) override;
   virtual void AnimationUpdate();
   void setCurrentlySelectedCommand(Token command);
 
 protected:
   // the selection starts at the cursor
   void beginSelection();
-  void processNormalButtonMask(uint16_t newButton, uint16_t mask);
-  void processSelectionButtonMask(uint16_t newButton, uint16_t mask);
+  void processNormalButtonMask(ButtonMask newButton, ButtonMask mask);
+  void processSelectionButtonMask(ButtonMask newButton, ButtonMask mask);
 
   void cutPosition();
   void pasteLast();
@@ -67,7 +67,7 @@ protected:
   void nudgeSelection(int delta);
 
   void updateCursor(int dx, int dy);
-  void updateCursorValue(uint16_t button);
+  void updateCursorValue(ButtonMask button);
   void setTextProps(int col, int row, Color color);
   void warpToNeighbour(int dir);
 

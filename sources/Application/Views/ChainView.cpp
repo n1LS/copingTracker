@@ -513,7 +513,7 @@ void ChainView::beginSelection() {
   saveRow_ = viewData_->chainRow_;
 }
 
-void ChainView::ButtonUp(uint16_t button, uint16_t mask) {
+void ChainView::ButtonUp(ButtonMask button, ButtonMask mask) {
   // mask is what remains held after the release
 
   // Cloning needs ALT (ENTER while ALT is held), so there is nothing to clone once ALT is let go: the selection
@@ -541,7 +541,7 @@ void ChainView::finalizePhraseUpdate() {
   }
 }
 
-bool ChainView::navigationDown(uint16_t direction) {
+bool ChainView::NavigationDown(ButtonMask direction) {
   switch (direction) {
     case BM_LEFT:
       Navigate(VT_SONG, vtRevealFromLeft);
@@ -556,7 +556,7 @@ bool ChainView::navigationDown(uint16_t direction) {
   return false;
 }
 
-void ChainView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void ChainView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   if (viewMode_ == VM_NEW) {
     if (IsChord(newButton, mask, BM_ENTER)) {
       uint16_t next = viewData_->song_->phrase_.GetNext();
@@ -618,7 +618,7 @@ void ChainView::enterPhraseUnderCursor() {
   }
 }
 
-void ChainView::processNormalButtonMask(uint16_t newButton, uint16_t mask) {
+void ChainView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
   Player *player = Player::GetInstance();
 
   if (IsPair(newButton, mask, BM_EDIT, BM_ALT)) {
@@ -711,7 +711,7 @@ void ChainView::processNormalButtonMask(uint16_t newButton, uint16_t mask) {
   }
 }
 
-void ChainView::processSelectionButtonMask(uint16_t newButton, uint16_t mask) {
+void ChainView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mask) {
 
   Player *player = Player::GetInstance();
 
@@ -1047,7 +1047,11 @@ void ChainView::AnimationUpdate() {
     needsUIUpdate_ = false;
   }
 
-  // Flush the window to ensure changes are displayed
+  const auto modal = GetModalView();
+
+  if (modal) {
+    modal->DrawView();
+  }
 }
 
 void ChainView::drawPhrasePreview(uint8_t phrase) {

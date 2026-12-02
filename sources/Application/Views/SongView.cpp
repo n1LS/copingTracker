@@ -631,7 +631,7 @@ void SongView::beginSelection() {
   saveOffset_ = clipboard_.offset_;
 }
 
-void SongView::ButtonUp(uint16_t button, uint16_t mask) {
+void SongView::ButtonUp(ButtonMask button, ButtonMask mask) {
   // mask is what remains held after the release
 
   // Cloning needs ALT (ENTER while ALT is held), so there is nothing to clone once ALT is let go: the selection
@@ -648,7 +648,7 @@ void SongView::ButtonUp(uint16_t button, uint16_t mask) {
   }
 }
 
-bool SongView::navigationDown(uint16_t direction) {
+bool SongView::NavigationDown(ButtonMask direction) {
   switch (direction) {
     case BM_RIGHT:
       enterChainUnderCursor();
@@ -666,7 +666,7 @@ bool SongView::navigationDown(uint16_t direction) {
   return false;
 }
 
-void SongView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void SongView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
 
   if (viewMode_ == VM_NEW) {
     if (IsChord(newButton, mask, BM_ENTER)) {
@@ -737,7 +737,7 @@ void SongView::enterChainUnderCursor() {
         selection active
 ******************************************************************************/
 
-void SongView::processNormalButtonMask(uint16_t newButton, uint16_t mask) {
+void SongView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
 
   // EDIT chords
   if (IsPair(newButton, mask, BM_EDIT, BM_ALT)) {
@@ -876,7 +876,7 @@ void SongView::processNormalButtonMask(uint16_t newButton, uint16_t mask) {
         selection active
 ******************************************************************************/
 
-void SongView::processSelectionButtonMask(uint16_t newButton, uint16_t mask) {
+void SongView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mask) {
 
   if (IsPair(newButton, mask, BM_EDIT, BM_NAV)) {
     toggleMute();

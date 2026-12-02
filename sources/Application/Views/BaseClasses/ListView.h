@@ -70,7 +70,7 @@ public:
            int initialTab = 0);
   virtual ~ListView();
 
-  void ButtonDown(uint16_t newButton, uint16_t mask) override;
+  void ButtonDown(ButtonMask newButton, ButtonMask mask) override;
   void DrawView() override;
   void OnFocus() override;
 

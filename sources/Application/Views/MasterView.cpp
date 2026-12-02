@@ -93,7 +93,7 @@ void MasterView::OnFocus() {
   buildFields();
 }
 
-bool MasterView::navigationDown(uint16_t direction) {
+bool MasterView::NavigationDown(ButtonMask direction) {
   if (direction == BM_LEFT) {
     Navigate(VT_PROJECT, vtCollapse);
     return true;
@@ -101,7 +101,7 @@ bool MasterView::navigationDown(uint16_t direction) {
   return false;
 }
 
-void MasterView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void MasterView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   if (mask & BM_NAV || newButton == BM_NAV) {
     return;
   }

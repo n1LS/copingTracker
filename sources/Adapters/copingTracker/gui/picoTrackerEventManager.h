@@ -24,7 +24,7 @@ public:
   ~picoTrackerEventManager();
   virtual bool Init();
   virtual int MainLoop();
-  virtual void SetVirtualButtonMask(uint16_t buttonMask, bool pressed) override;
+  virtual void SetVirtualButtonMask(ButtonMask buttonMask, bool pressed) override;
   virtual void SetKeyRepeatAndDelay(int repeat, int delay) override;
 
 protected:
@@ -35,7 +35,7 @@ private:
 
   static bool finished_;
   static bool redrawing_;
-  static uint16_t buttonMask_;
+  static ButtonMask buttonMask_;
   static uint16_t debounceMask_;
   static unsigned int lastDebounceTime_;
   static unsigned int keyRepeat_;

@@ -178,7 +178,7 @@ void mirrorUI_connected() {
 
 void mirrorUI_handleInput(uint8_t key, uint8_t state) {
   // Map mirrorUIKey to ButtonMask
-  uint16_t buttonMask = 0;
+  ButtonMask buttonMask = BM_EMPTY;
 
   switch (key) {
     case muikUp:

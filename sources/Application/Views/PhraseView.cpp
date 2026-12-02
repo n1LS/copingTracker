@@ -504,7 +504,7 @@ void PhraseView::beginSelection() {
   saveRow_ = row_;
 }
 
-void PhraseView::ButtonUp(uint16_t button, uint16_t mask) {
+void PhraseView::ButtonUp(ButtonMask button, ButtonMask mask) {
   // mask is what remains held after the release
 
   // Cloning needs ALT (ENTER while ALT is held), so there is nothing to clone once ALT is let go: the selection
@@ -562,7 +562,7 @@ static TableCloneResult cloneStepTable(PhraseStep &step, int col, uint16_t &clon
   return TableCloneResult::Cloned;
 }
 
-void PhraseView::ButtonDown(uint16_t newButton, uint16_t mask) {
+void PhraseView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   const bool enterAlone = IsChord(newButton, mask, BM_ENTER);
 
   // Handle "new item" mode: create new instrument or table when ENTER is pressed
@@ -660,7 +660,7 @@ void PhraseView::ButtonDown(uint16_t newButton, uint16_t mask) {
   };
 }
 
-void PhraseView::processNormalButtonMask(uint16_t newButton, uint16_t mask) {
+void PhraseView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
   // PLAY, NAV + PLAY and EDIT + arrows are the same in the piano roll
   if (processPlaybackInput(newButton, mask) || processPhraseSwitchInput(newButton, mask)) {
     return;
@@ -736,7 +736,7 @@ void PhraseView::processNormalButtonMask(uint16_t newButton, uint16_t mask) {
   }
 }
 
-void PhraseView::processSelectionButtonMask(uint16_t newButton, uint16_t mask) {
+void PhraseView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mask) {
   // PLAY and NAV + PLAY are the same in the piano roll
   if (processPlaybackInput(newButton, mask)) {
     return;
