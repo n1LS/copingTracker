@@ -28,5 +28,4 @@ uint32_t micros(void);
 
 void platform_brightness(uint8_t value);
 
-int16_t battery_health();
 #endif

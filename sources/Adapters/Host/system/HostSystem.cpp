@@ -23,6 +23,7 @@
 #include "System/FileSystem/FileSystem.h"
 #include "UIFramework/Interfaces/I_GUIWindowFactory.h"
 #include <SDL2/SDL.h>
+#include <SDL2/SDL_power.h>
 #include <chrono>
 #include <cstdio>
 #include <random>
@@ -87,11 +88,16 @@ unsigned long HostSystem::GetClock() {
 }
 
 void HostSystem::GetBatteryState(BatteryState &state) {
-  state.percentage = 100;
-  state.voltage_mv = 5000;
-  state.temperature_c = 25;
-  state.charging = false;
-  state.error = true;
+  int seconds = -1;
+  int percentage = -1;
+
+  const SDL_PowerState powerState = SDL_GetPowerInfo(&seconds, &percentage);
+
+  state.percentage = percentage;
+  state.charging = powerState == SDL_POWERSTATE_CHARGING;
+
+  // Not provided by SDL
+  state.voltage_mv = -1;
 }
 
 void HostSystem::SetDisplayBrightness(unsigned char value) {

@@ -41,14 +41,12 @@ uint32_t View::heldSinceMs_ = 0;
 
 BatteryState View::batteryState_ = {
     .voltage_mv = 0,
-    .temperature_c = 0,
     .percentage = 0,
     .charging = false,
 };
 
 BatteryState View::latestBatteryState_ = {
     .voltage_mv = 0,
-    .temperature_c = 0,
     .percentage = 0,
     .charging = false,
 };

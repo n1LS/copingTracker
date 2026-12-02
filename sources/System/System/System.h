@@ -19,11 +19,9 @@
 #include <stdlib.h>
 
 struct BatteryState {
-  uint16_t voltage_mv;   // millivolts
-  int16_t temperature_c; // celsius
+  uint16_t voltage_mv; // millivolts
   uint8_t percentage;
   bool charging;
-  bool error; // error: no available state for battery
 };
 
 class System : public T_Factory<System> {
