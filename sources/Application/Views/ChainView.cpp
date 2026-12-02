@@ -552,6 +552,9 @@ bool ChainView::NavigationDown(ButtonMask direction) {
     case BM_DOWN:
       openGeneratorWizard();
       return true;
+              default:
+        break;
+
   }
   return false;
 }
@@ -640,6 +643,9 @@ void ChainView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_DOWN:
         warpInColumn(+1);
         break;
+                default:
+        break;
+
     }
   } else if (mask == BM_ENTER) {
     // ENTER Modifier
@@ -659,6 +665,9 @@ void ChainView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_RIGHT:
         updateCursorValue(+1);
         break;
+                default:
+        break;
+
     }
   } else if (newButton == BM_ENTER) {
     if (mask == BM_ALT) {
@@ -684,10 +693,8 @@ void ChainView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
     unMuteAll();
   } else if (mask == BM_NAV) {
     // NAV Modifier
-    switch (newButton) {
-      case BM_PLAY:
-        player->OnStartButton(PM_CHAIN, viewData_->songX_, true, viewData_->chainRow_);
-        break;
+    if (newButton == BM_PLAY) {
+      player->OnStartButton(PM_CHAIN, viewData_->songX_, true, viewData_->chainRow_);
     }
   } else if (mask == 0) {
     // NO modifier
@@ -707,6 +714,9 @@ void ChainView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_PLAY:
         player->OnStartButton(PM_CHAIN, viewData_->songX_, false, viewData_->chainRow_);
         break;
+                default:
+        break;
+
     }
   }
 }
@@ -739,6 +749,9 @@ void ChainView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mask
       case BM_RIGHT:
         updateSelectionValue(0x01);
         break;
+                default:
+        break;
+
     }
   } else if (IsChord(newButton, mask, BM_ENTER, BM_ALT)) {
     cutSelection();
@@ -747,10 +760,8 @@ void ChainView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mask
   } else if (IsPair(newButton, mask, BM_NAV, BM_ALT)) {
     unMuteAll();
   } else if (mask == BM_NAV) {
-    switch (newButton) {
-      case BM_PLAY:
-        player->OnStartButton(PM_CHAIN, viewData_->songX_, true, viewData_->chainRow_);
-        break;
+    if (newButton == BM_PLAY) {
+      player->OnStartButton(PM_CHAIN, viewData_->songX_, true, viewData_->chainRow_);
     }
   } else if (mask == 0) {
     // No modifier
@@ -770,6 +781,9 @@ void ChainView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mask
       case BM_PLAY:
         player->OnStartButton(PM_CHAIN, viewData_->songX_, false, viewData_->chainRow_);
         break;
+                default:
+        break;
+
     }
   }
 }

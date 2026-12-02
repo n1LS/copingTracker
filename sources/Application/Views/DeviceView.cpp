@@ -153,6 +153,9 @@ bool DeviceView::NavigationDown(ButtonMask direction) {
     case BM_RIGHT:
       Navigate(VT_HELP, vtRevealFromRight);
       return true;
+              default:
+        break;
+
   }
   return false;
 }

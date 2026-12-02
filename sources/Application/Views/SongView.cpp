@@ -662,6 +662,9 @@ bool SongView::NavigationDown(ButtonMask direction) {
     case BM_LEFT:
       toggleLoopState();
       return true;
+              default:
+        break;
+
   }
   return false;
 }
@@ -774,6 +777,9 @@ void SongView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
           startImmediate();
         }
         break;
+                default:
+        break;
+
     }
     return;
   }
@@ -797,6 +803,9 @@ void SongView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_RIGHT:
         updateChain(0x01);
         break;
+                default:
+        break;
+
     }
     return;
   }
@@ -818,10 +827,8 @@ void SongView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
     return;
   }
   if (mask == BM_NAV) {
-    switch (newButton) {
-      case BM_PLAY:
-        onStop();
-        break;
+    if (newButton == BM_PLAY) {
+      onStop();
     }
     return;
   }
@@ -844,6 +851,9 @@ void SongView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_RIGHT:
         nudgeTempo(1);
         break;
+                default:
+        break;
+
     }
     return;
   }
@@ -866,6 +876,9 @@ void SongView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_PLAY:
         onStart();
         break;
+                default:
+        break;
+
     }
   }
 }
@@ -899,10 +912,8 @@ void SongView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mask)
   } else if (IsPair(newButton, mask, BM_NAV, BM_ALT)) {
     unMuteAll();
   } else if (mask == BM_NAV) {
-    switch (newButton) {
-      case BM_PLAY:
-        onStop();
-        break;
+    if (newButton == BM_PLAY) {
+      onStop();
     }
   } else if (mask == 0) {
     // No modifier
@@ -922,6 +933,9 @@ void SongView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mask)
       case BM_PLAY:
         onStart();
         break;
+                default:
+        break;
+
     }
   }
 }

@@ -85,6 +85,9 @@ void UIIntVarField::ProcessArrow(ButtonMask mask) {
     case BM_RIGHT:
       value += xOffset_;
       break;
+              default:
+        break;
+
   }
   if (value < min_) {
     value = min_;

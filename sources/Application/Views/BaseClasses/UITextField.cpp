@@ -115,7 +115,9 @@ template <uint8_t MaxLength> void UITextField<MaxLength>::ProcessArrow(ButtonMas
         applyAndNotify();
       }
       break;
-  };
+              default:
+        break;
+  }
 
   // remember last used char for appending when user moves right at the end
   // of the string

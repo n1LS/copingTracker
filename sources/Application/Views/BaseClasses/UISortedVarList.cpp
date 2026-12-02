@@ -32,6 +32,9 @@ void UISortedVarList::ProcessArrow(ButtonMask mask) {
     case BM_RIGHT:
       value += 1;
       break;
+              default:
+        break;
+
   }
 
   if (value < min_) {

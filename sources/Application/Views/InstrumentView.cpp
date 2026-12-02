@@ -431,6 +431,9 @@ bool InstrumentView::NavigationDown(ButtonMask direction) {
         Navigate(VT_TABLE2, vtRevealFromBottom);
         return true;
       }
+              default:
+        break;
+
   }
   return false;
 }

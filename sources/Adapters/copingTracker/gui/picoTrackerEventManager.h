@@ -36,7 +36,7 @@ private:
   static bool finished_;
   static bool redrawing_;
   static ButtonMask buttonMask_;
-  static uint16_t debounceMask_;
+  static ButtonMask debounceMask_;
   static unsigned int lastDebounceTime_;
   static unsigned int keyRepeat_;
   static unsigned int keyDelay_;
@@ -46,6 +46,6 @@ private:
 
   static SerialDebugUI serialDebugUI_;
 
-  static uint16_t virtualButtonMask_;
+  static ButtonMask virtualButtonMask_;
 };
 #endif

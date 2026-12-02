@@ -61,6 +61,9 @@ void UIBitmaskVarField::ProcessArrow(ButtonMask mask) {
     case BM_DOWN:
       value = value ^ (1 << (position_ - 1));
       break;
+              default:
+        break;
+
   };
 
   src_.SetInt(value);

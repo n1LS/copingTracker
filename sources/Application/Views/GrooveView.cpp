@@ -117,6 +117,9 @@ bool GrooveView::NavigationDown(ButtonMask direction) {
     case BM_LEFT:
       Navigate(VT_PROJECT, vtRevealFromLeft);
       return true;
+              default:
+        break;
+
   }
   return false;
 }
@@ -198,6 +201,9 @@ void GrooveView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) 
       case BM_ENTER:
         cutPosition();
         break;
+                default:
+        break;
+
     }
   } else if (IsPair(newButton, mask, BM_EDIT, BM_ENTER)) {
     cutPosition();
@@ -216,15 +222,16 @@ void GrooveView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) 
       case BM_UP:
         updateCursorValue(1, true);
         break;
+                default:
+        break;
+
     }
   } else if (IsChord(newButton, mask, BM_ENTER)) {
     initCursorValue();
   } else if (mask == BM_NAV) {
     // NAV Modifier
-    switch (newButton) {
-      case BM_PLAY:
-        player->OnStartButton(PM_PHRASE, viewData_->songX_, true, viewData_->chainRow_);
-        break;
+    if (newButton == BM_PLAY) {
+      player->OnStartButton(PM_PHRASE, viewData_->songX_, true, viewData_->chainRow_);
     }
   } else if (mask == 0) {
     // No modifier
@@ -238,6 +245,9 @@ void GrooveView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) 
       case BM_PLAY:
         player->OnStartButton(PM_PHRASE, viewData_->songX_, false, viewData_->chainRow_);
         break;
+                default:
+        break;
+
     }
   }
 }
@@ -271,6 +281,9 @@ void GrooveView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mas
       case BM_PLAY:
         player->OnStartButton(PM_PHRASE, viewData_->songX_, false, viewData_->chainRow_);
         break;
+      default:
+        break;
+
     }
   }
 }

@@ -118,10 +118,9 @@ void MixerView::ButtonUp(ButtonMask button, ButtonMask mask) {
 }
 
 bool MixerView::NavigationDown(ButtonMask direction) {
-  switch (direction) {
-    case BM_UP:
-      Navigate(VT_SONG, vtRevealFromTop);
-      return true;
+  if (direction == BM_UP) {
+    Navigate(VT_SONG, vtRevealFromTop);
+    return true;
   }
   return false;
 }

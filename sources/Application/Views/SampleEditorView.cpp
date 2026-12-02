@@ -51,8 +51,8 @@ ViewType SampleEditorView::sourceViewType_ = VT_SONG;
 constexpr const char *const sampleEditOperationNames[] = {"Trim", "Peak Normalize"};
 constexpr const char *const sampleEditMarkerNames[] = {"Start", "End"};
 constexpr uint32_t sampleEditOperationCount = sizeof(sampleEditOperationNames) / sizeof(sampleEditOperationNames[0]);
-constexpr etl::string_view kSampleEditTempLeafName = ".sampledit_tmp.wav";
-constexpr etl::string_view kSampleEditBackupLeafName = ".sampledit_bak.wav";
+constexpr etl::string_view kSampleEditTempLeafName = ".sample_tmp.wav";
+constexpr etl::string_view kSampleEditBackupLeafName = ".sample_tmp_bak.wav";
 
 constexpr int32_t GraphXOffset = 0;
 constexpr int32_t GraphYOffset = 2 * CHAR_HEIGHT;

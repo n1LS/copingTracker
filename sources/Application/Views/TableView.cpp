@@ -536,6 +536,9 @@ bool TableView::NavigationDown(ButtonMask direction) {
         return true;
       }
       break;
+              default:
+        break;
+
   }
   return false;
 }
@@ -620,6 +623,8 @@ void TableView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_UP:
         warpToNeighbour(16);
         break;
+      default:
+        break;
     }
   } else if (mask == BM_ENTER) {
     // ENTER modifier
@@ -639,15 +644,16 @@ void TableView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_RIGHT:
         updateCursorValue(BM_RIGHT);
         break;
+                default:
+        break;
+
     }
   } else if (IsChord(newButton, mask, BM_ENTER, BM_ALT)) {
     pasteClipboard();
   } else if (mask == BM_NAV) {
     // NAV Modifier
-    switch (newButton) {
-      case BM_PLAY:
-        player->OnStartButton(PM_PHRASE, viewData_->songX_, true, viewData_->chainRow_);
-        break;
+    if (newButton == BM_PLAY) {
+      player->OnStartButton(PM_PHRASE, viewData_->songX_, true, viewData_->chainRow_);
     }
   } else if (mask == 0) {
     // No modifier
@@ -667,6 +673,9 @@ void TableView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
       case BM_PLAY:
         player->OnStartButton(PM_PHRASE, viewData_->songX_, false, viewData_->chainRow_);
         break;
+                default:
+        break;
+
     }
   }
 }
@@ -706,6 +715,9 @@ void TableView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mask
       case BM_PLAY:
         player->OnStartButton(PM_PHRASE, viewData_->songX_, false, viewData_->chainRow_);
         break;
+                default:
+        break;
+
     }
   }
 }

@@ -31,7 +31,7 @@
 
 bool picoTrackerEventManager::finished_ = false;
 bool picoTrackerEventManager::redrawing_ = false;
-ButtonMask picoTrackerEventManager::buttonMask_ = 0;
+ButtonMask picoTrackerEventManager::buttonMask_ = BM_EMPTY;
 
 bool picoTrackerEventManager::isRepeating_ = false;
 unsigned long picoTrackerEventManager::time_ = 0;
@@ -40,8 +40,8 @@ unsigned int picoTrackerEventManager::keyDelay_ = 500;
 unsigned int picoTrackerEventManager::keyKill_ = 5;
 
 unsigned int picoTrackerEventManager::lastDebounceTime_ = 0;
-ButtonMask picoTrackerEventManager::debounceMask_ = 0;
-ButtonMask picoTrackerEventManager::virtualButtonMask_ = 0;
+ButtonMask picoTrackerEventManager::debounceMask_ = BM_EMPTY;
+ButtonMask picoTrackerEventManager::virtualButtonMask_ = BM_EMPTY;
 
 repeating_timer_t picoTrackerEventManager::timer_ = repeating_timer_t();
 SerialDebugUI picoTrackerEventManager::serialDebugUI_ = SerialDebugUI();
@@ -151,9 +151,9 @@ int picoTrackerEventManager::MainLoop() {
 
 void picoTrackerEventManager::SetVirtualButtonMask(ButtonMask buttonMask, bool pressed) {
   if (pressed) {
-    virtualButtonMask_ |= buttonMask;
+    virtualButtonMask_ = static_cast<ButtonMask>(virtualButtonMask_ | buttonMask);
   } else {
-    virtualButtonMask_ &= ~buttonMask;
+    virtualButtonMask_ = static_cast<ButtonMask>(virtualButtonMask_ & ~buttonMask);
   }
 }
 
@@ -165,7 +165,7 @@ void picoTrackerEventManager::ProcessInputEvent() {
   bool gotEvent = false;
 
   // Get current mask (physical buttons + virtual buttons for instance via mirrorUI)
-  newMask = scanKeys() | virtualButtonMask_;
+  newMask = static_cast<ButtonMask>(scanKeys() | virtualButtonMask_);
 
   unsigned long now = gTime_;
 
@@ -187,7 +187,7 @@ void picoTrackerEventManager::ProcessInputEvent() {
   // A change event only reports the buttons that changed, so a held direction
   // is not re-sent when another button is pressed or released. Repeat ticks
   // (no change) re-send the held directions.
-  sendMask = (newMask != buttonMask_) ? (newMask ^ buttonMask_) : (newMask & BM_DIRECTIONAL);
+  sendMask = static_cast<ButtonMask>((newMask != buttonMask_) ? (newMask ^ buttonMask_) : (newMask & BM_DIRECTIONAL));
   const bool newlyPressed = (newMask & ~buttonMask_) != 0;
 
   // see if we're repeating

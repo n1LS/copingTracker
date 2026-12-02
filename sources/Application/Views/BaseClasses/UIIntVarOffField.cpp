@@ -31,7 +31,9 @@ void UIIntVarOffField::ProcessArrow(ButtonMask mask) {
       case BM_RIGHT:
         value = min_;
         break;
-    };
+        default:
+        break;
+    }
   } else {
     switch (mask) {
       case BM_UP:
@@ -46,10 +48,12 @@ void UIIntVarOffField::ProcessArrow(ButtonMask mask) {
       case BM_RIGHT:
         value += xOffset_;
         break;
-    };
+        default:
+        break;
+    }
     if (value < min_) {
       value = VAR_OFF;
-    };
+    }
     if (value > max_) {
       value = max_;
     }
