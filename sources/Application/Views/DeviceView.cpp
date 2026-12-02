@@ -284,12 +284,6 @@ void DeviceView::Update(Observable &, I_ObservableData *data) {
   isDirty_ = true;
 }
 
-void DeviceView::addSwatchField(Color color, GUIPoint position) {
-  position.x_ -= 5;
-  swatchField_.emplace_back(position, color);
-  fieldList_.insert(fieldList_.end(), &swatchField_.back());
-}
-
 void DeviceView::OnFocusLost() {
   if (configDirty_) {
     Config *config = Config::GetInstance();
