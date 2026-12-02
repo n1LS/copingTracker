@@ -92,11 +92,9 @@ void HostSystem::GetBatteryState(BatteryState &state) {
   int percentage = -1;
 
   const SDL_PowerState powerState = SDL_GetPowerInfo(&seconds, &percentage);
-
   state.percentage = percentage;
   state.charging = powerState == SDL_POWERSTATE_CHARGING;
-
-  // Not provided by SDL
+  // not provided by SDL
   state.voltage_mv = -1;
 }
 
