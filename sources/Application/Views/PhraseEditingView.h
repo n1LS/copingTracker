@@ -37,7 +37,13 @@ public:
     needsUIUpdate_ = true;
   }
 
+  static ViewType currentViewType() {
+    return currentViewType_;
+  }
+
 protected:
+  // tracks which editor is currently shown
+  static ViewType currentViewType_;
   // the view NAV + NAV switches to
   virtual ViewType otherView() const = 0;
   // the step (row of the phrase) the cursor is in

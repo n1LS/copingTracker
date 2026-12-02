@@ -16,6 +16,7 @@
 #include "Application/Utils/char.h"
 #include "Application/Views/ModalDialogs/GeneratorWizardModal.h"
 #include "Application/Views/SampleEditorView.h"
+#include "Application/Views/ToastView.h"
 #include "ScreenView.h"
 #include "System/Console/Trace.h"
 #include "UIController.h"
@@ -609,9 +610,11 @@ void ChainView::openGeneratorWizard() {
 
 void ChainView::enterPhraseUnderCursor() {
   const unsigned char *data = viewData_->GetCurrentChainPointer();
-  if (*data != 0xFF) {
+  if (*data != EMPTY_CHAIN_VALUE) {
     viewData_->currentPhrase_ = *data;
     NavigateToPhrase(vtRevealFromRight);
+  } else {
+    ToastView::GetInstance()->Show("No phrase selected to jump to.", &ttError, ToastDuration::quick);
   }
 }
 

@@ -71,7 +71,7 @@ void ListView::DrawListItems() {
     Color fg = Theme::View::Selection::fg(isSelected);
 
     dataSource_->PrepareItemDrawing((int)i, isSelected, &fg, &bg, buffer, sizeof(buffer));
-    
+
     SetColor(fg);
     SetBackgroundColor(bg);
     dataSource_->DrawItem(x, y, (int)i, isSelected, fg, bg, buffer);

@@ -16,8 +16,8 @@
 #include "Application/Utils/CommandHelp.h"
 #include "Application/Utils/ContextLegend.generated.h"
 #include "Application/Utils/char.h"
-#include "Application/Utils/mathutils.h"
 #include "Application/Views/ModalDialogs/MessageBox.h"
+#include "Application/Views/PhraseEditingView.h"
 #include "Application/Views/SampleEditorView.h"
 #include "Application/Views/ToastView.h"
 #include "Application/Views/UIController.h"
@@ -116,54 +116,60 @@ void View::Unlock() {
 }
 
 void View::drawMap() {
-  GUIPoint pos(0, SCREEN_HEIGHT - 5);
+  const int y = SCREEN_HEIGHT - 5;
 
-  const char songViewChar = Player::GetInstance()->GetSequencerMode() == SM_LIVE ? 'L' : 'S';
+  // collect state information to determine drawing colors and letters
+  // LIVE mode or SONG mode
+  const char songChar = Player::GetInstance()->GetSequencerMode() == SM_LIVE ? 'L' : 'S';
+  // PIANO ROLL or PHRASE view
+  const ViewType phraseType = PhraseEditingView::currentViewType();
+  const char phraseChar = phraseType == VT_PHRASE ? 'P' : 'R';
+  // reachability of different portions
+  bool chainReachable = *(viewData_->GetCurrentSongPointer()) != EMPTY_SONG_VALUE;
+  bool phraseReachable = chainReachable && (*(viewData_->GetCurrentChainPointer()) != EMPTY_CHAIN_VALUE);
 
   // draw entire map
-  SetColor(Theme::View::Map::fg(false));
+  SetColor(Theme::View::inactive);
   SetBackgroundColor(Theme::View::Map::bg(false));
 
-  DrawString(pos.x_, pos.y_ + 0, "   ");
-  DrawString(pos.x_, pos.y_ + 1, "DH  ");
-  DrawString(pos.x_, pos.y_ + 2, "W G  ");
-  DrawChar(pos.x_, pos.y_ + 3, songViewChar);
-  DrawString(pos.x_ + 1, pos.y_ + 3, "CPI ");
-  DrawString(pos.x_, pos.y_ + 4, "M TT ");
+  // this is just a placeholder map that gets overwritten
+  DrawString(0, y + 0, "   ");
+  DrawString(0, y + 1, "XX  ");
+  DrawString(0, y + 2, "X" char_dotted_arrow_left_s "X  ");
+  DrawString(0, y + 3, "XXXX ");
+  DrawString(0, y + 4, "X" char_dotted_arrow_left_s "XX ");
 
-  // dotted fast forward symbols
-  SetColor(Theme::View::inactive);
-  DrawChar(pos.x_ + 1, pos.y_ + 2, CHAR(char_dotted_horizontal_s));
-  DrawChar(pos.x_ + 1, pos.y_ + 4, CHAR(char_dotted_horizontal_s));
+  const int viewCount = 11;
+
+  // clang-format off
+  struct MapEntry { ViewType viewType; uint8_t x; uint8_t y; char character; bool reachable = true;};
+  
+  MapEntry mapEntries[viewCount] = {
+    {VT_SONG,       0, 3, songChar},
+    {VT_MIXER,      0, 4, 'M'},
+    {VT_DEVICE,     0, 1, 'D'},
+    {VT_HELP,       1, 1, 'H'},
+    {VT_PROJECT,    0, 2, 'W'},
+    {VT_CHAIN,      1, 3, 'C', chainReachable},
+    {phraseType,    2, 3, phraseChar, phraseReachable},
+    {VT_INSTRUMENT, 3, 3, 'I', phraseReachable},
+    {VT_TABLE,      2, 4, 'T', phraseReachable},
+    {VT_TABLE2,     3, 4, 'T', phraseReachable},
+    {VT_GROOVE,     2, 2, 'G', phraseReachable}
+  };
+  // clang-format on
 
   // draw current screen on map
-  SetColor(Theme::View::Map::fg(true));
-  SetBackgroundColor(Theme::View::Map::bg(true));
-
-  struct MapEntry {
-    ViewType viewType;
-    uint8_t x;
-    uint8_t y;
-    char character;
-  };
-
-  const int viewCount = 12;
-
-  MapEntry mapEntries[viewCount] = {{VT_CHAIN, 1, 3, 'C'}, {VT_PHRASE, 2, 3, 'P'},        {VT_DEVICE, 0, 1, 'D'},
-                                    {VT_HELP, 1, 1, 'H'},  {VT_PROJECT, 0, 2, 'W'},       {VT_INSTRUMENT, 3, 3, 'I'},
-                                    {VT_TABLE, 2, 4, 'T'}, {VT_TABLE2, 3, 4, 'T'},        {VT_GROOVE, 2, 2, 'G'},
-                                    {VT_MIXER, 0, 4, 'M'}, {VT_SONG, 0, 3, songViewChar}, {VT_PIANOROLL, 2, 3, 'R'}};
-
   for (int n = 0; n < viewCount; n++) {
-    if (viewType_ == mapEntries[n].viewType) {
-      DrawChar(pos.x_ + mapEntries[n].x, pos.y_ + mapEntries[n].y, mapEntries[n].character);
-      break;
-    }
+    bool selected = (viewType_ == mapEntries[n].viewType);
+    SetColor(mapEntries[n].reachable ? Theme::View::Map::fg(selected) : Theme::View::Map::unreachable);
+    SetBackgroundColor(Theme::View::Map::bg(selected));
+    DrawChar(mapEntries[n].x, y + mapEntries[n].y, mapEntries[n].character);
   }
 }
 
 void View::drawInstrument(const GUIPoint &pos, uint8_t instrument) {
-  char buf[3] = {' ', ' ', 0};
+  char buf[3] = "  ";
 
   if (instrument != NO_INSTRUMENT) {
     byteToHexString(instrument, buf);
@@ -224,8 +230,8 @@ void View::drawNotes() {
     SetBackgroundColor(Theme::Notes::bg(highlighted));
     SetColor(Theme::Notes::fg(highlighted));
 
-    char line1[3] = {' ', ' ', 0};
-    char line2[3] = {' ', ' ', 0};
+    char line1[3] = "  ";
+    char line2[3] = "  ";
 
     if (player->IsRunning() && viewData_->playMode_ != PM_AUDITION) {
       I_Instrument *instrument = PlayerMixer::GetInstance()->GetInstrument(i);

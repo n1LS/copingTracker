@@ -23,7 +23,7 @@
 
 #define FONT_FIELD_LINE 4
 
-#define COLOR_LABEL_WIDTH 16
+#define COLOR_LABEL_WIDTH 10
 #define COMPONENT_WIDTH 3
 
 constexpr uint8_t COLOR_COMPONENT_X_COL_POS[COLOR_COMPONENT_COUNT] = {16, 8, 0};
@@ -88,41 +88,23 @@ ThemeView::ThemeView(GUIWindow &w, ViewData *data)
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  position.y_ += 1;
+
+  position.y_ += 3;
 
   // Colors 0..15
-  position.y_ += 1;
-  addColorField("Black", config->FindVariable(Token::VarColor_0), BLACK, position);
-  position.y_ += 1;
-  addColorField("Maroon", config->FindVariable(Token::VarColor_1), RED, position);
-  position.y_ += 1;
-  addColorField("Green", config->FindVariable(Token::VarColor_2), GREEN, position);
-  position.y_ += 1;
-  addColorField("Olive", config->FindVariable(Token::VarColor_3), YELLOW, position);
-  position.y_ += 1;
-  addColorField("Blue", config->FindVariable(Token::VarColor_4), BLUE, position);
-  position.y_ += 1;
-  addColorField("Purple", config->FindVariable(Token::VarColor_5), MAGENTA, position);
-  position.y_ += 1;
-  addColorField("Turqoise", config->FindVariable(Token::VarColor_6), CYAN, position);
-  position.y_ += 1;
-  addColorField("Silver", config->FindVariable(Token::VarColor_7), LIGHT_GRAY, position);
-  position.y_ += 1;
-  addColorField("Gray", config->FindVariable(Token::VarColor_8), GRAY, position);
-  position.y_ += 1;
-  addColorField("Red", config->FindVariable(Token::VarColor_9), LIGHT_RED, position);
-  position.y_ += 1;
-  addColorField("Lime", config->FindVariable(Token::VarColor_A), LIGHT_GREEN, position);
-  position.y_ += 1;
-  addColorField("Yellow", config->FindVariable(Token::VarColor_B), LIGHT_YELLOW, position);
-  position.y_ += 1;
-  addColorField("Light Blue", config->FindVariable(Token::VarColor_C), LIGHT_BLUE, position);
-  position.y_ += 1;
-  addColorField("Magenta", config->FindVariable(Token::VarColor_D), LIGHT_MAGENTA, position);
-  position.y_ += 1;
-  addColorField("Cyan", config->FindVariable(Token::VarColor_E), LIGHT_CYAN, position);
-  position.y_ += 1;
-  addColorField("White", config->FindVariable(Token::VarColor_F), WHITE, position);
+  for (int i = 0; i < 16; i++) {
+    Token colorVarToken = (Token)(Token::VarColor_0 + i);
+    Variable *colorVar = config->FindVariable(colorVarToken);
+    if (colorVar) {
+      for (int componentIndex = 0; componentIndex < COLOR_COMPONENT_COUNT; ++componentIndex) {
+        ColorComponentTarget target;
+        target.colorVar = colorVar;
+        target.position = GUIPoint(15 + componentIndex * 3, position.y_ + i);
+        target.shift = 16 - (componentIndex * 8); // Red, Green, Blue components
+        colorComponentTargets_.push_back(target);
+      }
+    }
+  }
 
   updateColorComponentField();
   intVarField_.emplace_back(colorComponentTargets_[0].position, colorComponentVar_, "%2.2X", 0, 248, 8, 16, 0);
@@ -157,32 +139,23 @@ void ThemeView::DrawView() {
   // just draw the RGB column headings directly:
   SetBackgroundColor(Theme::View::bg);
   SetColor(Theme::View::inactive);
-  DrawString(21, 6, "R  G  B");
-}
+  DrawString(15, 7, "R  G  B");
 
-void ThemeView::addSwatchField(Color color, GUIPoint position) {
-  position.x_ -= 5;
-  swatchField_.emplace_back(position, color);
-  fieldList_.insert(fieldList_.end(), &swatchField_.back());
-}
+  // draw the color labels
+  SetBackgroundColor(Theme::View::bg);
+  SetColor(Theme::View::fg);
 
-void ThemeView::addColorField(const char *label, Variable *colorVar, Color color, GUIPoint position) {
-  staticField_.emplace_back(position, label);
-  UIStaticField &labelField = *staticField_.rbegin();
-  fieldList_.insert(fieldList_.end(), &labelField);
-
-  for (uint8_t i = 0; i < COLOR_COMPONENT_COUNT; ++i) {
-    GUIPoint componentPosition = position;
-    componentPosition.x_ += COLOR_COMPONENT_X_OFFSETS[i];
-
-    colorComponentTargets_.emplace_back();
-    auto &target = colorComponentTargets_.back();
-    target.colorVar = colorVar;
-    target.position = componentPosition;
-    target.shift = COLOR_COMPONENT_X_COL_POS[i];
+  for (int i = 0; i < COLOR_COUNT; ++i) {
+    DrawString(5, 8 + i, ThemeConstants::COLOR_NAMES[i]);
   }
 
-  addSwatchField(color, position);
+  // draw the color swatches
+  SetBackgroundColor(Theme::View::bg);
+
+  for (int i = 0; i < COLOR_COUNT; ++i) {
+    SetBackgroundColor(i);
+    DrawString(0, 8 + i, "    ");
+  }
 }
 
 ThemeView::ColorComponentTarget *ThemeView::selectedColorComponentTarget() {
@@ -430,7 +403,12 @@ void ThemeView::ButtonDown(uint16_t newButton, uint16_t mask) {
     }
   }
 
+  // special handling to set the field to the expected position when jumping from fields to colors
   FieldView::ButtonDown(newButton, mask);
+  if (isColorComponentFocus() && !wasColorComponentFocus) {
+    selectedColor_ = (newButton == BM_UP) ? COLOR_COUNT - 1 : 0;
+    moveColorComponentFocus(0, 0);
+  }
 
   if (IsChord(newButton, mask, BM_PLAY)) {
     Player *player = Player::GetInstance();

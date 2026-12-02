@@ -122,9 +122,6 @@ bool MixerView::navigationDown(uint16_t direction) {
     case BM_UP:
       Navigate(VT_SONG, vtRevealFromTop);
       return true;
-    case BM_RIGHT:
-      Navigate(VT_TABLE, vtRevealFromRight);
-      return true;
   }
   return false;
 }

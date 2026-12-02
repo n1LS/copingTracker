@@ -54,10 +54,11 @@ struct Token {
     InstrumentCommandChordDown = 29,              // CHD
     InstrumentCommandChordBidirectional = 30,     // CHB
     InstrumentCommandMaybe = 31,                  // MAY
+    // reserved 32..63 for future commands
 
     InstrumentParameterVolume = 66,
     InstrumentParameterPan = 69,
-    InstrumentParameterTable = 117,
+    InstrumentParameterTable = 157,
     InstrumentParameterTableAutomation = 71,
     InstrumentParameterOutput = 236,
     InstrumentParameterEqOn = 240,
@@ -70,14 +71,14 @@ struct Token {
     InstrumentParameterCompRelease = 126,
 
     SampleInstrumentCrushVolume = 72,
-    SampleInstrumentCrush = 114,
+    SampleInstrumentCrush = 154,
     SampleInstrumentSample = 73,
     SampleInstrumentInterpolation = 75,
     SampleInstrumentDownsample = 76,
     SampleInstrumentRootNote = 77,
     SampleInstrumentFineTune = 78,
-    SampleInstrumentFilterCutOff = 115,
-    SampleInstrumentFilterResonance = 116,
+    SampleInstrumentFilterCutOff = 155,
+    SampleInstrumentFilterResonance = 156,
     SampleInstrumentFilterType = 79,
     SampleInstrumentFilterMode = 80,
     SampleInstrumentStart = 81,
@@ -122,28 +123,31 @@ struct Token {
     VarProjectName = 99,
     VarMidiDevice = 138,
     VarLineOut = 142,
-    // colors
-    VarColor_0 = 104,
-    VarColor_1 = 105,
-    VarColor_2 = 106,
-    VarColor_3 = 111,
-    VarColor_4 = 152,
-    VarColor_5 = 153,
-    VarColor_6 = 154,
-    VarColor_7 = 155,
-    VarColor_8 = 107,
-    VarColor_9 = 110,
-    VarColor_A = 156,
-    VarColor_B = 108,
-    VarColor_C = 157,
-    VarColor_D = 158,
-    VarColor_E = 109,
-    VarColor_F = 103,
 
-    VarMidiSync = 112,
+    // Colors
+    VarColor_0 = 103,
+    VarColor_1 = 104,
+    VarColor_2 = 105,
+    VarColor_3 = 106,
+    VarColor_4 = 107,
+    VarColor_5 = 108,
+    VarColor_6 = 109,
+    VarColor_7 = 110,
+    VarColor_8 = 111,
+    VarColor_9 = 112,
+    VarColor_A = 113,
+    VarColor_B = 114,
+    VarColor_C = 115,
+    VarColor_D = 116,
+    VarColor_E = 117,
+    VarColor_F = 118,
+
+    // Settings
+    VarMidiSync = 152,
     VarMidiClockSync = 151,
     VarMirrorUI = 140,
-    VarTextCase = 118,
+    VarTextCase = 158,
+    VarThemeName = 173,
 
     VarChannel1Volume = 163,
     VarChannel2Volume = 164,
@@ -153,9 +157,9 @@ struct Token {
     VarChannel6Volume = 168,
     VarChannel7Volume = 169,
     VarChannel8Volume = 170,
-    VarThemeName = 173, // Variable for storing the current theme name
 
-    VarInstrumentType = 113,
+    VarInstrumentType = 153,
+
     ActionBPMChanged = 143,
     ActionPurge = 188,
     ActionPurgeInstrument = 229,

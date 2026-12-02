@@ -272,9 +272,6 @@ bool ProjectView::navigationDown(uint16_t direction) {
                  direction == BM_DOWN ? vtRevealFromBottom : vtRevealFromTop);
       }
       return true;
-    case BM_RIGHT:
-      Navigate(VT_GROOVE, vtRevealFromRight);
-      return true;
   }
   return false;
 }
