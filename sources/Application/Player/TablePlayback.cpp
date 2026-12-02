@@ -199,7 +199,7 @@ void TablePlayback::ProcessStep(TablePlayerChange &tpc) {
 
         // If automated, restore state
 
-        if (automated_) {
+        if (automated_ && instrument_->HasTableState()) {
           TableSaveState state;
           instrument_->GetTableState(state);
           memcpy(hopCount_, state.hopCount_, sizeof(uint8_t) * TABLE_STEPS * TABLE_COLUMNS);
@@ -242,7 +242,7 @@ void TablePlayback::ProcessStep(TablePlayerChange &tpc) {
         hopped_[1] = false;
         hopped_[2] = false;
 
-        if (automated_) {
+        if (automated_ && instrument_->HasTableState()) {
           TableSaveState state;
           memcpy(state.hopCount_, hopCount_, sizeof(uint8_t) * TABLE_STEPS * TABLE_COLUMNS);
           memcpy(state.position_, position_, sizeof(int) * TABLE_COLUMNS);

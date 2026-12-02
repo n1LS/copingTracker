@@ -47,6 +47,9 @@ bool NoneInstrument::IsInitialized() {
 }
 
 void NoneInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
+  if (token == Token::InstrumentCommandSetInstrumentParameter) {
+    SetBaseParameter(channel, value >> 8, value & 0xFF);
+  }
 }
 
 int NoneInstrument::GetTable() {

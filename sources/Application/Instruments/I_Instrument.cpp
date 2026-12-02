@@ -46,27 +46,77 @@ bool I_Instrument::SetBaseParameter(int channel, uint8_t index, uint8_t value) {
   }
 
   // the voice of the channel belongs to another instrument, there is nothing to change
-  if (voiceOwner_[channel] != this) {
-    return true;
-  }
+  const bool ownsVoice = voiceOwner_[channel] == this;
 
   switch (index) {
     case BP_VOLUME:
+      if (!ownsVoice) {
+        break;
+      }
       channelParams_[channel].volume = value;
       // refolds the volume with the step volume of the playing note
       SetStepVolume(channel, channelParams_[channel].stepVolume);
       break;
 
     case BP_PAN:
+      if (!ownsVoice) {
+        break;
+      }
       channelParams_[channel].pan = value;
       ApplyPan(channel, value);
       break;
 
+    case BP_TABLE:
+      {
+        // starts the table the way the instrument would, unless automate changed that for this note
+        const int8_t automate = channelParams_[channel].automate;
+        StartChannelTable(channel, value, automate >= 0 ? automate != 0 : GetTableAutomation());
+        break;
+      }
+
+    case BP_AUTOMATE:
+      {
+        channelParams_[channel].automate = value ? 1 : 0;
+        // a table that is running changes over to the new mode, it starts from its first row
+        TablePlayback &tpb = TablePlayback::GetTablePlayback(channel);
+        TablePlayback &atp = TablePlayback::GetAutomationPlayback(channel);
+        Table *running = tpb.GetTable() ? tpb.GetTable() : atp.GetTable();
+        if (running) {
+          if (value) {
+            atp.Start(this, *running, true);
+            tpb.Stop();
+          } else {
+            atp.Stop();
+            tpb.Start(this, *running, false);
+          }
+        }
+        break;
+      }
+
     default:
-      // table and automate are not handled yet
       break;
   }
   return true;
+}
+
+void I_Instrument::StartChannelTable(int channel, int table, bool automated) {
+  TablePlayback &tpb = TablePlayback::GetTablePlayback(channel);
+  TablePlayback &atp = TablePlayback::GetAutomationPlayback(channel);
+
+  if (table < 0 || table >= TABLE_COUNT) {
+    tpb.Stop();
+    atp.Stop();
+    return;
+  }
+
+  Table &t = TableHolder::GetInstance()->GetTable(table);
+  if (automated) {
+    atp.Start(this, t, true);
+    tpb.Stop();
+  } else {
+    atp.Stop();
+    tpb.Start(this, t, false);
+  }
 }
 
 constexpr Token I_Instrument::EffectParameterTokens[8];

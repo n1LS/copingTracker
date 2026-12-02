@@ -209,7 +209,12 @@ public:
   void BeginNote(int channel) {
     channelParams_[channel].volume = -1;
     channelParams_[channel].pan = -1;
+    channelParams_[channel].automate = -1;
   }
+
+  // Starts the table of the channel (anything that is not a table number stops it), as an automation table when
+  // automated is true
+  void StartChannelTable(int channel, int table, bool automated);
 
   // Moves the channel's playing voice to this pan position (0..255, 0x80 is the centre), instrument types without
   // panning ignore it
@@ -300,6 +305,11 @@ public:
   virtual int GetTable() = 0;
   virtual bool GetTableAutomation() = 0;
 
+  // Instruments that can keep the position of an automation table themselves (shared by all channels) say so here.
+  // For the others the table playback of the channel keeps its own position.
+  virtual bool HasTableState() {
+    return false;
+  }
   virtual void GetTableState(TableSaveState &state) = 0;
   virtual void SetTableState(TableSaveState &state) = 0;
   virtual etl::ivector<Variable *> *Variables() = 0;
@@ -343,6 +353,7 @@ protected:
   typedef struct channel_params_t {
     int16_t volume = -1;
     int16_t pan = -1;
+    int8_t automate = -1;
     uint8_t stepVolume = NO_VOLUME;
   } channel_params_t;
   static channel_params_t channelParams_[SONG_CHANNEL_COUNT];

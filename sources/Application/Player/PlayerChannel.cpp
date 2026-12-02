@@ -54,15 +54,17 @@ void PlayerChannel::StopInstrument(bool force) {
 }
 
 bool PlayerChannel::Render(fixed *buffer, int samplecount) {
-  if (instr_) {
+  // read once: the pointer is cleared when the instrument is released, it must not change while rendering
+  I_Instrument *instr = instr_;
+  if (instr) {
     bool tableSlice = SyncMaster::GetInstance()->TableSlice();
-    bool status = instr_->Render(index_, buffer, samplecount, tableSlice) && !muted_;
+    bool status = instr->Render(index_, buffer, samplecount, tableSlice) && !muted_;
     if (status) {
-      instr_->ProcessEqualizer(index_, buffer, samplecount);
-      instr_->ProcessCompressor(index_, buffer, samplecount);
+      instr->ProcessEqualizer(index_, buffer, samplecount);
+      instr->ProcessCompressor(index_, buffer, samplecount);
     }
     // the buffer is still pre fader here, the bus applies the channel volume
-    if (status && instr_->GetOutputEffect() == OE_DELAY) {
+    if (status && instr->GetOutputEffect() == OE_DELAY) {
       MixerService::GetInstance()->GetDelay()->AddSend(buffer, samplecount);
     }
     return status;

@@ -82,6 +82,9 @@ public:
   virtual void ProcessCommand(int channel, Token token, uint16_t value);
   virtual int GetTable();
   virtual bool GetTableAutomation();
+  virtual bool HasTableState() {
+    return true;
+  }
   virtual void GetTableState(TableSaveState &state);
   virtual void SetTableState(TableSaveState &state);
   etl::ivector<Variable *> *Variables() {

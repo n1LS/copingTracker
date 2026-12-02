@@ -968,7 +968,9 @@ void Player::playCursorPosition(int channel) {
   if ((note <= HIGHEST_NOTE) || (instrumentId != 0xFF)) {
     I_Instrument *instrument = mixer_.GetInstrument(channel);
     if (instrument) {
-      if (instrument->GetTableAutomation()) {
+      // the table that runs on the channel decides, a SetInstrumentParameter command can have started one that the
+      // instrument itself does not have
+      if (atp.GetTable() != nullptr) {
         TablePlayerChange tpc;
         tpc.timeToLive_ = timeToLive_[channel];
         tpc.instrRetrigger_ = -1;

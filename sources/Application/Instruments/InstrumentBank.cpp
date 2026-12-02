@@ -220,10 +220,16 @@ void InstrumentBank::releaseInstrument(uint16_t id) {
   // channel first: purgeInstrument() runs the destructor and hands the memory
   // back to the pool, so a channel still holding the pointer would render
   // freed memory.
-  PlayerMixer::GetInstance()->ReleaseInstrument(instrument);
+  //
+  // The audio thread renders the channels under the mixer lock, so the instrument is only taken away and destroyed
+  // while holding it, otherwise a channel can be in the middle of rendering it.
+  PlayerMixer *mixer = PlayerMixer::GetInstance();
+  mixer->Lock();
+  mixer->ReleaseInstrument(instrument);
 
   purgeInstrument(instrument);
   instruments_[id] = &none_;
+  mixer->Unlock();
 }
 
 uint16_t InstrumentBank::GetNextFreeInstrumentSlotId() {

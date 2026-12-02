@@ -238,6 +238,11 @@ void MidiInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
 
   switch (token) {
 
+    case Token::InstrumentCommandSetInstrumentParameter:
+      // the instrument type has no parameters of its own
+      SetBaseParameter(channel, value >> 8, value & 0xFF);
+      break;
+
     case Token::InstrumentCommandRetrigger:
       {
         unsigned char loop = (value & 0xFF); // number of ticks before repeat
