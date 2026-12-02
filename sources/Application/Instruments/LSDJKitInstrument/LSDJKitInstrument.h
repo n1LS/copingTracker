@@ -58,6 +58,7 @@ public:
   virtual void Purge() {};
 
   virtual void SetStepVolume(int channel, uint8_t volume);
+  virtual void ApplyPan(int channel, uint8_t pan);
 
   // size refers to the number of samples
   // should always fill interleaved stereo / 16bit

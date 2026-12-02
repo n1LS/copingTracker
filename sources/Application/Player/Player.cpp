@@ -665,7 +665,7 @@ void Player::ProcessCommands(bool delayExpired[SONG_CHANNEL_COUNT]) {
           int pos = viewData_->phrasePlayPos_[i];
           const PhraseStep &step = viewData_->song_->phrase_.Step(phrase, pos);
           Token token = Token::enum_type(step.getCmd1());
-          uint8_t param = step.param1;
+          uint16_t param = step.param1;
 
           // if there's any command to trigger, first pass it on the player
           // then pass it on to the instrument

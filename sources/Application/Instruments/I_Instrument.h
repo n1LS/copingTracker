@@ -33,6 +33,7 @@
 #include "SampleRenderingParams.h"
 #include "StackInstrument/StackEngine.h"
 
+#include "System/Console/Trace.h"
 #include "config/AudioConstants.h"
 
 typedef union Voice {
@@ -45,7 +46,7 @@ typedef union Voice {
   lsdjkit_voice_t lsdj_kit;
 } Voice;
 
-enum InstrumentType { IT_NONE = 0, IT_SAMPLE, IT_CHIPTUNE, IT_DRUM, IT_STACK, IT_LSDJKIT, IT_MIDI, IT_LAST };
+enum InstrumentType : uint8_t { IT_NONE = 0, IT_SAMPLE, IT_CHIPTUNE, IT_DRUM, IT_STACK, IT_LSDJKIT, IT_MIDI, IT_LAST };
 
 // Where an instrument sends its output to, in addition to its channel bus.
 // Effects are single instance and shared by all instruments sending to them.
@@ -178,15 +179,41 @@ public:
   // must not read volume_ themselves: doing this once here keeps the
   // multiply out of the per sample path, since every engine already caches a
   // precomputed level that is only refreshed at 100 Hz.
-  uint8_t EffectiveVolume(uint8_t stepVolume) {
+  //
+  // The channel's volume set by a SetInstrumentParameter command replaces the
+  // instrument's own volume until the next note. The step volume is
+  // remembered per channel so such a command can refold it into a playing voice.
+  uint8_t EffectiveVolume(int channel, uint8_t stepVolume) {
+    channel_params_t &params = channelParams_[channel];
+    params.stepVolume = stepVolume;
     // 256 (not 255) so an unset step volume is exact unity
     uint32_t step = (stepVolume == NO_VOLUME) ? 256 : volumeLUT[stepVolume];
-    return (uint8_t)(((uint32_t)volume_.GetInt() * step) >> 8);
+    uint32_t volume = (params.volume >= 0) ? params.volume : (uint32_t)volume_.GetInt();
+    return (uint8_t)((volume * step) >> 8);
   }
 
   // The instrument's pan position, clamped to the panlaw table's index range.
   uint8_t EffectivePan() {
     return std::min(0xff, std::max(pan_.GetInt(), 0x00));
+  }
+
+  // The first parameters of the SetInstrumentParameter command are the same
+  // for all instrument types, the ones of a type start after them.
+  enum BaseParameter : uint8_t { BP_VOLUME = 0, BP_PAN, BP_TABLE, BP_AUTOMATE, BP_COUNT };
+
+  // Handles a SetInstrumentParameter command for the parameters all instruments share. Returns false when the index
+  // belongs to the instrument type, which then has to handle it itself.
+  bool SetBaseParameter(int channel, uint8_t index, uint8_t value);
+
+  // A new note on the channel forgets what SetInstrumentParameter changed, to be called before Start()
+  void BeginNote(int channel) {
+    channelParams_[channel].volume = -1;
+    channelParams_[channel].pan = -1;
+  }
+
+  // Moves the channel's playing voice to this pan position (0..255, 0x80 is the centre), instrument types without
+  // panning ignore it
+  virtual void ApplyPan(int channel, uint8_t pan) {
   }
 
   OutputEffect GetOutputEffect() {
@@ -293,6 +320,10 @@ protected:
   // class is being constructed.
   void InsertBaseVariables() {
     auto list = Variables();
+    // a list without room silently drops the last variables, FindVariable() then returns nullptr for them
+    if (list->available() < 5) {
+      Trace::Error("Instrument variable list has no room for the base variables");
+    }
     list->push_back(&volume_);
     list->push_back(&pan_);
     list->push_back(&table_);
@@ -307,6 +338,14 @@ protected:
   Variable outputEffect_;
   eq_params_t eq_;
   comp_params_t comp_;
+
+  // What the commands of a channel changed for the note playing there, -1 is not changed
+  typedef struct channel_params_t {
+    int16_t volume = -1;
+    int16_t pan = -1;
+    uint8_t stepVolume = NO_VOLUME;
+  } channel_params_t;
+  static channel_params_t channelParams_[SONG_CHANNEL_COUNT];
 
   static Voice voices_[SONG_CHANNEL_COUNT];
   static I_Instrument *voiceOwner_[SONG_CHANNEL_COUNT];

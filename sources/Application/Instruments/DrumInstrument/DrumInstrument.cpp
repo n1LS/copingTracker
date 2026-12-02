@@ -56,7 +56,7 @@ void DrumInstrument::InitVoice(int channel) {
 bool DrumInstrument::Start(int channel, unsigned char note, uint8_t volume, bool retrigger) {
   // get the instrument parameters from the instrument and pass them to the
   // current voice
-  uint8_t calculatedVolume = EffectiveVolume(volume);
+  uint8_t calculatedVolume = EffectiveVolume(channel, volume);
 
   voices_[channel].drum.note_on(note, calculatedVolume, retrigger, getInstrumentParameters(note));
 
@@ -79,7 +79,9 @@ bool DrumInstrument::Render(int channel, fixed *buffer, int size, bool updateTic
 void DrumInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
   switch (token) {
     case Token::InstrumentCommandSetInstrumentParameter:
-      voices_[channel].drum.set_instrument_parameter(value >> 8, value & 0xFF);
+      if (!SetBaseParameter(channel, value >> 8, value & 0xFF)) {
+        voices_[channel].drum.set_instrument_parameter(value >> 8, value & 0xFF);
+      }
       break;
 
     case Token::InstrumentCommandArpeggiator:
@@ -124,8 +126,12 @@ bool DrumInstrument::SupportsCommand(Token token) {
   return false;
 }
 
+void DrumInstrument::ApplyPan(int channel, uint8_t pan) {
+  voices_[channel].drum.pan.set(pan);
+}
+
 void DrumInstrument::SetStepVolume(int channel, uint8_t volume) {
-  uint8_t calculatedVolume = EffectiveVolume(volume);
+  uint8_t calculatedVolume = EffectiveVolume(channel, volume);
   voices_[channel].drum.set_step_volume(calculatedVolume);
 }
 

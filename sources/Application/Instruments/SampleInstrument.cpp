@@ -438,7 +438,7 @@ bool SampleInstrument::Start(int channel, unsigned char note, uint8_t volume, bo
   int rootNote = (rootNote_.GetInt() - 60) + source_->GetRootNote(rp->midiNote_);
 
   // step volume
-  uint32_t calculatedVolume = EffectiveVolume(volume);
+  uint32_t calculatedVolume = EffectiveVolume(channel, volume);
   rp->volume_ = rp->baseVolume_ = i2fp(calculatedVolume);
 
   rp->pan_ = rp->basePan_ = i2fp(pan_.GetInt());
@@ -642,8 +642,14 @@ bool SampleInstrument::Start(int channel, unsigned char note, uint8_t volume, bo
   return true;
 }
 
+void SampleInstrument::ApplyPan(int channel, uint8_t pan) {
+  // the render path mirrors the pan law at 254, 255 would index outside of it
+  sample_voice_t &rp = voices_[channel].sample;
+  rp.pan_ = rp.basePan_ = i2fp(std::min<int>(pan, 0xFE));
+}
+
 void SampleInstrument::SetStepVolume(int channel, uint8_t volume) {
-  uint32_t calculatedVolume = EffectiveVolume(volume);
+  uint32_t calculatedVolume = EffectiveVolume(channel, volume);
   voices_[channel].sample.volume_ = voices_[channel].sample.baseVolume_ = i2fp(calculatedVolume);
 }
 
@@ -1260,6 +1266,12 @@ void SampleInstrument::Update(Observable &o, I_ObservableData *d) {
 }
 
 void SampleInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
+  if (token == Token::InstrumentCommandSetInstrumentParameter) {
+    // the instrument type has no parameters of its own yet
+    SetBaseParameter(channel, value >> 8, value & 0xFF);
+    return;
+  }
+
   if (!source_)
     return;
 

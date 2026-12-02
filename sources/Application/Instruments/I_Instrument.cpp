@@ -18,6 +18,7 @@
 
 Voice I_Instrument::voices_[SONG_CHANNEL_COUNT];
 I_Instrument *I_Instrument::voiceOwner_[SONG_CHANNEL_COUNT];
+I_Instrument::channel_params_t I_Instrument::channelParams_[SONG_CHANNEL_COUNT];
 equalizer_t I_Instrument::equalizers_[SONG_CHANNEL_COUNT];
 compressor_t I_Instrument::compressors_[SONG_CHANNEL_COUNT];
 
@@ -37,6 +38,35 @@ void I_Instrument::ReleaseAllVoices() {
   for (int i = 0; i < SONG_CHANNEL_COUNT; i++) {
     voiceOwner_[i] = nullptr;
   }
+}
+
+bool I_Instrument::SetBaseParameter(int channel, uint8_t index, uint8_t value) {
+  if (index >= BP_COUNT) {
+    return false;
+  }
+
+  // the voice of the channel belongs to another instrument, there is nothing to change
+  if (voiceOwner_[channel] != this) {
+    return true;
+  }
+
+  switch (index) {
+    case BP_VOLUME:
+      channelParams_[channel].volume = value;
+      // refolds the volume with the step volume of the playing note
+      SetStepVolume(channel, channelParams_[channel].stepVolume);
+      break;
+
+    case BP_PAN:
+      channelParams_[channel].pan = value;
+      ApplyPan(channel, value);
+      break;
+
+    default:
+      // table and automate are not handled yet
+      break;
+  }
+  return true;
 }
 
 constexpr Token I_Instrument::EffectParameterTokens[8];

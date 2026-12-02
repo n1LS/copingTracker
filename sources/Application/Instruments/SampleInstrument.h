@@ -70,6 +70,7 @@ public:
   virtual void Stop(int channel);
 
   virtual void SetStepVolume(int channel, uint8_t volume);
+  virtual void ApplyPan(int channel, uint8_t pan);
 
   virtual bool Render(int channel, fixed *buffer, int size, bool updateTick);
   virtual bool IsInitialized();
@@ -144,7 +145,7 @@ protected:
   void initFromSampleEntry(const SampleEntry *entry, const void *sampleStorageBase);
 
 private:
-  etl::vector<Variable *, 25> variables_;
+  etl::vector<Variable *, 26> variables_;
 
   SoundSource *source_;
 

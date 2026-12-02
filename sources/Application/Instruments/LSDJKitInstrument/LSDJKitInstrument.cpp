@@ -53,7 +53,7 @@ void LSDJKitInstrument::InitVoice(int channel) {
 bool LSDJKitInstrument::Start(int channel, unsigned char note, uint8_t volume, bool retrigger) {
   // get the instrument parameters from the instrument and pass them to the
   // current voice
-  uint8_t calculatedVolume = EffectiveVolume(volume);
+  uint8_t calculatedVolume = EffectiveVolume(channel, volume);
 
   voices_[channel].lsdj_kit.note_on(note, calculatedVolume, retrigger, getInstrumentParameters(note));
 
@@ -76,7 +76,9 @@ bool LSDJKitInstrument::Render(int channel, fixed *buffer, int size, bool update
 void LSDJKitInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
   switch (token) {
     case Token::InstrumentCommandSetInstrumentParameter:
-      voices_[channel].lsdj_kit.set_instrument_parameter(value >> 8, value & 0xFF);
+      if (!SetBaseParameter(channel, value >> 8, value & 0xFF)) {
+        voices_[channel].lsdj_kit.set_instrument_parameter(value >> 8, value & 0xFF);
+      }
       break;
 
     case Token::InstrumentCommandArpeggiator:
@@ -121,8 +123,12 @@ bool LSDJKitInstrument::SupportsCommand(Token token) {
   return false;
 }
 
+void LSDJKitInstrument::ApplyPan(int channel, uint8_t pan) {
+  voices_[channel].lsdj_kit.pan.set(pan);
+}
+
 void LSDJKitInstrument::SetStepVolume(int channel, uint8_t volume) {
-  uint8_t calculatedVolume = EffectiveVolume(volume);
+  uint8_t calculatedVolume = EffectiveVolume(channel, volume);
   voices_[channel].lsdj_kit.set_step_volume(calculatedVolume);
 }
 

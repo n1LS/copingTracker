@@ -329,7 +329,6 @@ typedef struct drum_voice_t {
    ****************************************************************************/
 
   void set_instrument_parameter(uint8_t param, uint8_t value) {
-    Trace::Error("Set parameter %d to %d", param, value);
     switch (param) {
       default:
         // invalid parameter index, ignore for now

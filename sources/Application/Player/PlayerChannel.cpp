@@ -33,6 +33,8 @@ void PlayerChannel::StartInstrument(I_Instrument *instr, unsigned char note, uin
 
   // make sure the shared voice doesn't carry over state from another instrument
   instr->AcquireVoice(index_);
+  // what commands changed for the previous note does not carry over
+  instr->BeginNote(index_);
 
   if (instr->Start(index_, note, volume, trigger)) {
     // note could be refused because it's out of the keymap

@@ -516,6 +516,13 @@ typedef struct chiptune_voice_t {
     note += transpose;
   }
 
+  // jumps to a pan position, ends a pan slide that is running
+  void set_pan(uint8_t position) {
+    pan.position = position;
+    pan.target = position;
+    pan.step = 0;
+  }
+
   void command_init_pan(uint8_t speed, int8_t target) {
     pan.target = target;
     pan.step = (target > pan.position) ? speed : -speed;

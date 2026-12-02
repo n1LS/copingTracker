@@ -48,9 +48,11 @@ void ChiptuneInstrument::InitVoice(int channel) {
 bool ChiptuneInstrument::Start(int channel, unsigned char note, uint8_t volume, bool retrigger) {
   // get the instrument parameters from the instrument and pass them to the
   // current voice
-  uint8_t calculatedVolume = EffectiveVolume(volume);
+  uint8_t calculatedVolume = EffectiveVolume(channel, volume);
 
   voices_[channel].chiptune.note_on(note, calculatedVolume, retrigger, getInstrumentParameters());
+  // note_on starts from the centre, the instrument's pan is set afterwards
+  voices_[channel].chiptune.set_pan(EffectivePan());
 
   return true;
 }
@@ -71,7 +73,9 @@ bool ChiptuneInstrument::Render(int channel, fixed *buffer, int size, bool updat
 void ChiptuneInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
   switch (token) {
     case Token::InstrumentCommandSetInstrumentParameter:
-      voices_[channel].chiptune.set_instrument_parameter(value >> 8, value & 0xFF);
+      if (!SetBaseParameter(channel, value >> 8, value & 0xFF)) {
+        voices_[channel].chiptune.set_instrument_parameter(value >> 8, value & 0xFF);
+      }
       break;
 
     case Token::InstrumentCommandArpeggiator:
@@ -123,8 +127,12 @@ bool ChiptuneInstrument::SupportsCommand(Token token) {
   return false;
 }
 
+void ChiptuneInstrument::ApplyPan(int channel, uint8_t pan) {
+  voices_[channel].chiptune.set_pan(pan);
+}
+
 void ChiptuneInstrument::SetStepVolume(int channel, uint8_t volume) {
-  uint8_t calculatedVolume = EffectiveVolume(volume);
+  uint8_t calculatedVolume = EffectiveVolume(channel, volume);
   voices_[channel].chiptune.set_step_volume(calculatedVolume);
 }
 

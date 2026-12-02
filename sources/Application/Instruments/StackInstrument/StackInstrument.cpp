@@ -54,7 +54,7 @@ void StackInstrument::InitVoice(int channel) {
 bool StackInstrument::Start(int channel, unsigned char note, uint8_t volume, bool retrigger) {
   // get the instrument parameters from the instrument and pass them to the
   // current voice
-  uint8_t calculatedVolume = EffectiveVolume(volume);
+  uint8_t calculatedVolume = EffectiveVolume(channel, volume);
 
   voices_[channel].stack.note_on(note, calculatedVolume, retrigger, getInstrumentParameters());
 
@@ -77,7 +77,9 @@ bool StackInstrument::Render(int channel, fixed *buffer, int size, bool updateTi
 void StackInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
   switch (token) {
     case Token::InstrumentCommandSetInstrumentParameter:
-      voices_[channel].stack.set_instrument_parameter(value >> 8, value & 0xFF);
+      if (!SetBaseParameter(channel, value >> 8, value & 0xFF)) {
+        voices_[channel].stack.set_instrument_parameter(value >> 8, value & 0xFF);
+      }
       break;
 
     case Token::InstrumentCommandArpeggiator:
@@ -136,8 +138,12 @@ bool StackInstrument::SupportsCommand(Token token) {
   return false;
 }
 
+void StackInstrument::ApplyPan(int channel, uint8_t pan) {
+  voices_[channel].stack.pan.set(pan);
+}
+
 void StackInstrument::SetStepVolume(int channel, uint8_t volume) {
-  uint8_t calculatedVolume = EffectiveVolume(volume);
+  uint8_t calculatedVolume = EffectiveVolume(channel, volume);
   voices_[channel].stack.set_step_volume(calculatedVolume);
 }
 
