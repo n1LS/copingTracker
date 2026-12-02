@@ -93,6 +93,7 @@ struct Theme {
     struct Map {
       SWITCHABLE(bg, KEY(1), Theme::View::bg)
       SWITCHABLE(fg, BLACK, Theme::View::fg)
+      FIXED(unreachable, LIGHT_GRAY);
     };
 
     FIXED(bg, BLACK)

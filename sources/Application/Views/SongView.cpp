@@ -18,6 +18,7 @@
 #include "Application/Utils/char.h"
 #include "Application/Views/BaseClasses/View.h"
 #include "Application/Views/SampleEditorView.h"
+#include "Application/Views/ToastView.h"
 #include "System/Console/Trace.h"
 #include "System/System/System.h"
 #include "UIController.h"
@@ -25,7 +26,6 @@
 #include <algorithm>
 #include <cstring>
 #include <nanoprintf.h>
-#include <stdlib.h>
 #include <string>
 
 /******************************************************************************
@@ -720,12 +720,14 @@ void SongView::switchTo(ViewType vt, ViewTransition transition) {
 
 void SongView::enterChainUnderCursor() {
   const unsigned char *data = viewData_->GetCurrentSongPointer();
-  if (*data != 0xFF) {
+  if (*data != EMPTY_SONG_VALUE) {
     ViewEventData ved = {VT_CHAIN, vtRevealFromRight};
     ViewEvent ve(vetSwitchView, &ved);
     viewData_->currentChain_ = *data;
     SetChanged();
     NotifyObservers(&ve);
+  } else {
+    ToastView::GetInstance()->Show("No chain selected to jump to.", &ttError, ToastDuration::quick);
   }
 }
 
