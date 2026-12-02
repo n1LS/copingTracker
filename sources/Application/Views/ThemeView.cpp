@@ -88,7 +88,7 @@ ThemeView::ThemeView(GUIWindow &w, ViewData *data)
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  
+
   position.y_ += 3;
 
   // Colors 0..15
@@ -151,7 +151,7 @@ void ThemeView::DrawView() {
 
   // draw the color swatches
   SetBackgroundColor(Theme::View::bg);
-  
+
   for (int i = 0; i < COLOR_COUNT; ++i) {
     SetBackgroundColor(i);
     DrawString(0, 8 + i, "    ");
@@ -218,7 +218,8 @@ void ThemeView::moveColorComponentFocus(int8_t colorDelta, int8_t componentDelta
     selectedColor_ = (selectedColor_ + COLOR_COUNT + colorDelta) % COLOR_COUNT;
   }
   if (componentDelta != 0) {
-    selectedColorComponent_ = (selectedColorComponent_ + COLOR_COMPONENT_COUNT + componentDelta) % COLOR_COMPONENT_COUNT;
+    selectedColorComponent_ =
+        (selectedColorComponent_ + COLOR_COMPONENT_COUNT + componentDelta) % COLOR_COMPONENT_COUNT;
   }
   updateColorComponentField();
   SetDirty(true);
@@ -405,8 +406,8 @@ void ThemeView::ButtonDown(uint16_t newButton, uint16_t mask) {
   // special handling to set the field to the expected position when jumping from fields to colors
   FieldView::ButtonDown(newButton, mask);
   if (isColorComponentFocus() && !wasColorComponentFocus) {
-      selectedColor_ = (newButton == BM_UP) ? COLOR_COUNT - 1 : 0;
-      moveColorComponentFocus(0, 0);
+    selectedColor_ = (newButton == BM_UP) ? COLOR_COUNT - 1 : 0;
+    moveColorComponentFocus(0, 0);
   }
 
   if (IsChord(newButton, mask, BM_PLAY)) {
