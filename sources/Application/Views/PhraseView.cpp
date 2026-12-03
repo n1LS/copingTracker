@@ -168,12 +168,14 @@ void PhraseView::updateCursor(int dx, int dy) {
       p.x_ += columnPositions_[colCmdVal1];
       p.y_ += row_;
       cmdEditField_.SetPosition(p);
+      cmdEditField_.SetFieldConfiguration(command1Configuration(row_ % phraseDiv_ == 0));
       cmdEdit_.SetInt(currentSteps()[row_].param1);
       break;
     case colCmdVal2:
       p.x_ += columnPositions_[colCmdVal2];
       p.y_ += row_;
       cmdEditField_.SetPosition(p);
+      cmdEditField_.SetFieldConfiguration(command2Configuration(row_ % phraseDiv_ == 0));
       cmdEdit_.SetInt(currentSteps()[row_].param2);
       break;
     default:

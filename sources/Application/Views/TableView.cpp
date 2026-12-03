@@ -391,26 +391,33 @@ void TableView::updateCursor(int dx, int dy) {
 
   GUIPoint p = GetAnchor();
 
+  const uint8_t colPositions[6] = { p.x_, p.x_ + 3, p.x_ + 8, p.x_ + 11, p.x_ + 16, p.x_ + 19 };
+
   switch (col_) {
     case colCmdVal1:
-      p.x_ += 3;
+      p.x_ = colPositions[1];
       p.y_ += row_;
       cmdEditField_.SetPosition(p);
+      cmdEditField_.SetFieldConfiguration(command1Configuration(row_ % ALT_ROW_NUMBER == 0));
       cmdEdit_.SetInt(table.Step(row_).param1);
       break;
     case colCmdVal2:
-      p.x_ += 11;
+      p.x_ = colPositions[3];
       p.y_ += row_;
       cmdEditField_.SetPosition(p);
+      cmdEditField_.SetFieldConfiguration(command2Configuration(row_ % ALT_ROW_NUMBER == 0));
       cmdEdit_.SetInt(table.Step(row_).param2);
       break;
     case colCmdVal3:
-      p.x_ += 19;
+      p.x_ = colPositions[5];
       p.y_ += row_;
       cmdEditField_.SetPosition(p);
+      cmdEditField_.SetFieldConfiguration(command3Configuration(row_ % ALT_ROW_NUMBER == 0));
       cmdEdit_.SetInt(table.Step(row_).param3);
       break;
   };
+
+  focusRect_ = GUIRect(colPositions[col_], row_ + 3, 3 + (col_ & 1), 1);
 
   isDirty_ = true;
 }
