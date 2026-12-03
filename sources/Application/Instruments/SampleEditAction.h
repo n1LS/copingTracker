@@ -160,4 +160,49 @@ private:
   int32_t maxValue_ = 0;
 };
 
+// Finds the silences of a sample in memory (16 bit, interleaved) and turns them into slice points: slice 0 is the
+// start of the sample, every other slice starts where the sound comes back after a silence. Read only, so it can be
+// cancelled at any time. Leading silence stays part of the first slice.
+class SilenceSliceAction : public SampleEditAction {
+public:
+  static constexpr uint32_t MaxPoints = 16;
+
+  // maxPoints (<= MaxPoints) is how many slice points are kept, the rest that is found is only counted.
+  // The samples must stay valid until the action is Done().
+  bool Begin(const int16_t *samples, uint32_t frames, uint32_t channels, uint32_t sampleRate, uint32_t maxPoints);
+
+  // The slice points that are kept, ascending, the first one is 0
+  uint32_t PointCount() const {
+    return pointCount_;
+  }
+  uint32_t Point(uint32_t i) const {
+    return points_[i];
+  }
+  // How many slices there are in the sample, can be more than PointCount()
+  uint32_t FoundCount() const {
+    return foundCount_;
+  }
+
+protected:
+  void doStep() override;
+
+private:
+  void addPoint(uint32_t frame);
+
+  const int16_t *samples_ = nullptr;
+  uint32_t frames_ = 0;
+  uint32_t channels_ = 1;
+  uint32_t windowFrames_ = 1;
+  uint32_t minSilentWindows_ = 1;
+  uint32_t maxPoints_ = 0;
+  uint32_t nextFrame_ = 0;
+  uint32_t windowPeak_ = 0;
+  uint32_t windowFill_ = 0;
+  uint32_t silentWindows_ = 0;
+  bool heardSound_ = false;
+  uint32_t points_[MaxPoints] = {};
+  uint32_t pointCount_ = 0;
+  uint32_t foundCount_ = 0;
+};
+
 #endif // _SAMPLE_EDIT_ACTION_H_

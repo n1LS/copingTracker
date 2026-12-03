@@ -20,6 +20,7 @@
 #include "Application/Utils/ZeroCrossing.h"
 #include "Application/Utils/char.h"
 #include "Application/Views/ModalDialogs/MessageBox.h"
+#include "Application/Views/ModalDialogs/SampleEditProgressModal.h"
 #include "Application/Views/SampleEditorView.h"
 #include "System/Console/Trace.h"
 #include <algorithm>
@@ -406,7 +407,7 @@ void SampleSlicesView::Update(Observable &o, I_ObservableData *d) {
         MessageBox *mb = MessageBox::Create(*this, "Slices", "Replace current slices?", MBBF_YES | MBBF_NO);
         DoModal(mb, ModalViewCallback::create<&SampleSlicesView::AutoSliceConfirmCallback>());
       } else {
-        autoSliceEvenly();
+        showAutoSliceModeBox();
       }
       break;
 
@@ -663,6 +664,61 @@ void SampleSlicesView::autoSliceEvenly() {
   ((AppWindow &)w_).SetDirty();
 }
 
+void SampleSlicesView::showAutoSliceModeBox() {
+  MessageBox *mb = MessageBox::Create(*this, "Auto slice", "Use the SmartSlicer to slice", "at silences in the sample?",
+                                      MBBF_YES | MBBF_NO, MBBF_YES);
+  DoModal(mb, ModalViewCallback::create<&SampleSlicesView::AutoSliceModeCallback>());
+}
+
+void SampleSlicesView::startSilenceSlice() {
+  if (!instrument_ || !refreshSampleSize()) {
+    return;
+  }
+  SoundSource *source = SamplePool::GetInstance()->GetSource(instrument_->GetSampleIndex());
+  if (!source) {
+    return;
+  }
+  const int16_t *samples = static_cast<const int16_t *>(source->GetSampleBuffer(0));
+  const uint32_t channels = static_cast<uint32_t>(std::max<int32_t>(1, source->GetChannelCount(0)));
+  const int32_t rate = source->GetSampleRate(0);
+  if (!samples || rate <= 0) {
+    return;
+  }
+  if (!silenceAction_.Begin(samples, sampleSize_, channels, static_cast<uint32_t>(rate), SampleInstrument::MaxSlices)) {
+    return;
+  }
+  SampleEditProgressModal *progress = SampleEditProgressModal::Create(
+      *this, "Auto slice", "Finding silences" char_indicator_ellipsis_s, silenceAction_);
+  // Modal cannot properly draw over the waveform gfx area
+  clearWaveformRegion();
+  DoModal(progress, ModalViewCallback::create<&SampleSlicesView::SilenceSliceFinishedCallback>());
+}
+
+void SampleSlicesView::finishSilenceSlice() {
+  // cancelled or failed: the slices stay as they are
+  if (!silenceAction_.Success()) {
+    clearAfterModal(*this);
+    return;
+  }
+  const uint32_t count = silenceAction_.PointCount();
+  if (count < 2) {
+    MessageBox *mb = MessageBox::Create(*this, "Auto slice", "No silences found", MBBF_OK);
+    DoModal(mb, ModalViewCallback::create<&SampleSlicesView::NoSilenceFoundCallback>());
+    return;
+  }
+  instrument_->ClearSlices();
+  for (uint32_t i = 0; i < count; ++i) {
+    instrument_->SetSlicePoint(static_cast<size_t>(i), silenceAction_.Point(i));
+  }
+  sliceCountVar_.SetInt(static_cast<int32_t>(count), false);
+  updateSliceSelectionFromInstrument();
+  if (updateZoomWindow()) {
+    graphField_.InvalidateWaveform();
+  }
+  graphField_.RequestFullRedraw();
+  clearAfterModal(*this);
+}
+
 bool SampleSlicesView::refreshSampleSize() {
   sampleSize_ = 0;
   if (!instrument_) {
@@ -697,8 +753,30 @@ void SampleSlicesView::AutoSliceConfirmCallback(View &v, ModalView &dialog) {
   self.clearAfterModal(v);
 
   if (dialog.GetReturnCode() == MBL_YES) {
+    self.showAutoSliceModeBox();
+  }
+}
+
+void SampleSlicesView::AutoSliceModeCallback(View &v, ModalView &dialog) {
+  auto &self = static_cast<SampleSlicesView &>(v);
+  const int code = dialog.GetReturnCode();
+  if (code == MBL_YES) {
+    // straight on to the progress dialog, the screen is cleared when that one is done
+    self.startSilenceSlice();
+    return;
+  }
+  self.clearAfterModal(v);
+  if (code == MBL_NO) {
     self.autoSliceEvenly();
   }
+}
+
+void SampleSlicesView::SilenceSliceFinishedCallback(View &v, ModalView &) {
+  static_cast<SampleSlicesView &>(v).finishSilenceSlice();
+}
+
+void SampleSlicesView::NoSilenceFoundCallback(View &v, ModalView &) {
+  static_cast<SampleSlicesView &>(v).clearAfterModal(v);
 }
 
 void SampleSlicesView::ResetSlicesConfirmCallback(View &v, ModalView &dialog) {

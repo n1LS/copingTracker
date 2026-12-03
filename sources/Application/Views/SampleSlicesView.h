@@ -11,6 +11,7 @@
 #ifndef _SAMPLE_SLICES_VIEW_H_
 #define _SAMPLE_SLICES_VIEW_H_
 
+#include "Application/Instruments/SampleEditAction.h"
 #include "BaseClasses/UIActionField.h"
 #include "BaseClasses/UIHexVarField.h"
 #include "BaseClasses/UIIntVarField.h"
@@ -45,6 +46,9 @@ public:
 
 private:
   static void AutoSliceConfirmCallback(View &v, ModalView &dialog);
+  static void AutoSliceModeCallback(View &v, ModalView &dialog);
+  static void SilenceSliceFinishedCallback(View &v, ModalView &dialog);
+  static void NoSilenceFoundCallback(View &v, ModalView &dialog);
   static void ResetSlicesConfirmCallback(View &v, ModalView &dialog);
 
   void clearAfterModal(View &view);
@@ -59,6 +63,11 @@ private:
   void updateSliceSelectionFromInstrument();
   void applySliceStart(uint32_t start);
   void autoSliceEvenly();
+  // Asks how to slice: equal lengths, or at the silences of the sample
+  void showAutoSliceModeBox();
+  // Looks for the silences with a progress dialog; the slices are only replaced when it finishes with a result
+  void startSilenceSlice();
+  void finishSilenceSlice();
   void updateZoomLimits();
   bool updateZoomWindow();
   void adjustZoom(int32_t delta);
@@ -87,6 +96,7 @@ private:
   etl::vector<UIIntVarField, 2> intVarField_;
   etl::vector<UIActionField, 2> actionField_;
 
+  SilenceSliceAction silenceAction_;
   SampleInstrument *instrument_;
   int32_t instrumentIndex_;
   uint32_t sampleSize_;

@@ -497,3 +497,79 @@ void NormalizeAction::applyChunk() {
     finish(true);
   }
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Silence slicing
+// ---------------------------------------------------------------------------------------------------------------
+
+// The sample is looked at in windows, a window is silent when its peak stays below the threshold (about -50 dB), and
+// a silence counts from a minimum length on. Fixed values, there is nothing to tune in the UI.
+static constexpr uint32_t kSilenceWindowMs = 5;
+static constexpr uint32_t kSilenceMinMs = 30;
+static constexpr uint32_t kSilenceThreshold = 100;
+static constexpr uint32_t kSilenceFramesPerStep = 4096;
+
+bool SilenceSliceAction::Begin(const int16_t *samples, uint32_t frames, uint32_t channels, uint32_t sampleRate,
+                               uint32_t maxPoints) {
+  reset(nullptr, 0);
+  pointCount_ = 0;
+  foundCount_ = 0;
+  if (!samples || frames == 0 || channels == 0 || maxPoints == 0 || sampleRate == 0) {
+    Trace::Error("SilenceSliceAction: invalid arguments");
+    finish(false);
+    return false;
+  }
+  samples_ = samples;
+  frames_ = frames;
+  channels_ = channels;
+  maxPoints_ = std::min(maxPoints, MaxPoints);
+  windowFrames_ =
+      std::max<uint32_t>(1, static_cast<uint32_t>((static_cast<uint64_t>(sampleRate) * kSilenceWindowMs) / 1000));
+  minSilentWindows_ = std::max<uint32_t>(1, (kSilenceMinMs + kSilenceWindowMs - 1) / kSilenceWindowMs);
+  nextFrame_ = 0;
+  windowPeak_ = 0;
+  windowFill_ = 0;
+  silentWindows_ = 0;
+  heardSound_ = false;
+  addPoint(0);
+  return true;
+}
+
+void SilenceSliceAction::addPoint(uint32_t frame) {
+  foundCount_++;
+  if (pointCount_ < maxPoints_) {
+    points_[pointCount_++] = frame;
+  }
+}
+
+void SilenceSliceAction::doStep() {
+  const uint32_t end = std::min(frames_, nextFrame_ + kSilenceFramesPerStep);
+  while (nextFrame_ < end) {
+    for (uint32_t c = 0; c < channels_; ++c) {
+      const int32_t v = samples_[static_cast<size_t>(nextFrame_) * channels_ + c];
+      const uint32_t a = static_cast<uint32_t>(v < 0 ? -v : v);
+      windowPeak_ = std::max(windowPeak_, a);
+    }
+    ++nextFrame_;
+    ++windowFill_;
+    if (windowFill_ == windowFrames_) {
+      const uint32_t windowStart = nextFrame_ - windowFill_;
+      if (windowPeak_ < kSilenceThreshold) {
+        ++silentWindows_;
+      } else {
+        // the sound is back: a slice starts here when the silence before it was long enough
+        if (heardSound_ && silentWindows_ >= minSilentWindows_) {
+          addPoint(windowStart);
+        }
+        heardSound_ = true;
+        silentWindows_ = 0;
+      }
+      windowPeak_ = 0;
+      windowFill_ = 0;
+    }
+  }
+  setProgress(nextFrame_, frames_);
+  if (nextFrame_ >= frames_) {
+    finish(true);
+  }
+}

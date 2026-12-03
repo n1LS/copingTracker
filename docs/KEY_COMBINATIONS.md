@@ -693,6 +693,8 @@ does not click the field that has the focus.
 
 Changing the **Max. slices** field (`ENTER + arrows`, `ENTER + EDIT` resets it) clears the slice points from that number on (they are 0, undefined, again), so the slices after the last one that is kept are gone; the markers are redrawn and the selected slice is refreshed. The slice points before stay as they are, raising the value does not bring anything back.
 
+**Auto slice** (the button) first asks "Replace current slices?" when there are slices. Then a box asks how to slice: **Yes** cuts the sample into as many equal slices as the **Max. slices** field says, **No** finds the silences (`SilenceSliceAction`), **Cancel** leaves everything as it is. The silence search runs in a progress dialog (`SampleEditProgressModal`, Cancel keeps the old slices): it looks at windows of 5 ms, a window below about −50 dB is silent, and a silence of 30 ms or more starts a new slice where the sound comes back. Slice 0 is always the start of the sample (a leading silence stays part of it). The number of slices is written to the **Max. slices** field; when the sample has more than 16 slices the first 16 are kept. If no silence is found a box says so and the slices stay.
+
 ### 5.3 `SampleImportView` (`Views/SampleImportView.cpp`)
 
 Extends `FileListView` (see §2.3) with its own buttons:

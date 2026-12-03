@@ -82,7 +82,7 @@ void SampleImportView::OnFocus() {
 
   // Check if we should show project pool
   // First check if coming from SampleEditorView (one-time override)
-  // Then fall back to user's saved preference
+  // Then fall back to user's saved preferenceπ
   bool shouldShowProjectPool = viewData_->isShowingSampleEditorProjectPool || viewData_->importViewShowProjectPool;
 
   // Reset the one-time flag after using it
