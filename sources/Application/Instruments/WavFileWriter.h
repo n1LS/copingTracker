@@ -18,24 +18,6 @@
 #include <cstddef>
 #include <cstdint>
 
-struct WavTrimResult {
-  uint32_t totalFrames;
-  uint32_t clampedStart;
-  uint32_t clampedEnd;
-  uint32_t framesKept;
-  bool trimmed;
-};
-
-struct WavNormalizeResult {
-  uint32_t totalFrames;
-  int32_t peakBefore;
-  int32_t targetPeak;
-  float gainApplied;
-  bool normalized;
-};
-
-typedef void (*SampleEditProgressCallback)(uint8_t percent);
-
 class WavFileWriter {
 public:
   WavFileWriter();
@@ -45,11 +27,6 @@ public:
   bool IsOpen() const;
   void AddBuffer(fixed *, int size); // size in samples
   void Close();
-  static bool TrimFile(const char *path, uint32_t startFrame, uint32_t endFrame, void *scratchBuffer,
-                       uint32_t scratchBufferSize, WavTrimResult &result,
-                       SampleEditProgressCallback progressCallback = nullptr);
-  static bool NormalizeFile(const char *path, void *scratchBuffer, uint32_t scratchBufferSize,
-                            WavNormalizeResult &result, SampleEditProgressCallback progressCallback = nullptr);
 
 private:
   int sampleCount_;

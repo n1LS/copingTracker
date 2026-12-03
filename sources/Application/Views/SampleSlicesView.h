@@ -34,6 +34,7 @@ public:
 
   void ButtonDown(ButtonMask newButton, ButtonMask mask) override;
   bool NavigationDown(ButtonMask direction) override;
+  bool showSampleEditor();
   void ButtonUp(ButtonMask button, ButtonMask mask) override;
   void DrawView() override;
   void OnPlayerUpdate(PlayerEventType, unsigned int) override {};

@@ -63,11 +63,18 @@ protected:
   // Handle custom button actions (return true if handled)
   bool OnButtonOverride(ButtonMask button, ButtonMask mask, bool pressed) override;
 
+  // NAV + NAV switches between the SD card samples and the project sample pool
+  bool OnNavDoubleTap() override;
+
 private:
   // State
   bool playKeyHeld_ = false;
   bool editKeyHeld_ = false;
   bool inProjectSampleDir_ = false;
+  void updateTitle();
+  bool poolLoadAvailable() const;
+  uint8_t buttonCountForMode() const;
+  void chdirToSource(bool pool);
 
   // Internal helpers
   void warpToNextSample(bool goUp);

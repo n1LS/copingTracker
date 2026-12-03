@@ -115,6 +115,10 @@ public:
 protected:
   // Subclass hook: Get custom title based on current state (e.g., "Project Pool" vs "Import Sample")
   virtual const char *GetDynamicTitle();
+  // the title has to stay valid, it is not copied
+  void SetTitle(const char *title) {
+    config_.title = title;
+  }
   // Subclass hook: called after directory setup completes
   virtual void OnDirectorySetup();
   // Subclass hook: called when switching between directories

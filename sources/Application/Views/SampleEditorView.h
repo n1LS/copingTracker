@@ -14,6 +14,7 @@
 #define _SAMPLE_EDITOR_VIEW_H_
 
 #include "Application/Instruments/InstrumentNameVariable.h"
+#include "Application/Instruments/SampleEditAction.h"
 #include "Application/Instruments/SampleInstrument.h"
 #include "Application/Instruments/WavHeader.h"
 #include "BaseClasses/UIActionField.h"
@@ -57,6 +58,7 @@ private:
   void onConfirmApplyOperation(View &view, ModalView &dialog);
   void onConfirmOverwriteSave(View &view, ModalView &dialog);
   void onOperationFailedAck(View &view, ModalView &dialog);
+  void onEditActionFinished(View &view, ModalView &dialog);
   void onSimpleModalDismiss(View &view, ModalView &dialog);
 
   // Helper methods
@@ -67,7 +69,10 @@ private:
   // the marker of the field below the graph is the current one
   void updateSelectedMarkerFromFocus();
   const etl::string<MAX_INSTRUMENT_FILENAME_LENGTH> &activeFilename() const;
-  bool ensureWorkingCopy();
+  bool prepareWorkingCopyTarget();
+  bool beginWorkingCopy();
+  void removePartialWorkingCopy();
+  bool beginEditAction(bool clearRegion);
   void discardWorkingCopy();
   bool commitWorkingCopy(const etl::string<MAX_INSTRUMENT_FILENAME_LENGTH> &targetFilename);
   void assignWorkingFilename();
@@ -83,9 +88,12 @@ private:
   bool reloadEditedSample();
   bool saveSample(etl::string<MAX_INSTRUMENT_FILENAME_LENGTH> &savedFilename);
   bool loadSampleToPool(const etl::string<MAX_INSTRUMENT_FILENAME_LENGTH> &savedFilename);
-  bool applySelectedOperation();
-  bool applyTrimOperation(uint32_t startFrame, uint32_t endFrame);
-  bool applyNormalizeOperation();
+  bool startSelectedOperation();
+  bool finishActiveAction();
+  bool finishTrim();
+  bool finishNormalize();
+  void showOperationFailed();
+  void repaintAfterModal();
   void navigateToView(ViewType vt);
   SampleInstrument *getCurrentSampleInstrument();
   void clearWaveformRegion();
@@ -162,6 +170,12 @@ private:
 
   etl::string<MAX_INSTRUMENT_FILENAME_LENGTH> workingFilename_;
   bool hasWorkingCopy_ = false;
+  // the edit that is running in the progress dialog
+  CopyAction copyAction_;
+  TrimAction trimAction_;
+  NormalizeAction normalizeAction_;
+  SampleEditAction *activeAction_ = nullptr;
+  SampleEditOperation activeOperation_ = SampleEditOperation::Trim;
   bool pendingOverwriteLoadToPool_ = false;
   bool hadModal_ = false;
 };

@@ -254,7 +254,7 @@ void GraphField::DrawGraph(View &view) {
 
     // draw markers
     if (sampleSize_ > 0) {
-      DrawMarkers(view);
+      DrawMarkers(view, true);
     }
 
     needsFullRedraw_ = false;
@@ -277,19 +277,34 @@ void GraphField::DrawMarker(View &view, int index) {
   }
 }
 
-void GraphField::DrawMarkers(View &view) {
+void GraphField::DrawMarkers(View &view, bool force) {
+  // the graph is only touched where a marker moved or appeared or went away, it is not redrawn every frame
+  int32_t newX[MaxMarkers];
+  bool changed = force;
   for (size_t i = 0; i < markerCount_; ++i) {
-    // Redraw waveform at old marker position
-    if (markers_[i].x >= 0) {
-      redrawWaveformColumn(view, markers_[i].x);
+    newX[i] = markers_[i].visible ? SampleToPixel(markers_[i].sample) : -1;
+    if (newX[i] != markers_[i].x) {
+      changed = true;
     }
+  }
+  if (!changed) {
+    return;
+  }
 
-    // Draw marker at new position if visible
-    if (markers_[i].visible) {
+  if (!force) {
+    // put the waveform back where a marker was
+    for (size_t i = 0; i < markerCount_; ++i) {
+      if (newX[i] != markers_[i].x && markers_[i].x >= 0) {
+        redrawWaveformColumn(view, markers_[i].x);
+      }
+    }
+  }
+
+  // markers on the same column share it, so all of them are drawn again
+  for (size_t i = 0; i < markerCount_; ++i) {
+    markers_[i].x = newX[i];
+    if (newX[i] >= 0) {
       DrawMarker(view, i);
-      markers_[i].x = SampleToPixel(markers_[i].sample);
-    } else {
-      markers_[i].x = -1;
     }
   }
 }

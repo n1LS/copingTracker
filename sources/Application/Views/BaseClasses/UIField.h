@@ -30,24 +30,22 @@ static const FieldConfiguration instrumentFieldConfiguration = {
     Theme::InstrumentInput::fg(true), Theme::InstrumentInput::cursor};
 
 static FieldConfiguration commandConfiguration(Color main) {
-  return {
-    .backgroundColor = Theme::View::bg, 
-    .color = Theme::View::fg, 
-    .activeBackgroundColor = main,
-    .activeColor = Theme::View::bg, 
-    .cursor = LIGHT_GREEN
-  };
+  return {.backgroundColor = Theme::View::bg,
+          .color = Theme::View::fg,
+          .activeBackgroundColor = main,
+          .activeColor = Theme::View::bg,
+          .cursor = LIGHT_GREEN};
 }
 
-static FieldConfiguration command1Configuration(bool highlighted) {
+inline FieldConfiguration command1Configuration(bool highlighted) {
   return commandConfiguration(Theme::Phrase::command1(highlighted));
 }
 
-static FieldConfiguration command2Configuration(bool highlighted) {
+inline FieldConfiguration command2Configuration(bool highlighted) {
   return commandConfiguration(Theme::Phrase::command2(highlighted));
 }
 
-static FieldConfiguration command3Configuration(bool highlighted) {
+inline FieldConfiguration command3Configuration(bool highlighted) {
   return commandConfiguration(Theme::Phrase::command3(highlighted));
 }
 

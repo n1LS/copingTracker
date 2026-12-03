@@ -1,7 +1,10 @@
 add_library(application_views_modaldialogs
   MessageBox.cpp
   FullScreenBox.cpp
+  ProgressModal.cpp
   RenderProgressModal.cpp
+  SongRenderProgress.cpp
+  SampleEditProgressModal.cpp
   DeleteProjectConfirmModal.cpp
   TextInputModal.cpp
   WizardModal.cpp

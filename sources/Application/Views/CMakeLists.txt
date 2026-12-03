@@ -26,7 +26,6 @@ add_library(application_views
   MasterView.cpp
   ModulationView.cpp
   SampleEditorView.cpp
-  SampleEditProgressDisplay.cpp
   SampleSlicesView.cpp
 )
 

@@ -11,6 +11,7 @@
 
 #include "SampleEditorView.h"
 #include "Application/AppWindow.h"
+#include "Application/Instruments/SampleEditAction.h"
 #include "Application/Instruments/SamplePool.h"
 #include "Application/Instruments/WavFileWriter.h"
 #include "Application/Instruments/WavHeader.h"
@@ -24,7 +25,7 @@
 #include "BaseClasses/UIStaticField.h"
 #include "Foundation/Types/Types.h"
 #include "ModalDialogs/MessageBox.h"
-#include "SampleEditProgressDisplay.h"
+#include "ModalDialogs/SampleEditProgressModal.h"
 #include "Services/Midi/MidiService.h"
 #include "System/Console/Trace.h"
 #include "System/FileSystem/FileSystem.h"
@@ -36,14 +37,6 @@
 #include <cstdint>
 #include <cstring>
 #include <nanoprintf.h>
-
-SampleEditProgressDisplay *sampleEditProgressDisplay = nullptr;
-
-void wavProgressCallback(uint8_t percent) {
-  if (sampleEditProgressDisplay) {
-    sampleEditProgressDisplay->Update(percent);
-  }
-}
 
 // Initialize static member
 ViewType SampleEditorView::sourceViewType_ = VT_SONG;
@@ -157,12 +150,9 @@ const etl::string<MAX_INSTRUMENT_FILENAME_LENGTH> &SampleEditorView::activeFilen
   return hasWorkingCopy_ ? workingFilename_ : viewData_->sampleEditorFilename;
 }
 
-bool SampleEditorView::ensureWorkingCopy() {
+// Checks the names and clears a stale temp file; the copy itself is a CopyAction run by a progress dialog
+bool SampleEditorView::prepareWorkingCopyTarget() {
   auto fs = FileSystem::GetInstance();
-
-  if (hasWorkingCopy_) {
-    return true;
-  }
 
   if (viewData_->sampleEditorFilename.empty()) {
     Trace::Error("SampleEditorView: No source file available");
@@ -185,14 +175,6 @@ bool SampleEditorView::ensureWorkingCopy() {
     Trace::Error("SampleEditorView: Failed deleting stale temp file %s", workingFilename_.c_str());
     return false;
   }
-
-  if (!fs->CopyFile(viewData_->sampleEditorFilename.c_str(), workingFilename_.c_str())) {
-    Trace::Error("SampleEditorView: Failed creating temp copy %s -> %s", viewData_->sampleEditorFilename.c_str(),
-                 workingFilename_.c_str());
-    return false;
-  }
-
-  hasWorkingCopy_ = true;
   return true;
 }
 
@@ -612,11 +594,12 @@ bool SampleEditorView::findZeroCrossing(uint32_t from, int direction, uint32_t &
 }
 
 void SampleEditorView::DrawView() {
-  Clear();
+  // No Clear() here: it blanks the whole screen, graph included, on every redraw of the view, which flashed.
+  // Like the SampleSlicesView the text is drawn over what is there and the graph is left alone.
 
   // Draw title
 
-  DrawTitle("Sample Editor");
+  DrawTitle(char_back_s " Sample Editor");
 
   drawStatusLabels();
   drawHelpLegend();
@@ -944,7 +927,7 @@ void SampleEditorView::Update(Observable &o, I_ObservableData *d) {
 }
 
 void SampleEditorView::confirmOperation(SampleEditOperation operation) {
-  // the operation that is applied when the dialog is confirmed (applySelectedOperation)
+  // the operation that is applied when the dialog is confirmed (startSelectedOperation)
   operationVar_.SetInt(static_cast<int>(operation), false);
 
   // Stop playback if active before applying any destructive operation
@@ -971,14 +954,11 @@ void SampleEditorView::confirmOperation(SampleEditOperation operation) {
 
 void SampleEditorView::onConfirmApplyOperation(View &, ModalView &dialog) {
   if (dialog.GetReturnCode() == MBL_YES) {
-    if (!applySelectedOperation()) {
-      MessageBox *error = MessageBox::Create(*this, "Error", "Operation failed", MBBF_OK);
-      clearWaveformRegion();
-      DoModal(error, ModalViewCallback::create<SampleEditorView, &SampleEditorView::onOperationFailedAck>(*this));
+    if (!startSelectedOperation()) {
+      showOperationFailed();
     }
   }
-  hadModal_ = true;
-  isDirty_ = true;
+  repaintAfterModal();
 }
 
 void SampleEditorView::onConfirmOverwriteSave(View &, ModalView &dialog) {
@@ -1004,12 +984,29 @@ void SampleEditorView::onSimpleModalDismiss(View &view, ModalView &) {
   isDirty_ = true;
 }
 
-bool SampleEditorView::applySelectedOperation() {
-  updateSampleParameters();
-
-  if (!ensureWorkingCopy()) {
-    return false;
+// The waveform draws straight to the pixel buffer, so it has to repaint after the last modal is gone (see
+// AnimationUpdate). While another modal was opened right away that must not happen: it would paint over the new one.
+void SampleEditorView::repaintAfterModal() {
+  if (HasModalView()) {
+    return;
   }
+  
+  Clear();
+  hadModal_ = true;
+  isDirty_ = true;
+  graphField_.RequestFullRedraw();
+}
+
+void SampleEditorView::showOperationFailed() {
+  MessageBox *error = MessageBox::Create(*this, "Error", "Operation failed", MBBF_OK);
+  clearWaveformRegion();
+  DoModal(error, ModalViewCallback::create<SampleEditorView, &SampleEditorView::onOperationFailedAck>(*this));
+}
+
+// Prepares the selected operation and hands it to a progress dialog that runs it chunk by chunk. The part that
+// follows the edit (reload, markers) happens in onEditActionFinished.
+bool SampleEditorView::startSelectedOperation() {
+  updateSampleParameters();
 
   uint8_t opIndex = operationVar_.GetInt();
   if (opIndex < 0 || opIndex > static_cast<int>(SampleEditOperation::Normalize)) {
@@ -1017,24 +1014,6 @@ bool SampleEditorView::applySelectedOperation() {
     return false;
   }
 
-  auto op = static_cast<SampleEditOperation>(opIndex);
-  switch (op) {
-    case SampleEditOperation::Trim:
-      {
-        return applyTrimOperation(static_cast<uint32_t>(start_), static_cast<uint32_t>(end_));
-      }
-    case SampleEditOperation::Normalize:
-      {
-        return applyNormalizeOperation();
-      }
-    default:
-      Trace::Error("SampleEditorView: Unsupported operation %d", opIndex);
-      break;
-  }
-  return false;
-}
-
-bool SampleEditorView::applyTrimOperation(uint32_t start_, uint32_t end_) {
   if (Player::GetInstance()->IsPlaying()) {
     Player::GetInstance()->StopStreaming();
   }
@@ -1046,33 +1025,157 @@ bool SampleEditorView::applyTrimOperation(uint32_t start_, uint32_t end_) {
     return false;
   }
 
-  const auto &workingFilename = activeFilename();
-  if (workingFilename.empty()) {
-    Trace::Error("SampleEditorView: No filename available for trim");
+  if (viewData_->sampleEditorFilename.empty()) {
+    Trace::Error("SampleEditorView: No filename available for edit");
     return false;
   }
-  const auto &displayFilename = viewData_->sampleEditorFilename;
 
   if (tempSampleSize_ == 0) {
-    Trace::Error("SampleEditorView: Cannot trim empty sample");
+    Trace::Error("SampleEditorView: Cannot edit empty sample");
     return false;
   }
 
-  if (end_ < start_) {
-    Trace::Error("SampleEditorView: Trim range invalid (%u < %u)", end_, start_);
+  activeOperation_ = static_cast<SampleEditOperation>(opIndex);
+
+  // The first edit works on a temp copy of the sample, made in the background first
+  if (!hasWorkingCopy_) {
+    return beginWorkingCopy();
+  }
+  return beginEditAction(true);
+}
+
+bool SampleEditorView::beginWorkingCopy() {
+  if (!prepareWorkingCopyTarget()) {
     return false;
+  }
+  if (!copyAction_.Begin(viewData_->sampleEditorFilename.c_str(), workingFilename_.c_str(),
+                         static_cast<void *>(chunkBuffer_), sizeof(chunkBuffer_))) {
+    removePartialWorkingCopy();
+    return false;
+  }
+  activeAction_ = &copyAction_;
+
+  SampleEditProgressModal *progress =
+      SampleEditProgressModal::Create(*this, "Edit", "Preparing" char_indicator_ellipsis_s, copyAction_);
+  clearWaveformRegion();
+  DoModal(progress, ModalViewCallback::create<SampleEditorView, &SampleEditorView::onEditActionFinished>(*this));
+  return true;
+}
+
+void SampleEditorView::removePartialWorkingCopy() {
+  auto fs = FileSystem::GetInstance();
+  if (fs && !workingFilename_.empty() && fs->exists(workingFilename_.c_str())) {
+    fs->DeleteFile(workingFilename_.c_str());
+  }
+}
+
+// clearRegion: false when it follows another progress dialog. That one already cleared the waveform area and its
+// pixels are still on the screen; clearing again would wipe them while the text grid thinks the cells are still drawn,
+// so the identical frame of the next dialog would never be painted again.
+bool SampleEditorView::beginEditAction(bool clearRegion) {
+  const auto &workingFilename = activeFilename();
+  if (workingFilename.empty()) {
+    Trace::Error("SampleEditorView: No filename available for edit");
+    return false;
+  }
+  void *scratch = static_cast<void *>(chunkBuffer_);
+  const char *title = "";
+  const char *status = "";
+
+  switch (activeOperation_) {
+    case SampleEditOperation::Trim:
+      if (end_ < start_) {
+        Trace::Error("SampleEditorView: Trim range invalid (%u < %u)", end_, start_);
+        return false;
+      }
+      if (!trimAction_.Begin(workingFilename.c_str(), static_cast<uint32_t>(start_), static_cast<uint32_t>(end_),
+                             scratch, sizeof(chunkBuffer_))) {
+        return false;
+      }
+      activeAction_ = &trimAction_;
+      title = "Trim";
+      status = "Trimming" char_indicator_ellipsis_s;
+      break;
+    case SampleEditOperation::Normalize:
+      if (!normalizeAction_.Begin(workingFilename.c_str(), scratch, sizeof(chunkBuffer_))) {
+        return false;
+      }
+      activeAction_ = &normalizeAction_;
+      title = "Normalize";
+      status = "Normalizing" char_indicator_ellipsis_s;
+      break;
+    default:
+      Trace::Error("SampleEditorView: Unsupported operation %d", static_cast<int>(activeOperation_));
+      return false;
   }
 
-  SampleEditProgressDisplay progressDisplay(displayFilename);
-  WavTrimResult trimResult{};
-  sampleEditProgressDisplay = &progressDisplay;
-  bool trimmed = WavFileWriter::TrimFile(workingFilename.c_str(), start_, end_, static_cast<void *>(chunkBuffer_),
-                                         sizeof(chunkBuffer_), trimResult, wavProgressCallback);
-  sampleEditProgressDisplay = nullptr;
-  progressDisplay.Finish(trimmed);
-  if (!trimmed) {
+  // Nothing to do (e.g. the trim spans the whole sample): no need for a dialog
+  if (activeAction_->Done()) {
+    const bool ok = finishActiveAction();
+    activeAction_ = nullptr;
+    return ok;
+  }
+
+  SampleEditProgressModal *progress = SampleEditProgressModal::Create(*this, title, status, *activeAction_);
+  // Modal cannot properly draw over the waveform gfx area (see confirmOperation)
+  if (clearRegion) {
+    clearWaveformRegion();
+  }
+  DoModal(progress, ModalViewCallback::create<SampleEditorView, &SampleEditorView::onEditActionFinished>(*this));
+  return true;
+}
+
+void SampleEditorView::onEditActionFinished(View &, ModalView &) {
+  if (activeAction_ == &copyAction_) {
+    // the working copy is ready (or not): go on with the edit itself
+    const bool copied = copyAction_.Success();
+    activeAction_ = nullptr;
+    bool ok = true;
+    if (copied) {
+      hasWorkingCopy_ = true;
+      ok = beginEditAction(false);
+    } else {
+      removePartialWorkingCopy();
+      ok = copyAction_.Cancelled();
+    }
+    if (!ok) {
+      showOperationFailed();
+    }
+    fullWaveformRedraw_ = true;
+    repaintAfterModal();
+    return;
+  }
+
+  bool ok = true;
+  if (activeAction_ && !activeAction_->Cancelled()) {
+    ok = finishActiveAction();
+  }
+  activeAction_ = nullptr;
+
+  if (!ok) {
+    showOperationFailed();
+  }
+  fullWaveformRedraw_ = true;
+  repaintAfterModal();
+}
+
+bool SampleEditorView::finishActiveAction() {
+  if (!activeAction_ || !activeAction_->Success()) {
     return false;
   }
+  switch (activeOperation_) {
+    case SampleEditOperation::Trim:
+      return finishTrim();
+    case SampleEditOperation::Normalize:
+      return finishNormalize();
+    default:
+      return false;
+  }
+}
+
+bool SampleEditorView::finishTrim() {
+  const WavTrimResult &trimResult = trimAction_.Result();
+  const auto &workingFilename = activeFilename();
 
   if (!trimResult.trimmed) {
     startVar_.SetInt(0);
@@ -1099,40 +1202,9 @@ bool SampleEditorView::applyTrimOperation(uint32_t start_, uint32_t end_) {
   return true;
 }
 
-bool SampleEditorView::applyNormalizeOperation() {
-  if (Player::GetInstance()->IsPlaying()) {
-    Player::GetInstance()->StopStreaming();
-  }
-  isPlaying_ = false;
-  playKeyHeld_ = false;
-
-  if (!viewData_) {
-    Trace::Error("SampleEditorView: View data unavailable");
-    return false;
-  }
-
+bool SampleEditorView::finishNormalize() {
+  const WavNormalizeResult &normalizeResult = normalizeAction_.Result();
   const auto &workingFilename = activeFilename();
-  if (workingFilename.empty()) {
-    Trace::Error("SampleEditorView: No filename available for normalize");
-    return false;
-  }
-  const auto &displayFilename = viewData_->sampleEditorFilename;
-
-  if (tempSampleSize_ == 0) {
-    Trace::Error("SampleEditorView: Cannot normalize empty sample");
-    return false;
-  }
-
-  SampleEditProgressDisplay progressDisplay(displayFilename);
-  WavNormalizeResult normalizeResult{};
-  sampleEditProgressDisplay = &progressDisplay;
-  bool normalized = WavFileWriter::NormalizeFile(workingFilename.c_str(), static_cast<void *>(chunkBuffer_),
-                                                 sizeof(chunkBuffer_), normalizeResult, wavProgressCallback);
-  sampleEditProgressDisplay = nullptr;
-  progressDisplay.Finish(normalized);
-  if (!normalized) {
-    return false;
-  }
 
   if (!normalizeResult.normalized) {
     updateSampleParameters();

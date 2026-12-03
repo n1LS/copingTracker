@@ -391,7 +391,7 @@ void TableView::updateCursor(int dx, int dy) {
 
   GUIPoint p = GetAnchor();
 
-  const uint8_t colPositions[6] = { p.x_, p.x_ + 3, p.x_ + 8, p.x_ + 11, p.x_ + 16, p.x_ + 19 };
+  const int colPositions[6] = {p.x_, p.x_ + 3, p.x_ + 8, p.x_ + 11, p.x_ + 16, p.x_ + 19};
 
   switch (col_) {
     case colCmdVal1:

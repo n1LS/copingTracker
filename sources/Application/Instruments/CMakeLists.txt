@@ -18,6 +18,7 @@ add_library(application_instruments
   SampleVariable.cpp
   SoundSource.cpp
   WavFile.cpp
+  SampleEditAction.cpp
   WavFileWriter.cpp
   WavHeader.cpp
 )

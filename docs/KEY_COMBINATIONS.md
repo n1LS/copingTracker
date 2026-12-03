@@ -661,7 +661,7 @@ the start, the end and the zoom (`Zoom 02x/05x`, the zoom level of the maximum) 
 right. The Marker field has the focus when the view opens; the graph is not a field to focus. The start stays before the end. Below the zoom
 the title **Operations** is followed by the buttons of the operations in a row (**Trim**, **Peak Normalize**, `ENTER` asks to apply it to the selection), the buttons of the file are in the bottom
 row (**Save**, **Save & Load** unless a sample of the pool is edited, **Discard**); the first one starts at column 1,
-the cap of a button is left of it. Selecting the other marker, or moving the current one, scrolls the waveform so that the marker is visible. The markers are always on the screen, also at the very first and last sample.
+the cap of a button is left of it. Applying an operation shows a progress dialog (§7.5); the first operation on a sample first copies it to the temp file ("Preparing"), which can be cancelled as well. Selecting the other marker, or moving the current one, scrolls the waveform so that the marker is visible. The markers are always on the screen, also at the very first and last sample.
 
 | Combination | Type | Action |
 |-------------|------|--------|
@@ -682,6 +682,7 @@ does not click the field that has the focus.
 | Combination | Type | Action |
 |-------------|------|--------|
 | `NAV + LEFT` | chord | Navigate → back to **Instrument view** (`vtCollapse`) |
+| `NAV + RIGHT` | chord | Navigate → **Sample editor** with the sample of the instrument (the project pool sample); `NAV + LEFT` there returns here |
 | `EDIT + UP` | chord | Zoom in (`adjustZoom(+1)`) |
 | `EDIT + DOWN` | chord | Zoom out (`adjustZoom(-1)`) |
 | `EDIT + LEFT` | chord | Move slice start −`viewSpan` |
@@ -699,11 +700,13 @@ Extends `FileListView` (see §2.3) with its own buttons:
 | Combination | Type | Action |
 |-------------|------|--------|
 | `EDIT + LEFT` | chord | Navigate to parent directory (`parentPath`) |
-| `PLAY + ALT` | chord | **Import** selected sample(s) |
+| `PLAY + ALT` | chord | **Import** selected sample (SD list); in the pool list **Load**: the sample is handed to the instrument without copying (only when opened from the instrument view) |
 | `PLAY` alone | chord | Preview selected sample (hold to stream; **release stops**) |
-| `NAV + EDIT` | chord, either order | Switch source: SD card sample library ↔ project sample pool |
+| `NAV` double tap | tap | Switch source: SD card sample library ↔ project sample pool; the title shows `Import Sample (SD)` or `Import Sample (Pool)` |
 | `ENTER` | chord | `HandleEnter()` — depends on selected bottom button: open dir / import / edit |
 | `LEFT / RIGHT` | chord | Change selected bottom button (e.g. dirs / import / edit) |
+
+The bottom buttons are `Import` / `Edit` in the SD list and `Load` / `Edit` / `Remove` in the pool list (`Load` only when opened from the instrument view). `Load` assigns the pool sample to the instrument like `Import` does, without copying a file.
 | `ENTER` held | chord | Enter is consumed (prevents dir-enter on release while held) |
 
 
@@ -771,11 +774,15 @@ Extends `FileListView` (see §2.3) with its own buttons:
 | `ENTER` | chord | **Cancel** delete |
 | *any other button* | chord | Aborts the hold (resets `holdingCombo_`, progress) |
 
-### 7.5 `RenderProgressModal` (`ModalDialogs/RenderProgressModal.cpp`)
+### 7.5 `ProgressModal` (`ModalDialogs/ProgressModal.cpp`) — `RenderProgressModal`, `SampleEditProgressModal`
+
+`ProgressModal` draws the window, the bar, the status line and the button. `RenderProgressModal` (mixdown / stems)
+follows the player; `SampleEditProgressModal` (Trim, Peak Normalize in the sample editor, §5.1) runs the edit a
+chunk at a time and closes itself when it is done.
 
 | Combination | Type | Action |
 |-------------|------|--------|
-| `ENTER` | chord | Close modal (stops the player if it is still running) |
+| `ENTER` | chord | **Render:** close modal (stops the player if it is still running). **Sample edit:** cancel the edit, only while the file is untouched (Trim: before it starts, Peak Normalize: while it looks for the peak, copying the sample beforehand: always); after that the button is gone and `ENTER` does nothing until the edit is done |
 
 ### 7.6 `WizardModal` / `GeneratorWizardModal` (`ModalDialogs/WizardModal.cpp`,
 `ModalDialogs/GeneratorWizardModal.cpp`)

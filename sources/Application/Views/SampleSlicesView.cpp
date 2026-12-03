@@ -20,6 +20,7 @@
 #include "Application/Utils/ZeroCrossing.h"
 #include "Application/Utils/char.h"
 #include "Application/Views/ModalDialogs/MessageBox.h"
+#include "Application/Views/SampleEditorView.h"
 #include "System/Console/Trace.h"
 #include <algorithm>
 #include <nanoprintf.h>
@@ -72,6 +73,8 @@ void SampleSlicesView::Reset() {
 
 void SampleSlicesView::OnFocus() {
   stopPreview();
+  // coming back from the sample editor, which was opened on the project pool
+  viewData_->isShowingSampleEditorProjectPool = false;
   instrumentIndex_ = static_cast<int32_t>(viewData_->currentInstrumentID_);
   instrument_ = currentInstrument();
   playKeyHeld_ = false;
@@ -129,7 +132,29 @@ bool SampleSlicesView::NavigationDown(ButtonMask direction) {
     Navigate(VT_INSTRUMENT, vtCollapse);
     return true;
   }
+  if (direction == BM_RIGHT) {
+    // NAV+RIGHT opens the sample editor with the sample of the instrument, NAV+LEFT there comes back here
+    return showSampleEditor();
+  }
   return false;
+}
+
+bool SampleSlicesView::showSampleEditor() {
+  SamplePool *pool = SamplePool::GetInstance();
+  if (!instrument_ || !pool) {
+    return false;
+  }
+  int32_t sampleIndex = instrument_->GetSampleIndex();
+  if (sampleIndex < 0 || sampleIndex >= pool->GetNameListSize()) {
+    return false;
+  }
+
+  stopPreview();
+  viewData_->sampleEditorFilename = pool->GetNameList()[sampleIndex];
+  viewData_->isShowingSampleEditorProjectPool = true;
+  SampleEditorView::SetSourceViewType(VT_SAMPLE_SLICES);
+  Navigate(VT_SAMPLE_EDITOR, vtRevealFromCenter);
+  return true;
 }
 
 void SampleSlicesView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
@@ -309,7 +334,8 @@ void SampleSlicesView::drawHelpLegend() {
   DrawString(16, SCREEN_HEIGHT - 7,
              char_indicator_ellipsis_s "to zero " char_button_enter_s "+" char_button_edit_s "+" char_button_left_s
                                        "/" char_button_right_s);
-  DrawString(16, SCREEN_HEIGHT - 6, "Exit         " char_button_nav_s "+" char_button_left_s);
+  DrawString(16, SCREEN_HEIGHT - 6, "Edit Sample  " char_button_nav_s "+" char_button_right_s);
+  DrawString(16, SCREEN_HEIGHT - 5, "Exit         " char_button_nav_s "+" char_button_left_s);
 }
 
 void SampleSlicesView::AnimationUpdate() {
@@ -594,8 +620,10 @@ void SampleSlicesView::applySliceStart(uint32_t start) {
 
   if (stored != start) {
     sliceStartVar_.SetInt(static_cast<int32_t>(stored), false);
-    graphField_.SetMarker(index, start, true);
   }
+
+  // slice 0 at the very start is only shown once another slice exists, so all markers are refreshed
+  updateSliceMarkers();
 
   if (updateZoomWindow()) {
     graphField_.InvalidateWaveform();

@@ -96,30 +96,16 @@ void SampleImportView::OnFocus() {
     // Set back navigation to return to ProjectView
     SetBackNavigationTarget(VT_PROJECT);
 
-    // Navigate to: PROJECTS_DIR / projectName / samples
-    auto fs = GetFileSystem();
-
-    // Get project name using the public accessor
-    // Note: GetString() is not const, so we cast away const
-    StringWatchedVariable<MAX_PROJECT_NAME_LENGTH> &projectNameVar =
-        const_cast<StringWatchedVariable<MAX_PROJECT_NAME_LENGTH> &>(viewData_->project_->GetProjectNameString());
-    etl::string<MAX_PROJECT_NAME_LENGTH> projectName = projectNameVar.GetString();
-
-    // First go to projects directory, then to project, then to samples
-    fs->chdir(PROJECTS_DIR);
-    fs->chdir(projectName.c_str());
-    fs->chdir(PROJECT_SAMPLES_DIR);
+    chdirToSource(true);
   } else {
     // Not in project pool mode - ensure we're in the general library
     // Set back navigation to return to InstrumentView
     SetBackNavigationTarget(VT_INSTRUMENT);
 
-    // Navigate to the general samples library
-    auto fs = GetFileSystem();
-    if (!fs->chdir(SAMPLES_LIB_DIR)) {
-      Trace::Error("SAMPLEIMPORT", "Failed to chdir to SAMPLES_LIB_DIR");
-    }
+    chdirToSource(false);
   }
+
+  updateTitle();
 
   // Reset navigation state and refresh
   ResetNavigationState();
@@ -127,6 +113,40 @@ void SampleImportView::OnFocus() {
 
   // Call base class hook for any additional setup (but skip its directory setup)
   OnDirectorySetup();
+}
+
+void SampleImportView::updateTitle() {
+  SetTitle(inProjectSampleDir_ ? "Import Sample (Pool)" : "Import Sample (SD)");
+}
+
+bool SampleImportView::OnNavDoubleTap() {
+  // toggle from sdcard "import sample" & project pool listing
+  inProjectSampleDir_ = !inProjectSampleDir_;
+  viewData_->importViewShowProjectPool = inProjectSampleDir_;
+  chdirToSource(inProjectSampleDir_);
+  updateTitle();
+  selectedButton_ = 0;
+
+  // the directory is a new root, not a subdirectory of the one before
+  ResetNavigationState();
+  RefreshFileList();
+  isDirty_ = true;
+  return true;
+}
+
+void SampleImportView::chdirToSource(bool pool) {
+  auto fs = GetFileSystem();
+  if (pool) {
+    // PROJECTS_DIR / projectName / samples
+    StringWatchedVariable<MAX_PROJECT_NAME_LENGTH> &projectNameVar =
+        const_cast<StringWatchedVariable<MAX_PROJECT_NAME_LENGTH> &>(viewData_->project_->GetProjectNameString());
+    etl::string<MAX_PROJECT_NAME_LENGTH> projectName = projectNameVar.GetString();
+    fs->chdir(PROJECTS_DIR);
+    fs->chdir(projectName.c_str());
+    fs->chdir(PROJECT_SAMPLES_DIR);
+  } else if (!fs->chdir(SAMPLES_LIB_DIR)) {
+    Trace::Error("SAMPLEIMPORT", "Failed to chdir to SAMPLES_LIB_DIR");
+  }
 }
 
 void SampleImportView::OnDirectorySetup() {
@@ -197,7 +217,7 @@ void SampleImportView::DrawButtons(int selectedButton) {
   int x = 0;
 
   // ensure selectedButton is valid
-  uint8_t buttonCount = (uint8_t)(inProjectSampleDir_ ? 2 : 2); // Import/Edit or Edit/Remove
+  uint8_t buttonCount = buttonCountForMode();
   if (selectedButton_ < 0 || selectedButton_ >= buttonCount) {
     selectedButton_ = 0;
   }
@@ -206,9 +226,22 @@ void SampleImportView::DrawButtons(int selectedButton) {
     x += DrawButton(x, y, "Import", selectedButton_ == 0);
     DrawButton(x, y, "Edit", selectedButton_ == 1);
   } else {
-    x += DrawButton(x, y, "Edit", selectedButton_ == 0);
-    DrawButton(x, y, "Remove", selectedButton_ == 1);
+    // Load (only when the sample goes to an instrument) / Edit / Remove
+    int first = poolLoadAvailable() ? 0 : 1;
+    if (poolLoadAvailable()) {
+      x += DrawButton(x, y, "Load", selectedButton_ == 0);
+    }
+    x += DrawButton(x, y, "Edit", selectedButton_ == 1 - first);
+    DrawButton(x, y, "Remove", selectedButton_ == 2 - first);
   }
+}
+
+bool SampleImportView::poolLoadAvailable() const {
+  return sourceViewType_ == VT_INSTRUMENT;
+}
+
+uint8_t SampleImportView::buttonCountForMode() const {
+  return (inProjectSampleDir_ && poolLoadAvailable()) ? 3 : 2;
 }
 
 bool SampleImportView::OnButtonOverride(ButtonMask button, ButtonMask mask, bool pressed) {
@@ -287,21 +320,6 @@ bool SampleImportView::OnButtonOverride(ButtonMask button, ButtonMask mask, bool
     return true;
   }
 
-  if (IsPair(button, mask, BM_NAV, BM_EDIT)) {
-    // toggle from sdcard "import sample" & project pool listing
-    if (inProjectSampleDir_) {
-      inProjectSampleDir_ = false;
-      viewData_->importViewShowProjectPool = false;
-      NavigateToDirectory(SAMPLES_LIB_DIR);
-    } else {
-      inProjectSampleDir_ = true;
-      viewData_->importViewShowProjectPool = true;
-      NavigateToDirectory(PROJECT_SAMPLES_DIR);
-    }
-    selectedButton_ = 0;
-    return true;
-  }
-
   if (button == BM_ENTER) {
     if (!enterKeyHeld_) {
       enterKeyHeld_ = true;
@@ -318,12 +336,16 @@ bool SampleImportView::OnButtonOverride(ButtonMask button, ButtonMask mask, bool
         pendingDirEnterOnRelease_ = false;
         return false;
       }
-      if (selectedButton_ == 0) { // Edit
+      // 0 Load, 1 Edit, 2 Remove, without Load the first button is Edit
+      int action = selectedButton_ + (poolLoadAvailable() ? 0 : 1);
+      if (action == 0) { // Load
+        import();
+      } else if (action == 1) { // Edit
         unsigned fileIndex = MemoryPool::FileList()[GetCurrentIndex()];
         char name[PFILENAME_SIZE];
         fs->getFileName(fileIndex, name, PFILENAME_SIZE);
         showSampleEditor(name, true);
-      } else if (selectedButton_ == 1) { // Remove
+      } else if (action == 2) { // Remove
         remove();
       }
       return true;
@@ -358,7 +380,7 @@ bool SampleImportView::OnButtonOverride(ButtonMask button, ButtonMask mask, bool
     if (inProjectSampleDir_ && IsEmpty()) {
       return false;
     }
-    uint8_t buttonCount = (uint8_t)(inProjectSampleDir_ ? 2 : 2);
+    uint8_t buttonCount = buttonCountForMode();
     int direction = button == BM_LEFT ? -1 : 1;
     selectedButton_ = (selectedButton_ + buttonCount + direction) % buttonCount;
     isDirty_ = true;
@@ -401,6 +423,21 @@ void SampleImportView::import() {
   fs->getFileName(fileIndex, name, PFILENAME_SIZE);
 
   Trace::Log("SAMPLEIMPORT", "Importing sample: %s", name);
+
+  if (inProjectSampleDir_) {
+    if (!poolLoadAvailable()) {
+      return;
+    }
+    // already in the pool: nothing is copied, the sample is only handed to the instrument
+    uint32_t index = SamplePool::GetInstance()->FindSampleIndexByName(name);
+    if (static_cast<int>(index) < 0 || static_cast<int>(index) >= SamplePool::GetInstance()->GetNameListSize()) {
+      Trace::Error("SAMPLEIMPORT", "Sample %s not found in the pool", name);
+      return;
+    }
+    viewData_->lastImportedSampleIndex = static_cast<int>(index);
+    Navigate(sourceViewType_, vtCollapse);
+    return;
+  }
 
   // Get project name for import
   StringWatchedVariable<MAX_PROJECT_NAME_LENGTH> &projectNameVar =

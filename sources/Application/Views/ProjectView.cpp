@@ -422,9 +422,8 @@ void ProjectView::Update(Observable &, I_ObservableData *data) {
           break;
         }
         // Show a dialog with a Stop button during rendering
-        RenderProgressModal *renderDialog =
-            RenderProgressModal::Create(*this, "Mixdown", "Rendering" char_indicator_ellipsis_s,
-                                        RenderProgressModal::ProgressDisplayMode::pdmPercentage);
+        RenderProgressModal *renderDialog = RenderProgressModal::Create(
+            *this, "Mixdown", "Rendering" char_indicator_ellipsis_s, RenderProgressModal::Readout::Percent);
         DoModal(renderDialog, ModalViewCallback::create<&RenderStopCallback>());
 
         // Start playback in rendering mode with MSM_FILE
@@ -438,8 +437,8 @@ void ProjectView::Update(Observable &, I_ObservableData *data) {
           break;
         }
         // Show a dialog with a Stop button during rendering
-        RenderProgressModal *renderDialog = RenderProgressModal::Create(
-            *this, "Stems Rendering", "", RenderProgressModal::ProgressDisplayMode::pdmPercentage);
+        RenderProgressModal *renderDialog =
+            RenderProgressModal::Create(*this, "Stems Rendering", "", RenderProgressModal::Readout::Percent);
         DoModal(renderDialog, ModalViewCallback::create<&RenderStopCallback>());
 
         // Start playback in rendering mode with MSM_FILESPLIT
