@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdint.h>
+
 // Keep glyphs as string literals so they can be concatenated at compile time.
 // Use CHAR(...) when a single-byte character value is needed instead.
 

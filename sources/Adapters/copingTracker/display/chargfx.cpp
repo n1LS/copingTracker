@@ -160,15 +160,22 @@ void chargfx_fill_rect(uint16_t x, uint16_t y, uint16_t width, uint16_t height) 
   ili9341_set_command(ILI9341_RAMWR);
   ili9341_start_writing();
 
-  // just use the char cell buffer for our line buffer as its more than big
-  // enough
-  for (uint16_t i = 0; i < display_w; i++) {
+  // The char cell buffer is the line buffer. It holds only CHAR_WIDTH * CHAR_HEIGHT * BUFFER_CHARS pixels, much
+  // less than a wide rect has in a row, so a row is written in pieces of what fits
+  constexpr uint16_t bufferPixels = CHAR_HEIGHT * CHAR_WIDTH * BUFFER_CHARS;
+  const uint16_t chunk = display_w < bufferPixels ? display_w : bufferPixels;
+  for (uint16_t i = 0; i < chunk; i++) {
     buffer[i] = color;
   }
 
-  // Write the buffer for each column
+  // Write the buffer for each row
   for (uint16_t i = 0; i < display_h; i++) {
-    ili9341_write_data_continuous((uint8_t *)buffer, display_w * sizeof(uint16_t));
+    uint16_t remaining = display_w;
+    while (remaining > 0) {
+      const uint16_t n = remaining < chunk ? remaining : chunk;
+      ili9341_write_data_continuous((uint8_t *)buffer, n * sizeof(uint16_t));
+      remaining -= n;
+    }
   }
 
   ili9341_stop_writing();
