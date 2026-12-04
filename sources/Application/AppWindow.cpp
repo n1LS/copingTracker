@@ -11,6 +11,8 @@
 
 #include "AppWindow.h"
 
+#include <algorithm>
+
 #ifdef __PICO__
 #include "Adapters/copingTracker/system/picoTrackerProjectLoader.h"
 #else
@@ -349,6 +351,23 @@ void AppWindow::ClearTextRect(GUIRect r) {
     st += (SCREEN_WIDTH - w);
     pr += (SCREEN_WIDTH - w);
   }
+}
+
+void AppWindow::ForgetTextRect(GUIRect r, Color fg, Color bg) {
+  // The cells of this buffer are replayed to the text layer on every flush. They have to be the blank ones the text
+  // layer is made to now, or the replay sees a difference and paints the cells over the pixels drawn there.
+  const int left = std::max(r.Left(), 0);
+  const int top = std::max(r.Top(), 0);
+  const int right = std::min(r.Right(), static_cast<int>(SCREEN_WIDTH));
+  const int bottom = std::min(r.Bottom(), static_cast<int>(SCREEN_HEIGHT));
+  for (int y = top; y < bottom; ++y) {
+    for (int x = left; x < right; ++x) {
+      const int index = x + SCREEN_WIDTH * y;
+      _screen[index].word = 0;
+      _screenColor[index] = {.fg = fg, .bg = bg};
+    }
+  }
+  GUIWindow::ForgetTextRect(r, fg, bg);
 }
 
 void AppWindow::FlushTransition() {

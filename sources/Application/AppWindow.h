@@ -66,6 +66,7 @@ public:
   using GUIWindow::Clear;
   virtual void Clear();
   virtual void ClearTextRect(GUIRect rect);
+  virtual void ForgetTextRect(GUIRect rect, Color fg, Color bg);
   virtual void DrawChar(int x, int y, char c, Font font = fRegular, bool transparent = false);
   virtual void DrawString(int x, int y, const char *string, Font font = fRegular);
   virtual void SwapColors();

@@ -990,7 +990,7 @@ void SampleEditorView::repaintAfterModal() {
   if (HasModalView()) {
     return;
   }
-  
+
   Clear();
   hadModal_ = true;
   isDirty_ = true;
