@@ -17,6 +17,7 @@
 #include "UIFramework/Framework/GUIColor.h"
 #include "UIFramework/Interfaces/I_GUIGraphics.h"
 #include <SDL2/SDL.h>
+#include <algorithm>
 #include <cstring>
 #include <iostream>
 
@@ -43,6 +44,7 @@ public:
   virtual void SetColor(Color color) override;
   virtual void SetBackgroundColor(Color color) override;
   virtual void ClearTextRect(GUIRect rect) override;
+  virtual void ForgetTextRect(GUIRect rect, Color fg, Color bg) override;
   virtual void DrawString(int x, int y, const char *string, Font font = fRegular) override;
   virtual void DrawChar(int x, int y, char c, Font font = fRegular, bool transparent = false) override;
   virtual GUIRect GetRect() override;
@@ -184,6 +186,27 @@ void HostGUIWindowImp::PushEvent(GUIEvent &event) {
 
 void HostGUIWindowImp::DrawRect(const GUIRect r) {
   chargfx_fill_rect(r.Left(), r.Top(), r.Right() - r.Left(), r.Bottom() - r.Top());
+}
+
+void HostGUIWindowImp::ForgetTextRect(GUIRect r, Color fg, Color bg) {
+  ScreenCharacter *screen;
+  uint8_t *colors;
+  bool *changed;
+  chargfx_get_screen_storage(&screen, &colors, &changed);
+  if (!screen || !colors || !changed) {
+    return;
+  }
+
+  // blank cells like the ones a cleared screen has, nothing to draw now or later
+  const uint8_t blank = static_cast<uint8_t>((fg << 4) | bg);
+  for (int y = std::max(r.Top(), 0); y < r.Bottom() && y < CHARGFX_TEXT_HEIGHT; ++y) {
+    for (int x = std::max(r.Left(), 0); x < r.Right() && x < CHARGFX_TEXT_WIDTH; ++x) {
+      const int idx = y * CHARGFX_TEXT_WIDTH + x;
+      screen[idx].word = 0;
+      colors[idx] = blank;
+      changed[idx] = false;
+    }
+  }
 }
 
 void HostGUIWindowImp::SendPalette() {

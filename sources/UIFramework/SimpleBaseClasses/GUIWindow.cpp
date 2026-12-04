@@ -43,6 +43,10 @@ void GUIWindow::ClearTextRect(GUIRect r) {
   _imp->ClearTextRect(r);
 }
 
+void GUIWindow::ForgetTextRect(GUIRect r, Color fg, Color bg) {
+  _imp->ForgetTextRect(r, fg, bg);
+}
+
 void GUIWindow::DrawString(int x, int y, const char *string, Font font) {
   _imp->DrawString(x, y, string, font);
 }

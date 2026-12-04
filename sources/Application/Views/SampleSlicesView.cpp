@@ -674,19 +674,23 @@ void SampleSlicesView::startSilenceSlice() {
   if (!instrument_ || !refreshSampleSize()) {
     return;
   }
+
   SoundSource *source = SamplePool::GetInstance()->GetSource(instrument_->GetSampleIndex());
   if (!source) {
     return;
   }
+
   const int16_t *samples = static_cast<const int16_t *>(source->GetSampleBuffer(0));
   const uint32_t channels = static_cast<uint32_t>(std::max<int32_t>(1, source->GetChannelCount(0)));
   const int32_t rate = source->GetSampleRate(0);
   if (!samples || rate <= 0) {
     return;
   }
+
   if (!silenceAction_.Begin(samples, sampleSize_, channels, static_cast<uint32_t>(rate), SampleInstrument::MaxSlices)) {
     return;
   }
+  
   SampleEditProgressModal *progress = SampleEditProgressModal::Create(
       *this, "Auto slice", "Finding silences" char_indicator_ellipsis_s, silenceAction_);
   // Modal cannot properly draw over the waveform gfx area

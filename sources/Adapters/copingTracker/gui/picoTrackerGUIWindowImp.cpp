@@ -21,6 +21,7 @@
 #include "mirrorUIProtocol.h"
 #include "pico/stdlib.h"
 #include "picoTrackerEventManager.h"
+#include <algorithm>
 #include <stdio.h>
 #include <string.h>
 #include <string>
@@ -128,6 +129,27 @@ void picoTrackerGUIWindowImp::Clear() {
 void picoTrackerGUIWindowImp::ClearTextRect(GUIRect r) {
   Trace::Debug("GUI ClearTextRect call");
 };
+
+void picoTrackerGUIWindowImp::ForgetTextRect(GUIRect r, Color fg, Color bg) {
+  ScreenCharacter *screen;
+  uint8_t *colors;
+  bool *changed;
+  chargfx_get_screen_storage(&screen, &colors, &changed);
+  if (!screen || !colors || !changed) {
+    return;
+  }
+
+  // blank cells like the ones a cleared screen has, nothing to draw now or later
+  const uint8_t blank = static_cast<uint8_t>((fg << 4) | bg);
+  for (int y = std::max(r.Top(), 0); y < r.Bottom() && y < TEXT_HEIGHT; ++y) {
+    for (int x = std::max(r.Left(), 0); x < r.Right() && x < TEXT_WIDTH; ++x) {
+      const int idx = y * TEXT_WIDTH + x;
+      screen[idx].word = 0;
+      colors[idx] = blank;
+      changed[idx] = false;
+    }
+  }
+}
 
 void picoTrackerGUIWindowImp::SetColor(Color color) {
   chargfx_set_foreground(color);

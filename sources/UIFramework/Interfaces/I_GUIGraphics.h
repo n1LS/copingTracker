@@ -25,6 +25,9 @@ public:
   virtual void SetColor(Color color) = 0;
   virtual void SetBackgroundColor(Color color) = 0;
   virtual void ClearTextRect(GUIRect) = 0;
+  // The cells (not pixels) are set to blank cells in these colors in the text layer without drawing anything: pixels
+  // that are drawn over them directly are not painted over later when the cells change
+  virtual void ForgetTextRect(GUIRect, Color fg, Color bg) = 0;
   virtual void DrawString(int x, int y, const char *string, Font font = fRegular) = 0;
   virtual void DrawChar(int x, int y, char c, Font font = fRegular, bool transparent = false) = 0;
 

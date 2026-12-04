@@ -4,3 +4,6 @@
 [submodule "sources/Externals/etl"]
 	path = sources/Externals/etl
 	url = https://github.com/ETLCPP/etl.git
+[submodule "sources/Externals/libremidi"]
+	path = sources/Externals/libremidi
+	url = https://github.com/celtera/libremidi.git

@@ -683,6 +683,10 @@ void View::ClearTextRect(int x, int y, int w, int h) {
   w_.ClearTextRect(rect);
 }
 
+void View::ForgetTextRect(GUIRect cells, Color fg, Color bg) {
+  w_.ForgetTextRect(cells, fg, bg);
+}
+
 void View::DrawString(int x, int y, const char *text, Font font) {
   w_.DrawString(x, y, text, font);
 }

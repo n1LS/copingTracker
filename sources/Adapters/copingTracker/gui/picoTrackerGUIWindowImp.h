@@ -52,6 +52,7 @@ public: // I_GUIWindowImp implementation
   virtual void Unlock();
   virtual void Clear();
   virtual void ClearTextRect(GUIRect rect);
+  virtual void ForgetTextRect(GUIRect rect, Color fg, Color bg);
   virtual void PushEvent(GUIEvent &event);
 
   virtual void SendPalette();

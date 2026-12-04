@@ -235,6 +235,16 @@ int32_t GraphField::SampleToPixel(uint32_t sample) const {
 
 void GraphField::DrawGraph(View &view) {
   if (needsFullRedraw_) {
+    // The pixels are drawn over the text cells below, and the text layer still remembers the characters the previous
+    // view had there: when such a cell is blank in this view it is repainted blank later, over the graph. The cells
+    // are made blank to the text layer before the graph is drawn.
+    const int32_t cellLeft = x_ / CHAR_WIDTH;
+    const int32_t cellTop = y_ / CHAR_HEIGHT;
+    const int32_t cellRight = (x_ + width_ + CHAR_WIDTH - 1) / CHAR_WIDTH;
+    const int32_t cellBottom = (y_ + height_ + CHAR_HEIGHT - 1) / CHAR_HEIGHT;
+    view.ForgetTextRect(GUIRect(cellLeft, cellTop, cellRight - cellLeft, cellBottom - cellTop), Theme::View::fg,
+                        Theme::View::bg);
+
     // clear area
 
     GUIRect area(x_, y_, width_, height_);

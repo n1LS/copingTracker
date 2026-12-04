@@ -135,6 +135,8 @@ public:
   virtual void SetColor(Color cd);
   virtual void SetBackgroundColor(Color cd);
   virtual void ClearTextRect(int x, int y, int w, int h);
+  // the text layer takes the cells as blank ones without drawing, for pixels drawn over text cells (GraphField)
+  void ForgetTextRect(GUIRect cells, Color fg, Color bg);
   virtual void DrawString(int x, int y, const char *text, Font font = fRegular);
   virtual void DrawTintString(int x, int y, const TintChar *data, Font font = fRegular);
   virtual void DrawChar(int x, int y, char character, Font font = fRegular, bool transparent = false);
