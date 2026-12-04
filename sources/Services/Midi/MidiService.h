@@ -23,13 +23,15 @@
 
 #define MIDI_MAX_BUFFERS 20
 
+enum MidiPortDirection { MIDI_PORT_IN, MIDI_PORT_OUT };
+
 class MidiService : public T_Factory<MidiService>, public I_Observer {
 
 public:
   MidiService();
   virtual ~MidiService();
 
-  bool Init();
+  virtual bool Init();
   void Close();
   bool Start();
   void Stop();
@@ -54,11 +56,32 @@ public:
   void OnMidiStop();
   void OnMidiClock();
 
+  // Called regularly from the main loop of the platform, devices that get their input on another thread hand it over
+  // here
+  virtual void Poll() {
+  }
+
+  // Where the midi ports are the ports of the system (the host) the user picks one per direction. The variable is the
+  // index into a list that starts with "Off" and then has the names of the ports, PortCount() is the number of its
+  // entries. The chosen port is kept by name. Where the ports are fixed (the device) there is nothing to pick.
+  virtual Variable *PortVariable(MidiPortDirection direction) {
+    return nullptr;
+  }
+  virtual int PortCount(MidiPortDirection direction) {
+    return 0;
+  }
+  // the ports are looked at again, a device that was plugged in shows up
+  virtual void RefreshPorts() {
+  }
+
 protected:
   etl::vector<MidiInDevice *, 2> inList_;
   etl::vector<MidiOutDevice *, 2> outList_;
+  etl::vector<MidiOutDevice *, 2> activeOutDevices_;
 
   virtual void Update(Observable &o, I_ObservableData *d);
+  // which output devices get the messages for the setting of the midi device
+  virtual void updateActiveDevicesList(uint16_t config);
   void onAudioTick();
 
   // start the selected midi device
@@ -68,12 +91,13 @@ protected:
   void stopDevice();
 
 private:
+  WatchedVariable *midiDeviceVar_;
+  WatchedVariable *midiSyncVar_;
+
   void flushOutQueue();
-  void updateActiveDevicesList(uint16_t config);
 
 private:
   uint16_t activeMidiChannelMask_;
-  etl::vector<MidiOutDevice *, 2> activeOutDevices_;
 
   etl::array<etl::vector<MidiMessage, MIDI_MAX_MESG_QUEUE>, MIDI_MAX_BUFFERS> queues_;
 

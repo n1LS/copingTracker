@@ -29,7 +29,7 @@ public:
   bool NavigationDown(ButtonMask direction) override;
   virtual void DrawView();
   virtual void OnPlayerUpdate(PlayerEventType, unsigned int) {};
-  virtual void OnFocus() {};
+  virtual void OnFocus();
   void OnFocusLost() override;
 
   // Observer for action callback
@@ -42,7 +42,10 @@ protected:
   void ConfirmMassStorage();
 
 private:
-  etl::vector<UIIntVarField, 12> intVarField_;
+  etl::vector<UIIntVarField, 13> intVarField_;
+  // the fields for the midi ports, only where the ports are the ones of the system
+  UIIntVarField *midiInField_ = nullptr;
+  UIIntVarField *midiOutField_ = nullptr;
   etl::vector<UIActionField, 3> actionField_;
   etl::vector<UIHexVarField, 16> hexVarField_;
   bool configDirty_ = false;

@@ -144,6 +144,8 @@ struct Token {
 
     // Settings
     VarMidiSync = 152,
+    VarMidiInPort = 262,  // name of the midi input port, only used where the ports are the ones of the system
+    VarMidiOutPort = 263, // name of the midi output port, as VarMidiInPort
     VarMidiClockSync = 151,
     VarMirrorUI = 140,
     VarTextCase = 158,
@@ -350,6 +352,8 @@ struct Token {
   ETL_ENUM_TYPE_16(VarLineOut, "line-out")
   ETL_ENUM_TYPE_16(VarMidiDevice, "midi-device")
   ETL_ENUM_TYPE_16(VarMidiSync, "midi-sync")
+  ETL_ENUM_TYPE_16(VarMidiInPort, "midi-in-port")
+  ETL_ENUM_TYPE_16(VarMidiOutPort, "midi-out-port")
   ETL_ENUM_TYPE_16(VarMidiClockSync, "midi-clock-sync")
   ETL_ENUM_TYPE_16(VarMirrorUI, "mirror-ui")
   ETL_ENUM_TYPE_16(VarTextCase, "text-case")

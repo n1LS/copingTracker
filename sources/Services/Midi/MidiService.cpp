@@ -24,7 +24,8 @@
 #undef SendMessage
 #endif
 
-MidiService::MidiService() : activeMidiChannelMask_(0), sendSync_(true) {
+MidiService::MidiService()
+    : midiDeviceVar_(nullptr), midiSyncVar_(nullptr), activeMidiChannelMask_(0), sendSync_(true) {
   for (int i = 0; i < MIDI_MAX_BUFFERS; i++) {
     queues_[i].clear();
   }
@@ -55,15 +56,15 @@ bool MidiService::Init() {
   }
 
   auto config = Config::GetInstance();
-  auto midiDevVar = (WatchedVariable *)config->FindVariable(Token::VarMidiDevice);
-  midiDevVar->AddObserver(*this);
+  midiDeviceVar_ = (WatchedVariable *)config->FindVariable(Token::VarMidiDevice);
+  midiDeviceVar_->AddObserver(*this);
 
-  auto activeDeviceConfig = midiDevVar->GetInt();
+  auto activeDeviceConfig = midiDeviceVar_->GetInt();
   updateActiveDevicesList(activeDeviceConfig);
 
-  auto midiSyncVar = (WatchedVariable *)config->FindVariable(Token::VarMidiSync);
-  midiSyncVar->AddObserver(*this);
-  auto sync = midiSyncVar->GetInt();
+  midiSyncVar_ = (WatchedVariable *)config->FindVariable(Token::VarMidiSync);
+  midiSyncVar_->AddObserver(*this);
+  auto sync = midiSyncVar_->GetInt();
   sendSync_ = sync != 0;
 
   return true;
@@ -110,31 +111,34 @@ void MidiService::AdvancePlayQueue() {
 }
 
 void MidiService::Update(Observable &o, I_ObservableData *d) {
-  AudioDriver::Event *event = (AudioDriver::Event *)d;
-  if (event->type_ == AudioDriver::Event::ADET_DRIVERTICK) {
-    onAudioTick();
-  }
-  WatchedVariable &v = (WatchedVariable &)o;
-  switch (v.GetID()) {
-      // need braces inside case statements due to:
-      // https://stackoverflow.com/a/11578973/85472
-    case Token::VarMidiDevice:
-      {
-        auto activeDeviceConfig = v.GetInt();
-        // note deviceID has 0 == OFF
-        Trace::Debug("midi device var changed:%d", activeDeviceConfig);
+  // The service observes the audio driver, the midi input devices and two variables, and what d is depends on who
+  // notifies: an audio event, a midi message (or nothing) or the id of the variable.
+  if (&o == static_cast<Observable *>(midiDeviceVar_)) {
+    auto activeDeviceConfig = midiDeviceVar_->GetInt();
+    // note deviceID has 0 == OFF
+    Trace::Debug("midi device var changed:%d", activeDeviceConfig);
 
-        stopDevice();
-        updateActiveDevicesList(activeDeviceConfig);
-        startDevice();
-      }
-      break;
-    case Token::VarMidiSync:
-      {
-        auto sync = v.GetInt();
-        sendSync_ = sync != 0;
-      }
-      break;
+    stopDevice();
+    updateActiveDevicesList(activeDeviceConfig);
+    startDevice();
+    return;
+  }
+
+  if (&o == static_cast<Observable *>(midiSyncVar_)) {
+    sendSync_ = midiSyncVar_->GetInt() != 0;
+    return;
+  }
+
+  for (auto dev : inList_) {
+    if (&o == static_cast<Observable *>(dev)) {
+      // transport and notes are handled by the input device itself
+      return;
+    }
+  }
+
+  AudioDriver::Event *event = (AudioDriver::Event *)d;
+  if (event && event->type_ == AudioDriver::Event::ADET_DRIVERTICK) {
+    onAudioTick();
   }
 }
 

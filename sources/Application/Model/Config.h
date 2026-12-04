@@ -35,6 +35,9 @@ constexpr int DEFAULT_KEY_DELAY = 500;
 constexpr int DEFAULT_KEY_REPEAT = 30;
 constexpr int DEFAULT_METRONOME = 0;
 
+// the names of the midi ports are kept as long as this, the longer ones are cut
+static const int MAX_MIDI_PORT_NAME_LENGTH = 17;
+
 class Config : public T_Singleton<Config>, public VariableContainer {
 public:
   Config();
@@ -72,6 +75,11 @@ private:
   WatchedVariable lineOut_;
   WatchedVariable midiDevice_;
   WatchedVariable midiSync_;
+#ifndef __PICO__
+  // the midi ports of the host, the device has fixed ones
+  StringVariable<MAX_MIDI_PORT_NAME_LENGTH> midiInPort_;
+  StringVariable<MAX_MIDI_PORT_NAME_LENGTH> midiOutPort_;
+#endif
   WatchedVariable mirrorUI_;
   WatchedVariable importResampler_;
   WatchedVariable commandInputMode_;

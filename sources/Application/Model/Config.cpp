@@ -88,6 +88,10 @@ static const ConfigParam configParams[] = {
     CONFIG(Token::VarLineOut, {.intValue = DEFAULT_LINEOUT}, lineOutOptions, 3, false),
     CONFIG(Token::VarMidiDevice, {.intValue = DEFAULT_MIDIDEVICE}, midiDeviceList, 4, false),
     CONFIG(Token::VarMidiSync, {.intValue = DEFAULT_MIDISYNC}, midiSendSync, 2, false),
+#ifndef __PICO__
+    CONFIG(Token::VarMidiInPort, {.strValue = ""}, nullptr, 0, true),
+    CONFIG(Token::VarMidiOutPort, {.strValue = ""}, nullptr, 0, true),
+#endif
     CONFIG(Token::VarMirrorUI, {.intValue = DEFAULT_REMOTEUI}, mirrorUIOnOff, 2, false),
     CONFIG(Token::VarTextCase, {.intValue = ThemeConstants::DEFAULT_CASE}, ThemeConstants::THEME_FONT_NAMES,
            ThemeConstants::THEME_FONT_COUNT, false),
@@ -125,6 +129,9 @@ Config::Config()
       lineOut_(Token::VarLineOut, lineOutOptions, 3, DEFAULT_LINEOUT),
       midiDevice_(Token::VarMidiDevice, midiDeviceList, 4, DEFAULT_MIDIDEVICE),
       midiSync_(Token::VarMidiSync, midiSendSync, 2, DEFAULT_MIDISYNC),
+#ifndef __PICO__
+      midiInPort_(Token::VarMidiInPort, ""), midiOutPort_(Token::VarMidiOutPort, ""),
+#endif
       mirrorUI_(Token::VarMirrorUI, mirrorUIOnOff, 2, DEFAULT_REMOTEUI),
       importResampler_(Token::VarImportResampler, importResamplerOptions, kImportResamplerOptionCount,
                        DEFAULT_IMPORT_RESAMPLER),
@@ -156,6 +163,10 @@ Config::Config()
   variables_.push_back(&lineOut_);
   variables_.push_back(&midiDevice_);
   variables_.push_back(&midiSync_);
+#ifndef __PICO__
+  variables_.push_back(&midiInPort_);
+  variables_.push_back(&midiOutPort_);
+#endif
   variables_.push_back(&mirrorUI_);
   variables_.push_back(&importResampler_);
   variables_.push_back(&commandInputMode_);

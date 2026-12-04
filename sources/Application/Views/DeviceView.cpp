@@ -47,11 +47,30 @@ DeviceView::DeviceView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
   auto config = Config::GetInstance();
 
   Variable *v;
-  v = config->FindVariable(Token::VarMidiDevice);
-  intVarField_.emplace_back(position, *v, "MIDI device  :%-12s", 0, 3, 1, 1);
-  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  intVarField_.back().AddObserver(*this);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
+  MidiService *midi = MidiService::GetInstance();
+  Variable *inPort = midi ? midi->PortVariable(MIDI_PORT_IN) : nullptr;
+  Variable *outPort = midi ? midi->PortVariable(MIDI_PORT_OUT) : nullptr;
+  if (inPort && outPort) {
+    // the ports are the ones of the system: one to receive from, one to send to. The lists are filled in OnFocus.
+    intVarField_.emplace_back(position, *inPort, "MIDI in      :%-12.12s", 0, 0, 1, 1);
+    intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
+    intVarField_.back().AddObserver(*this);
+    fieldList_.insert(fieldList_.end(), &intVarField_.back());
+    midiInField_ = &intVarField_.back();
+
+    position.y_ += 1;
+    intVarField_.emplace_back(position, *outPort, "MIDI out     :%-12.12s", 0, 0, 1, 1);
+    intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
+    intVarField_.back().AddObserver(*this);
+    fieldList_.insert(fieldList_.end(), &intVarField_.back());
+    midiOutField_ = &intVarField_.back();
+  } else {
+    v = config->FindVariable(Token::VarMidiDevice);
+    intVarField_.emplace_back(position, *v, "MIDI device  :%-12s", 0, 3, 1, 1);
+    intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
+    intVarField_.back().AddObserver(*this);
+    fieldList_.insert(fieldList_.end(), &intVarField_.back());
+  }
 
   position.y_ += 1;
   v = config->FindVariable(Token::VarMidiSync);
@@ -143,6 +162,18 @@ DeviceView::DeviceView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
 }
 
 DeviceView::~DeviceView() {
+}
+
+void DeviceView::OnFocus() {
+  MidiService *midi = MidiService::GetInstance();
+  if (!midi || !midiInField_ || !midiOutField_) {
+    return;
+  }
+
+  // a port that was plugged in since the view was last shown is in the lists now
+  midi->RefreshPorts();
+  midiInField_->SetRange(0, midi->PortCount(MIDI_PORT_IN) - 1, 1, 1);
+  midiOutField_->SetRange(0, midi->PortCount(MIDI_PORT_OUT) - 1, 1, 1);
 }
 
 bool DeviceView::NavigationDown(ButtonMask direction) {
@@ -257,6 +288,8 @@ void DeviceView::Update(Observable &, I_ObservableData *data) {
         break;
       }
     case Token::VarMidiDevice:
+    case Token::VarMidiInPort:
+    case Token::VarMidiOutPort:
     case Token::VarMidiSync:
     case Token::VarMirrorUI:
     case Token::VarImportResampler:

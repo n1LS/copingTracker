@@ -13,6 +13,7 @@
 #include "Application/Views/BaseClasses/View.h"
 #include "Foundation/Types/ButtonTypes.h"
 #include "Foundation/Types/GraphicTypes.h"
+#include "Services/Midi/MidiService.h"
 #include "System/System/System.h"
 #include "UIFramework/Framework/GUIColor.h"
 #include "UIFramework/Interfaces/I_GUIGraphics.h"
@@ -286,6 +287,10 @@ int HostEventManager::MainLoop() {
       if (event.type == SDL_QUIT) {
         return 0;
       }
+    }
+
+    if (MidiService *midi = MidiService::GetInstance()) {
+      midi->Poll();
     }
 
     ButtonMask new_mask = scanKeys();
