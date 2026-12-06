@@ -571,7 +571,8 @@ The clipboard is kept when another groove is opened, so values can be pasted int
 | Combination | Type | Action |
 |-------------|------|--------|
 | `EDIT + ENTER` | chord | First field: **reset instrumentation** prompt (MessageBox yes/no); sample-end field: set end to sample size−1 |
-| `ENTER` alone (on sample field) | chord | Open the **sample editor / import** flow — a second ENTER opens the import (SD↔project) list |
+| `ENTER` alone (on sample field) | chord | Open the **sample editor / import** flow — a second ENTER opens the import (SD↔project) list. While the sample field is selected the context legend (`InstrumentSample` in `ContextLegends.copingDoc`) shows `ENTER, ENTER` or `ALT + ENTER` load new sample and `ENTER + LEFT / RIGHT` select from pool |
+| `ALT + ENTER` (on sample field) | chord, either order | Load a new sample at once, the same as the second `ENTER` above (not in clone mode) |
 | `ENTER` alone (on table field) | chord | Create a new table |
 | `ALT + ENTER` | chord | Clone mode: clone the instrumentation table |
 | `EDIT + LEFT / RIGHT` | chord | Warp to previous / next instrument (`warpToNext`) |

@@ -53,6 +53,7 @@ public:
   void DrawViewLSDJKit();
   void AnimationUpdateSample();
   virtual void AnimationUpdate() override;
+  ContextLegend currentContextLegend() const override;
   virtual void OnPlayerUpdate(PlayerEventType, unsigned int) {};
   virtual void OnFocus();
   void onInstrumentTypeChange(bool updateUI = false);

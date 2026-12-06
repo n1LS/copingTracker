@@ -76,7 +76,7 @@ void FieldView::ClearFocus() {
   focus_ = nullptr;
 }
 
-UIField *FieldView::GetFocus() {
+UIField *FieldView::GetFocus() const {
   return focus_;
 }
 

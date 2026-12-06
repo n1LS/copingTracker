@@ -16,6 +16,7 @@
 #include "Application/Instruments/SamplePool.h"
 #include "Application/Instruments/StackInstrument/StackInstrument.h"
 #include "Application/Model/Config.h"
+#include "Application/Utils/ContextLegend.generated.h"
 #include "Application/Views/SampleEditorView.h"
 #include "Application/Views/SampleImportView.h"
 #include "BaseClasses/UIHexVarField.h"
@@ -468,6 +469,14 @@ void InstrumentView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
     }
   }
 
+  // ALT + ENTER on the sample field loads a new sample at once, like ENTER twice (not while cloning, there it clones)
+  if (viewMode_ != VM_CLONE && IsPair(newButton, mask, BM_ENTER, BM_ALT) &&
+      currentContextLegend() == ContextLegend::InstrumentSample) {
+    viewMode_ = VM_NORMAL;
+    ConfirmStopPlayback(Token::ActionImport);
+    return;
+  }
+
   // Call the parent class's implementation first to ensure action fields like
   // Export, Import work correctly
   FieldView::ButtonDown(newButton, mask);
@@ -574,6 +583,13 @@ void InstrumentView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   lastFocus_ = GetFocus();
 }
 
+ContextLegend InstrumentView::currentContextLegend() const {
+  if (sampleInputField_ && GetFocus() == sampleInputField_) {
+    return ContextLegend::InstrumentSample;
+  }
+  return ContextLegend::None;
+}
+
 void InstrumentView::DrawView() {
   Clear();
 
@@ -617,6 +633,15 @@ void InstrumentView::DrawView() {
       SetBackgroundColor(Theme::View::inactive);
       DrawString(0, 4, "                      ");
       DrawString(25, 4, "       ");
+    }
+  }
+
+  // the keys of the field that is selected
+  if (drawContextLegendInfoArea()) {
+    // the legend starts at column 5, the columns left of it are blank
+    SetBackgroundColor(Theme::View::bg);
+    for (int row = SCREEN_HEIGHT - 4; row < SCREEN_HEIGHT; row++) {
+      DrawString(0, row, "     ");
     }
   }
 

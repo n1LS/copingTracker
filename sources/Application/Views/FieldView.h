@@ -25,7 +25,7 @@ public:
   virtual void ButtonUp(ButtonMask button, ButtonMask mask) override;
 
   virtual void SetFocus(UIField *field);
-  UIField *GetFocus();
+  UIField *GetFocus() const;
   // Must be called together with fieldList_.clear() when a view rebuilds its fields: the focus points to a
   // field that is gone otherwise, and the fields of the next layout are built in the same places, so the next
   // release of ENTER clicks whatever is there now (for the sample editor that was the Discard button).
