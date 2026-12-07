@@ -636,18 +636,12 @@ void InstrumentView::DrawView() {
     }
   }
 
-  // the keys of the field that is selected
-  if (drawContextLegendInfoArea()) {
-    // the legend starts at column 5, the columns left of it are blank
-    SetBackgroundColor(Theme::View::bg);
-    for (int row = SCREEN_HEIGHT - 4; row < SCREEN_HEIGHT; row++) {
-      DrawString(0, row, "     ");
-    }
-  }
+  // the keys of the field that is selected, the map is next to them, as in the other views
+  const bool legendShown = drawContextLegendInfoArea();
 
   // draw the map
   mapVisible_ = AppWindow::GetInstance()->buttonDown(BM_NAV);
-  if (mapVisible_) {
+  if (mapVisible_ || legendShown) {
     drawMap();
   }
 

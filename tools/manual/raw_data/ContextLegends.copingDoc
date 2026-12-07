@@ -619,12 +619,12 @@ InstrumentSample
 E       F                 E8  
 0                             
                            °°°
-F 7 E7                    E8  
+F 7 E7        E      7    E8  
 0                             
 œ   Load new sample       °°°
-F  7E7                    E8  
+F7F7E7       E       7    E8  
 0                             
-œ,œ  Load new sample       °°°
-F    7                8   E8  
+œ>œ  Load new sample       °°°
+F    7    E      7        E8  
 0                             
-œ+š— Select from pool      °°°
+œ+š— Load sample from pool °°°
