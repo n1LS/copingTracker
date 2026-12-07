@@ -28,6 +28,7 @@ public:
   // Required FileListView overrides
   const char *GetEmptyStateMessage() const override;
   void OnFileSelected(const char *filename) override;
+  void PrepareItemDrawing(int index, bool isSelected, Color *fg, Color *bg, char *buffer, size_t bufferSize) override;
 
   // Custom methods
   void onImportTheme(const char *filename);

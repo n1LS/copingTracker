@@ -173,6 +173,7 @@
 #define char_symbol_return_s "\xD5"
 #define char_file_instrument_s "\xD6"
 #define char_symbols_usb_s "\xD7"
+#define char_file_theme_s "\xD8"
 
 #define string_battery_charging                                                                                        \
   char_battery_left_s char_battery_charging1_s char_battery_charging2_s char_battery_right_s
