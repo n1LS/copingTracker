@@ -125,6 +125,26 @@ void InstrumentView::addNameTextField(I_Instrument *instr, const GUIPoint &posit
   fieldList_.insert(fieldList_.end(), &nameTextField_.back());
 }
 
+void InstrumentView::setSampleState() {
+  I_Instrument *instr = getInstrument();
+  Variable *gmVar = instr ? instr->FindVariable(Token::SampleInstrumentGMInstrument) : nullptr;
+  if (!gmVar) {
+    return;
+  }
+
+  const bool gmActive = gmVar->GetInt() != NO_GM_INSTRUMENT;
+  UIField *sampleFields[] = {sampleInputField_, loopField_, offsetField_, fromField_, toField_};
+
+  if (gmInputField_) {
+    gmInputField_->SetActive(gmActive);
+  }
+  for (UIField *field : sampleFields) {
+    if (field) {
+      field->SetActive(!gmActive);
+    }
+  }
+}
+
 I_Instrument *InstrumentView::getInstrument() {
   int id = viewData_->currentInstrumentID_;
   InstrumentBank *bank = viewData_->project_->GetInstrumentBank();
@@ -257,6 +277,10 @@ void InstrumentView::refreshInstrumentFields() {
 
   sampleInputField_ = nullptr;
   gmInputField_ = nullptr;
+  loopField_ = nullptr;
+  offsetField_ = nullptr;
+  fromField_ = nullptr;
+  toField_ = nullptr;
 
   // first put back the type field as its shown on *all* instrument types
   fieldList_.insert(fieldList_.end(), &typeVarField_.back());
@@ -759,7 +783,7 @@ void InstrumentView::Update(Observable &o, I_ObservableData *data) {
         if (suppressGMChangeWarning_) {
           // the value was just reverted after the user declined, nothing else to do
           suppressGMChangeWarning_ = false;
-          gmInputField_->SetActive(newGM != NO_GM_INSTRUMENT);
+          setSampleState();
           isDirty_ = true;
           break;
         }
@@ -782,12 +806,11 @@ void InstrumentView::Update(Observable &o, I_ObservableData *data) {
 
         if (sampleVar) {
           sampleVar->SetInt(-1);
-          sampleInputField_->SetActive(false);
         }
 
         lastSampleIndex_ = NO_SAMPLE;
         lastGMInstrument_ = newGM;
-        gmInputField_->SetActive(newGM != NO_GM_INSTRUMENT);
+        setSampleState();
 
         scrollStartTime_ = System::GetInstance()->Millis();
         isDirty_ = true;
@@ -813,7 +836,7 @@ void InstrumentView::Update(Observable &o, I_ObservableData *data) {
           // the value was just reverted after the user declined
           suppressSampleChangeWarning_ = false;
           lastSampleIndex_ = newIndex;
-          sampleInputField_->SetActive(true);
+          setSampleState();
           break;
         }
 
@@ -827,9 +850,8 @@ void InstrumentView::Update(Observable &o, I_ObservableData *data) {
         Variable *gmVar = instr->FindVariable(Token::SampleInstrumentGMInstrument);
         if (gmVar) {
           gmVar->SetInt(NO_GM_INSTRUMENT);
-          gmInputField_->SetActive(false);
         }
-        sampleInputField_->SetActive(true);
+        setSampleState();
 
         if (!sampleInstr->HasSlicesForWarning()) {
           sampleInstr->ClearSlices();
@@ -1050,11 +1072,10 @@ void InstrumentView::onConfirmGMInstrumentChange(View &, ModalView &dialog) {
     if (Variable *sampleVar = sampleInstr->FindVariable(Token::SampleInstrumentSample)) {
       sampleVar->SetInt(-1);
     }
-    sampleInputField_->SetActive(false);
     sampleInstr->ClearSlices();
     lastSampleIndex_ = NO_SAMPLE;
     lastGMInstrument_ = newGM;
-    gmInputField_->SetActive(newGM != NO_GM_INSTRUMENT);
+    setSampleState();
     updateSliceCount(sampleInstr);
     scrollStartTime_ = System::GetInstance()->Millis();
     isDirty_ = true;
