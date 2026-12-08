@@ -175,7 +175,10 @@ void SampleImportView::PrepareItemDrawing(int index, bool isSelected, Color *fg,
       *fg = Theme::FileList::directory;
     }
   } else {
-    symbol = CHAR(char_file_file_s);
+    // single cycle waveforms get their own icon
+    unsigned fileIndex = MemoryPool::FileList()[index];
+    bool singleCycle = GetFileSystem()->getFileSize(fileIndex) <= SINGLE_CYCLE_MAX_SAMPLE_SIZE;
+    symbol = singleCycle ? CHAR(char_file_cycle_s) : CHAR(char_file_wave_s);
     if (!isSelected) {
       *fg = Theme::FileList::file;
     }

@@ -247,7 +247,10 @@ void SampleSlicesView::DrawView() {
   bool hasModal = HasModalView();
 
   if (!hasModal) {
-    ClearTextRect(0, 9, SCREEN_WIDTH, 3);
+    // only the text below the graph: the graph covers the rows above and is not redrawn with every DrawView, so
+    // clearing its last text row wipes the bottom pixels of the waveform
+    const int firstRowBelowGraph = (SliceYOffset + GraphField::BitmapHeight) / CHAR_HEIGHT;
+    ClearTextRect(0, firstRowBelowGraph, SCREEN_WIDTH, SCREEN_HEIGHT - firstRowBelowGraph);
   }
 
   drawStatusLabels();
