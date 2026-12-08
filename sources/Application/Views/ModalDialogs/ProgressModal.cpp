@@ -73,12 +73,22 @@ void ProgressModal::ButtonDown(ButtonMask newButton, ButtonMask mask) {
         cancelHandler_();
       }
     }
-    EndModal(0);
+    // dismiss on release, so the ENTER release does not reach the view below
+    enterDown_ = true;
     return; // Return early to prevent setting dirty flag unnecessarily
   }
 
   // Only set dirty if we didn't handle the button press
   isDirty_ = true;
+}
+
+void ProgressModal::ButtonUp(ButtonMask button, ButtonMask mask) {
+  (void)mask;
+  // only a press that happened inside the dialog dismisses it, not the release of the ENTER that opened it
+  if (button == BM_ENTER && enterDown_) {
+    enterDown_ = false;
+    EndModal(0);
+  }
 }
 
 void ProgressModal::AnimationUpdate() {
@@ -103,6 +113,7 @@ void ProgressModal::AnimationUpdate() {
   // status line
   char buf[17];
   npf_snprintf(buf, sizeof(buf), "%-16.16s", status_.c_str());
+  SetBackgroundColor(Theme::Dialog::bg);
   DrawString(x + 2, y + 4, buf);
 }
 
