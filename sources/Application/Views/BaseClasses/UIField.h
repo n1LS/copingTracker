@@ -26,6 +26,28 @@ struct FieldConfiguration {
   Color inactiveColor = Theme::Input::placeholder;
 };
 
+static const FieldConfiguration actionFieldConfiguration = {.backgroundColor = Theme::Button::bg(false),
+                                                            .color = Theme::Button::fg(false),
+                                                            .activeBackgroundColor = Theme::Button::bg(true),
+                                                            .activeColor = Theme::Button::fg(true),
+                                                            .cursor = Theme::InstrumentInput::cursor,
+                                                            .inactiveColor = Theme::Input::placeholder};
+
+static const FieldConfiguration instrumentActionFieldConfiguration = {.backgroundColor = Theme::PanelButton::bg(false),
+                                                                      .color = Theme::PanelButton::fg(false),
+                                                                      .activeBackgroundColor =
+                                                                          Theme::PanelButton::bg(true),
+                                                                      .activeColor = Theme::PanelButton::fg(true),
+                                                                      .cursor = Theme::InstrumentInput::cursor,
+                                                                      .inactiveColor = Theme::Input::placeholder};
+
+static const FieldConfiguration panelFieldConfiguration = {.backgroundColor = Theme::PanelInput::bg(false),
+                                                           .color = Theme::PanelInput::fg(false),
+                                                           .activeBackgroundColor = Theme::PanelInput::bg(true),
+                                                           .activeColor = Theme::PanelInput::fg(true),
+                                                           .cursor = Theme::PanelInput::cursor,
+                                                           .inactiveColor = Theme::Input::placeholder};
+
 static const FieldConfiguration instrumentFieldConfiguration = {.backgroundColor = Theme::InstrumentInput::bg(false),
                                                                 .color = Theme::InstrumentInput::fg(false),
                                                                 .activeBackgroundColor =
@@ -54,28 +76,6 @@ inline FieldConfiguration command2Configuration(bool highlighted) {
 inline FieldConfiguration command3Configuration(bool highlighted) {
   return commandConfiguration(Theme::Phrase::command3(highlighted));
 }
-
-static const FieldConfiguration actionFieldConfiguration = {.backgroundColor = Theme::Button::bg(false),
-                                                            .color = Theme::Button::fg(false),
-                                                            .activeBackgroundColor = Theme::Button::bg(true),
-                                                            .activeColor = Theme::Button::fg(true),
-                                                            .cursor = Theme::InstrumentInput::cursor,
-                                                            .inactiveColor = Theme::Input::placeholder};
-
-static const FieldConfiguration instrumentActionFieldConfiguration = {.backgroundColor = Theme::PanelButton::bg(false),
-                                                                      .color = Theme::PanelButton::fg(false),
-                                                                      .activeBackgroundColor =
-                                                                          Theme::PanelButton::bg(true),
-                                                                      .activeColor = Theme::PanelButton::fg(true),
-                                                                      .cursor = Theme::InstrumentInput::cursor,
-                                                                      .inactiveColor = Theme::Input::placeholder};
-
-static const FieldConfiguration panelFieldConfiguration = {.backgroundColor = Theme::PanelInput::bg(false),
-                                                           .color = Theme::PanelInput::fg(false),
-                                                           .activeBackgroundColor = Theme::PanelInput::bg(true),
-                                                           .activeColor = Theme::PanelInput::fg(true),
-                                                           .cursor = Theme::PanelInput::cursor,
-                                                           .inactiveColor = Theme::Input::placeholder};
 
 static const FieldConfiguration defaultFieldConfiguration;
 
