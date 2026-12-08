@@ -167,7 +167,7 @@
 
 #define char_file_folder_s "\xD0"
 #define char_file_file_s "\xD1"
-
+#define char_file_project_s "\xD2"
 #define char_file_wave_s "\xD3"
 #define char_file_cycle_s "\xD4"
 #define char_symbol_return_s "\xD5"

@@ -148,10 +148,11 @@ ProjectView::ProjectView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
     actionField_.back().AddObserver(*this);
   };
 
-  auto addRowTitle = [&](const char *title) {
+  auto addRowTitle = [&](const char *title, Color color = Theme::View::fg) {
     staticField_.emplace_back(position, title);
-    staticField_.back().color_ = Theme::View::fg;
+    staticField_.back().color_ = color;
     fieldList_.insert(fieldList_.end(), &staticField_.back());
+    return staticField_.back();
   };
 
   // Project name
@@ -165,7 +166,11 @@ ProjectView::ProjectView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
   fieldList_.insert(fieldList_.end(), nameField_);
 
   // Project actions
-  position.y_ += 2;
+  position.y_ += 1;
+  position.x_ = xalign + 15;
+  addRowTitle(char_key_up_s "     " char_key_up_s, Theme::View::inactive);
+
+  position.y_ += 1;
   position.x_ = xalign;
   addAction("Browse", Token::ActionBrowse);
 
