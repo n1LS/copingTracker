@@ -48,9 +48,6 @@ protected:
   // Custom item drawing
   void PrepareItemDrawing(int index, bool isSelected, Color *fg, Color *bg, char *buffer, size_t bufferSize) override;
 
-  // Custom status info (file size + storage indicator)
-  void GetStatusInfo(char *buffer, size_t bufferSize);
-
   // Called after directory setup completes
   void OnDirectorySetup() override;
 

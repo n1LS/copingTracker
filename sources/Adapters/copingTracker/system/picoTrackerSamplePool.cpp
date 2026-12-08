@@ -59,6 +59,10 @@ uint32_t storage_get_flash_capacity() {
   return 1 << rxbuf[3];
 }
 
+uint32_t picoTrackerSamplePool::GetTotalSampleStorageSpace() {
+  return flashLimit_ > FLASH_TARGET_OFFSET ? flashLimit_ - FLASH_TARGET_OFFSET : 0;
+}
+
 picoTrackerSamplePool::picoTrackerSamplePool() : SamplePool() {
   // Detect the actual flash size at runtime
   uint32_t totalFlashSize = storage_get_flash_capacity();

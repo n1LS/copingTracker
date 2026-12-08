@@ -21,6 +21,7 @@ public:
   virtual void Reset() override;
   virtual bool CheckSampleFits(int sampleSize) override;
   virtual uint32_t GetAvailableSampleStorageSpace() override;
+  virtual uint32_t GetTotalSampleStorageSpace() override;
   virtual void updateStatus(uint32_t current, uint32_t total, const char *message) override;
 
 protected:
