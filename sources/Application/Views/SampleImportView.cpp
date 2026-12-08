@@ -223,16 +223,16 @@ void SampleImportView::DrawButtons(int selectedButton) {
   }
 
   if (!inProjectSampleDir_) {
-    x += DrawButton(x, y, "Import", selectedButton_ == 0);
-    DrawButton(x, y, "Edit", selectedButton_ == 1);
+    x += DrawTab(x, y, "Import", selectedButton_ == 0);
+    DrawTab(x, y, "Edit", selectedButton_ == 1);
   } else {
     // Load (only when the sample goes to an instrument) / Edit / Remove
     int first = poolLoadAvailable() ? 0 : 1;
     if (poolLoadAvailable()) {
-      x += DrawButton(x, y, "Load", selectedButton_ == 0);
+      x += DrawTab(x, y, "Load", selectedButton_ == 0);
     }
-    x += DrawButton(x, y, "Edit", selectedButton_ == 1 - first);
-    DrawButton(x, y, "Remove", selectedButton_ == 2 - first);
+    x += DrawTab(x, y, "Edit", selectedButton_ == 1 - first);
+    DrawTab(x, y, "Remove", selectedButton_ == 2 - first);
   }
 }
 

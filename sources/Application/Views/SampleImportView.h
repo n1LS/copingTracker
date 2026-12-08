@@ -57,7 +57,7 @@ protected:
   // Override OnFocus to handle dual directory mode
   void OnFocus() override;
 
-  // Custom button drawing (for import/project mode buttons)
+  // Custom action tab drawing (import / project pool mode tabs)
   void DrawButtons(int selectedButton) override;
 
   // Handle custom button actions (return true if handled)
