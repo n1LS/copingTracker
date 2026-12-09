@@ -63,6 +63,7 @@ static bool Save(const char *projName, const char *oldName, bool saveAs) {
 
 static void SaveAsOverwriteCallback(View &v, ModalView &dialog) {
   if (dialog.GetReturnCode() == MBL_CANCEL) {
+    ((ProjectView &)v).cancelExit();
     return;
   }
 
@@ -73,8 +74,40 @@ static void SaveAsOverwriteCallback(View &v, ModalView &dialog) {
     ((ProjectView &)v).clearSaveAsFlag(); // clear flag after saving
     ((ProjectView &)v).getProject()->SetProjectName(projName);
     TOAST_SAVE_SUCCESS();
+    ((ProjectView &)v).finishExit(); // does nothing unless the save was asked for by leaving the view
   } else {
     TOAST_SAVE_FAILURE();
+    ((ProjectView &)v).cancelExit();
+  }
+}
+
+// "Save project rename?": Yes saves the rename (as Save does), No leaves with the saved name again
+static void RenameSaveCallback(View &v, ModalView &dialog) {
+  ProjectView &pv = (ProjectView &)v;
+
+  if (dialog.GetReturnCode() != MBL_YES) {
+    pv.discardRename();
+    pv.finishExit();
+    return;
+  }
+
+  char projName[MAX_PROJECT_NAME_LENGTH + 1];
+  pv.getProject()->GetProjectName(projName);
+
+  if (PersistencyService::GetInstance()->Exists(projName)) {
+    MessageBox *mb = MessageBox::Create(pv, "Save", "Overwrite EXISTING project?", MBBF_OK | MBBF_CANCEL);
+    pv.DoModal(mb, ModalViewCallback::create<&SaveAsOverwriteCallback>());
+    return;
+  }
+
+  if (Save(projName, pv.getOldProjectName().c_str(), true)) {
+    pv.clearSaveAsFlag();
+    pv.getProject()->SetProjectName(projName);
+    TOAST_SAVE_SUCCESS();
+    pv.finishExit();
+  } else {
+    TOAST_SAVE_FAILURE();
+    pv.cancelExit();
   }
 }
 
@@ -167,8 +200,8 @@ ProjectView::ProjectView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
 
   // Project actions
   position.y_ += 1;
-  position.x_ = xalign + 15;
-  addRowTitle(char_key_up_s "     " char_key_up_s, Theme::View::inactive);
+  position.x_ = xalign + 21;
+  addRowTitle(char_key_up_s, Theme::View::inactive);
 
   position.y_ += 1;
   position.x_ = xalign;
@@ -271,11 +304,9 @@ bool ProjectView::NavigationDown(ButtonMask direction) {
   switch (direction) {
     case BM_DOWN:
     case BM_UP:
-      // an unsaved rename blocks leaving up/down (CanExit shows a dialog)
-      if (CanExit()) {
-        Navigate(direction == BM_DOWN ? VT_SONG : VT_DEVICE,
-                 direction == BM_DOWN ? vtRevealFromBottom : vtRevealFromTop);
-      }
+      // an unsaved rename asks first when leaving up/down (requestExit shows a dialog)
+      requestExit(direction == BM_DOWN ? VT_SONG : VT_DEVICE,
+                  direction == BM_DOWN ? vtRevealFromBottom : vtRevealFromTop);
       return true;
     default:
       break;
@@ -350,9 +381,7 @@ void ProjectView::Update(Observable &, I_ObservableData *data) {
 
   switch (token) {
     case Token::ActionMasterOut:
-      if (CanExit()) {
-        Navigate(VT_MASTER, vtRevealFromCenter);
-      }
+      requestExit(VT_MASTER, vtRevealFromCenter);
       break;
     case Token::ActionPurge:
       {
@@ -406,9 +435,7 @@ void ProjectView::Update(Observable &, I_ObservableData *data) {
       break;
     case Token::ActionBrowse:
       {
-        if (CanExit()) {
-          Navigate(VT_SELECTPROJECT, vtRevealFromCenter);
-        }
+        requestExit(VT_SELECTPROJECT, vtRevealFromCenter);
         break;
       }
     case Token::ActionNewProject:
@@ -485,13 +512,35 @@ void ProjectView::OnFocus() {
   }
 }
 
-bool ProjectView::CanExit() {
-  if (saveAsFlag_) {
-    MessageBox *mb = MessageBox::Create(*this, "Save", "Save project rename first", MBBF_OK);
-    DoModal(mb);
-    return false;
+void ProjectView::requestExit(ViewType target, ViewTransition transition) {
+  if (!saveAsFlag_) {
+    Navigate(target, transition);
+    return;
   }
-  return true;
+
+  exitPending_ = true;
+  exitTarget_ = target;
+  exitTransition_ = transition;
+  MessageBox *mb = MessageBox::Create(*this, "Save", "Save project rename?", MBBF_YES | MBBF_NO);
+  DoModal(mb, ModalViewCallback::create<&RenameSaveCallback>());
+}
+
+void ProjectView::finishExit() {
+  if (!exitPending_) {
+    return;
+  }
+  exitPending_ = false;
+  Navigate(exitTarget_, exitTransition_);
+}
+
+void ProjectView::cancelExit() {
+  exitPending_ = false;
+}
+
+void ProjectView::discardRename() {
+  // back to the saved name, the typed or random name is dropped (the field shows the project name)
+  project_->SetProjectName(oldProjName_.c_str());
+  saveAsFlag_ = false;
 }
 
 void ProjectView::goToSampleImport() {
