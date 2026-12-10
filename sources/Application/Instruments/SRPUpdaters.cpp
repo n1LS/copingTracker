@@ -253,7 +253,8 @@ void Arp::SetData(uint32_t value) {
   for (int i = 0; i < 4; i++) {
     arp_[4 - i] = (arp & 0xF);
     if ((arp_[4 - i] != 0) && (position == 0)) {
-      position = 5 - i;
+      // arp_ only has indices 0..4, 5 would read past the array
+      position = (i == 0) ? 4 : 5 - i;
     }
     arp = (arp & 0xFFF0) >> 4;
   }
@@ -268,10 +269,11 @@ void Arp::Trigger(bool tableTick) {
     return;
   if (arpLength_ > 0) {
     arpPosition_++;
-    if (arpPosition_ > arpLength_) {
+    if (arpPosition_ > arpLength_ || arpPosition_ >= sizeof(arp_)) {
       arpPosition_ = 0;
     };
-    current_ = fl2fp(float(pow(2.0, arp_[arpPosition_] / 12.0)));
+    // single precision: avoids soft-float double pow in the tick path
+    current_ = fl2fp(powf(2.0f, (arp_[arpPosition_] & 0xF) / 12.0f));
   }
 }
 

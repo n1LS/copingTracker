@@ -17,6 +17,8 @@
 #include "SRPUpdaters.h"
 #include <cstring>
 
+#include <cstddef>
+
 #pragma pack(push, 1)
 struct sample_voice_t {
   void *sampleBuffer_; // wavdata
@@ -76,6 +78,9 @@ struct sample_voice_t {
   // Active Sample Rendering Parameter updaters, stored as tags (UpdaterKind
   // values as int16_t) in a fixed-size array. -1 marks an empty/unused slot
   // and acts as the end-of-list sentinel.
+  // The struct is packed, so the offsets are padded by hand: everything from
+  // here on must sit on a 4-byte boundary or Cortex-M faults on the updaters.
+  uint8_t _updaterAlign[1];
   int16_t activeUpdaters_[10];
 
   VolumeRamp volumeRamp_;
@@ -90,7 +95,7 @@ struct sample_voice_t {
 
   adsr_envelope_t envelope_;
 
-  uint8_t _padding[3];
+  uint8_t _padding[2];
 
   // puts the voice into a silent, well defined state. finished_ keeps Render()
   // from touching the (null) sample buffer before the first Start()
@@ -223,6 +228,12 @@ inline void UpdateUpdater(sample_voice_t &v, UpdaterKind kind, RUParams &rup) {
       break;
   }
 }
+
+static_assert(offsetof(sample_voice_t, activeUpdaters_) % 4 == 0, "activeUpdaters_ must be 4-byte aligned");
+static_assert(offsetof(sample_voice_t, volumeRamp_) % 4 == 0, "updaters must be 4-byte aligned");
+static_assert(offsetof(sample_voice_t, arp_) % 4 == 0, "updaters must be 4-byte aligned");
+static_assert(offsetof(sample_voice_t, vibrato_) % 4 == 0, "updaters must be 4-byte aligned");
+static_assert(offsetof(sample_voice_t, envelope_) % 4 == 0, "envelope must be 4-byte aligned");
 
 static_assert(sizeof(sample_voice_t) % 4 == 0,
               "Check sizeof(sample_voice_t) in error message - it must be a multiple of 4");
