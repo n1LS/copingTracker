@@ -236,7 +236,7 @@ void picoTrackerGUIWindowImp::ProcessButtonChange(uint16_t changeMask, ButtonMas
 
 void picoTrackerGUIWindowImp::Update(Observable &o, I_ObservableData *d) {
   WatchedVariable &v = (WatchedVariable &)o;
-  switch (v.GetID()) {
+  switch (v.GetToken()) {
     case Token::VarMirrorUI:
       {
         auto mirrorUI = v.GetInt();

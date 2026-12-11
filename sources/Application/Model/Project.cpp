@@ -449,7 +449,7 @@ void Project::RestoreContent(JsonReader &reader) {
       while (reader.NextKey()) {
         Variable *v = FindVariable(reader.Key());
         // Project name now comes from the directory, so ignore any persisted value.
-        if (v && v->GetID() != Token::VarProjectName) {
+        if (v && v->GetToken() != Token::VarProjectName) {
           ReadVariableJson(reader, *v);
         } else {
           reader.Skip();
@@ -472,7 +472,7 @@ void Project::SaveContent(JsonWriter &writer) {
   // name
   writer.BeginObject(JSON_KEY_VARIABLES);
   for (Variable *variable : variables_) {
-    if (variable->GetID() != Token::VarProjectName) {
+    if (variable->GetToken() != Token::VarProjectName) {
       WriteVariableJson(writer, *variable);
     }
   }

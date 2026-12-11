@@ -247,7 +247,7 @@ void HostGUIWindowImp::ProcessButtonChange(ButtonMask changeMask, ButtonMask but
 
 void HostGUIWindowImp::Update(Observable &o, I_ObservableData *d) {
   WatchedVariable &v = (WatchedVariable &)o;
-  switch (v.GetID()) {
+  switch (v.GetToken()) {
     case Token::VarMirrorUI:
       // the host application (currently) does not support mirrorUI
       break;

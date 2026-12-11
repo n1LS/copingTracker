@@ -48,7 +48,7 @@ I_Instrument *ModulationView::getInstrument() {
 
 Variable *ModulationView::effectVariable(Token token) {
   for (Variable &v : effectVars_) {
-    if (v.GetID() == token) {
+    if (v.GetToken() == token) {
       return &v;
     }
   }
@@ -57,13 +57,13 @@ Variable *ModulationView::effectVariable(Token token) {
 
 void ModulationView::loadEffectVariables(I_Instrument *instr) {
   for (Variable &v : effectVars_) {
-    v.SetInt(*instr->EffectParameter(v.GetID()), false);
+    v.SetInt(*instr->EffectParameter(v.GetToken()), false);
   }
 }
 
 void ModulationView::storeEffectVariables(I_Instrument *instr) {
   for (Variable &v : effectVars_) {
-    *instr->EffectParameter(v.GetID()) = (uint8_t)v.GetInt();
+    *instr->EffectParameter(v.GetToken()) = (uint8_t)v.GetInt();
   }
 }
 
@@ -215,7 +215,7 @@ void ModulationView::DrawView() {
 
 #define _color(x) (focused == x) ? Theme::View::fg : Theme::View::inactive
 
-  Token focused = GetFocus()->GetVariable()->GetID();
+  Token focused = GetFocus()->GetVariable()->GetToken();
   char buffer[16];
   I_Instrument *instrument = getInstrument();
 
