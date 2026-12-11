@@ -36,7 +36,8 @@
 #include "System/Console/Trace.h"
 #include "config/AudioConstants.h"
 
-typedef union Voice {
+// sample_voice_t is packed; its padding assumes the voice itself is 4-byte aligned
+typedef union alignas(4) Voice {
   none_voice_t none;
   chiptune_voice_t chiptune;
   drum_voice_t drum;
