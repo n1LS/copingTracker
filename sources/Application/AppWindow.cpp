@@ -30,6 +30,7 @@
 #include "Application/Player/TablePlayback.h"
 #include "Application/Utility/ProjectLoader.h"
 #include "Application/Utils/char.h"
+#include "Application/Views/ViewPool.h"
 #include "Application/Views/Views.h"
 #include "BaseClasses/View.h"
 #include "Foundation/Variables/WatchedVariable.h"
@@ -78,48 +79,82 @@ GUIColor AppWindow::colorPalette_[NUM_COLORS] = {
 // Initialize the animation frame counter
 uint32_t AppWindow::animationFrameCounter_ = 0;
 
+// What the pooled views are built with, see poolEntry()
+struct ViewPoolContext {
+  GUIWindow &window;
+  ViewData &viewData;
+  I_Observer &observer;
+};
+
+template <typename T> static void *constructPooledView(void *memory, void *context) {
+  static_assert(alignof(T) <= ViewPool::kAlign, "the pool aligns its views to kAlign");
+  auto &c = *static_cast<ViewPoolContext *>(context);
+  // the views used to be static (zeroed), members that a constructor does not set must not see the previous view
+  memset(memory, 0, sizeof(T));
+  T *view = new (memory) T(c.window, &c.viewData);
+  view->AddObserver(c.observer);
+  return static_cast<View *>(view);
+}
+
+template <typename T> static void destructPooledView(void *object) {
+  static_cast<T *>(static_cast<View *>(object))->~T();
+}
+
+// `parent`s are the views that stay open underneath the view while it is open (the ones it returns to with its state)
+template <typename T>
+static constexpr ViewPoolEntry poolEntry(ViewType type, ViewType parent0 = VT_BOOT, ViewType parent1 = VT_BOOT) {
+  return {type,
+          static_cast<uint8_t>((parent0 != VT_BOOT ? 1 : 0) + (parent1 != VT_BOOT ? 1 : 0)),
+          {parent0, parent1},
+          ViewPool::RoundUp(sizeof(T)),
+          &constructPooledView<T>,
+          &destructPooledView<T>};
+}
+
+// Only the views for editing the song (song, chain, phrase, piano roll, table, instrument) and the boot view are
+// allocated for good. Every other view is built into the shared pool when it is opened and destroyed when the user
+// leaves it. Every view that is reachable from another pooled view and returns to it (device -> theme -> theme import)
+// lists that view as parent, the pool is sized for the biggest of these chains.
+static constexpr ViewPoolEntry viewPoolTable[] = {
+    poolEntry<DeviceView>(VT_DEVICE),
+    poolEntry<HelpView>(VT_HELP, VT_DEVICE),
+    poolEntry<ThemeView>(VT_THEME, VT_DEVICE),
+    poolEntry<ThemeImportView>(VT_THEME_IMPORT, VT_THEME),
+    poolEntry<ProjectView>(VT_PROJECT),
+    poolEntry<MasterView>(VT_MASTER, VT_PROJECT),
+    poolEntry<SelectProjectView>(VT_SELECTPROJECT, VT_PROJECT),
+    poolEntry<SampleImportView>(VT_IMPORT, VT_PROJECT),
+    poolEntry<SampleEditorView>(VT_SAMPLE_EDITOR, VT_IMPORT, VT_SAMPLE_SLICES),
+    poolEntry<SampleSlicesView>(VT_SAMPLE_SLICES),
+    poolEntry<InstrumentImportView>(VT_INSTRUMENT_IMPORT),
+    poolEntry<ModulationView>(VT_MODULATION),
+    poolEntry<MixerView>(VT_MIXER),
+    poolEntry<GrooveView>(VT_GROOVE),
+};
+static constexpr size_t viewPoolBytes = ViewPool::RequiredCapacity(viewPoolTable);
+static_assert(viewPoolBytes < ViewPool::kInvalid, "the parents of the pooled views are looping or nested too deep");
+
 struct AppWindowViews {
   SongView songView;
   ChainView chainView;
   PhraseView phraseView;
   PianoRollView pianoRollView;
-  DeviceView deviceView;
-  HelpView helpView;
-  ThemeView themeView;
-  ThemeImportView themeImportView;
-  ProjectView projectView;
-  SampleImportView importView;
-  InstrumentImportView instrumentImportView;
   InstrumentView instrumentView;
   TableView tableView;
-  GrooveView grooveView;
-  SelectProjectView selectProjectView;
-  MixerView mixerView;
-  SampleEditorView sampleEditorView;
-  SampleSlicesView sampleSlicesView;
-  ModulationView modulationView;
-  MasterView masterView;
   BootView bootView;
 
+  alignas(ViewPool::kAlign) uint8_t poolStorage[viewPoolBytes];
+  ViewPoolContext poolContext;
+  ViewPool pool;
+
   void Reset() {
+    pool.Clear();
     bootView.Reset();
     songView.Reset();
     chainView.Reset();
     phraseView.Reset();
-    grooveView.Reset();
     tableView.Reset();
-    projectView.Reset();
     instrumentView.Reset();
-    mixerView.Reset();
-    importView.Reset();
-    instrumentImportView.Reset();
-    themeView.Reset();
-    themeImportView.Reset();
-    selectProjectView.Reset();
-    sampleEditorView.Reset();
-    sampleSlicesView.Reset();
-    modulationView.Reset();
-    masterView.Reset();
   };
 
   void AddObservers(I_Observer &window) {
@@ -127,22 +162,8 @@ struct AppWindowViews {
     chainView.AddObserver(window);
     phraseView.AddObserver(window);
     pianoRollView.AddObserver(window);
-    deviceView.AddObserver(window);
-    helpView.AddObserver(window);
-    themeView.AddObserver(window);
-    themeImportView.AddObserver(window);
-    projectView.AddObserver(window);
-    importView.AddObserver(window);
-    instrumentImportView.AddObserver(window);
     instrumentView.AddObserver(window);
     tableView.AddObserver(window);
-    grooveView.AddObserver(window);
-    selectProjectView.AddObserver(window);
-    mixerView.AddObserver(window);
-    sampleEditorView.AddObserver(window);
-    sampleSlicesView.AddObserver(window);
-    modulationView.AddObserver(window);
-    masterView.AddObserver(window);
     bootView.AddObserver(window);
 
     auto config = Config::GetInstance();
@@ -150,13 +171,54 @@ struct AppWindowViews {
     caseVar->AddObserver(window);
   };
 
-  AppWindowViews(GUIWindow &w, ViewData &viewData)
+  // the view that is open for the type (a pooled one is built first), nullptr for a type that is not a view
+  View *Open(ViewType type) {
+    // the theme selection is the theme view as well
+    const ViewType pooled = type == VT_SELECTTHEME ? VT_THEME : type;
+    if (pool.Handles(pooled)) {
+      View *view = static_cast<View *>(pool.Open(pooled));
+      if (!view) {
+        Trace::Error("View pool: no room for view %d", static_cast<int>(type));
+        pool.Clear();
+        view = &songView;
+      }
+      return view;
+    }
+    View *fixed = fixedView(type);
+    if (fixed) {
+      pool.Clear();
+    }
+    return fixed;
+  }
+
+  AppWindowViews(GUIWindow &w, ViewData &viewData, I_Observer &observer)
       : songView(w, &viewData), chainView(w, &viewData), phraseView(w, &viewData), pianoRollView(w, &viewData),
-        deviceView(w, &viewData), helpView(w, &viewData), themeView(w, &viewData), themeImportView(w, &viewData),
-        projectView(w, &viewData), importView(w, &viewData), instrumentImportView(w, &viewData),
-        instrumentView(w, &viewData), tableView(w, &viewData), grooveView(w, &viewData),
-        selectProjectView(w, &viewData), mixerView(w, &viewData), sampleEditorView(w, &viewData),
-        sampleSlicesView(w, &viewData), modulationView(w, &viewData), masterView(w, &viewData), bootView(w, &viewData) {
+        instrumentView(w, &viewData), tableView(w, &viewData), bootView(w, &viewData),
+        poolContext{w, viewData, observer}, pool(poolStorage, sizeof(poolStorage), viewPoolTable,
+                                                 sizeof(viewPoolTable) / sizeof(viewPoolTable[0]), &poolContext) {
+  }
+
+private:
+  View *fixedView(ViewType type) {
+    switch (type) {
+      case VT_SONG:
+        return &songView;
+      case VT_CHAIN:
+        return &chainView;
+      case VT_PHRASE:
+        return &phraseView;
+      case VT_PIANOROLL:
+        return &pianoRollView;
+      case VT_INSTRUMENT:
+        return &instrumentView;
+      case VT_TABLE:
+      case VT_TABLE2:
+        return &tableView;
+      case VT_BOOT:
+        return &bootView;
+      default:
+        return nullptr;
+    }
   }
 };
 
@@ -214,7 +276,7 @@ AppWindow::AppWindow(I_GUIWindowImp &imp, const char *projectName)
 
   GUIWindow::Clear();
 
-  static AppWindowViews views(*this, viewData_);
+  static AppWindowViews views(*this, viewData_, *this);
   views_ = &views;
 
   currentView_ = &views_->bootView;
@@ -524,6 +586,7 @@ void AppWindow::onLoadPhaseCComplete(bool success, const char *projectName) {
   UIController *controller = UIController::GetInstance();
   controller->Init(project, &viewData_);
 
+  views_->pool.Clear();
   currentView_ = &views_->songView;
   currentView_->OnFocus();
 
@@ -600,6 +663,8 @@ bool AppWindow::onEvent(GUIEvent &event) {
 
   shouldQuit_ = false;
 
+  ApplyPendingSwitch();
+
   ButtonMask v = static_cast<ButtonMask>(1 << event.GetValue());
 
   switch (event.GetType()) {
@@ -662,6 +727,8 @@ void AppWindow::DelayedProjectLoad() {
 }
 
 void AppWindow::AnimationUpdate() {
+  ApplyPendingSwitch();
+
   // Increment the animation frame counter
   animationFrameCounter_++;
   char failedProjectName_[MAX_PROJECT_NAME_LENGTH + 1] = {0};
@@ -728,6 +795,7 @@ void AppWindow::AnimationUpdate() {
     // reinserted SD card means we need to either leave the view or reload the current directory in all views
     if (currentView_) {
       // todo: change this to just back out as little as possible, but for now just jump to the song view
+      views_->pool.Clear();
       currentView_ = &views_->songView;
       currentView_->OnFocus();
     }
@@ -777,6 +845,42 @@ void AppWindow::SetTransition(ViewTransition type) {
   transitionFrame_ = 0;
 }
 
+void AppWindow::SwitchToView(ViewType type, ViewTransition transition) {
+  if (currentView_) {
+    currentView_->LoseFocus();
+  }
+  // this destroys the pooled views that are not underneath the new one, the old current view may be one of them
+  View *next = views_->Open(type);
+  if (next) {
+    currentView_ = next;
+  }
+  currentView_->SetFocus(type);
+  SetDirty();
+  Clear();
+  SetTransition(transition);
+}
+
+void AppWindow::ShowBootView() {
+  views_->pool.Clear();
+  currentView_ = &views_->bootView;
+  currentView_->OnFocus();
+  bootLoadTriggered_ = false;
+  SetDirty();
+  Clear();
+}
+
+// A pooled view asks for a switch from inside its own button handler, so the switch waits until nothing of it is on
+// the stack anymore: before the next button event and the next animation tick.
+void AppWindow::ApplyPendingSwitch() {
+  const PendingSwitch pending = pendingSwitch_;
+  pendingSwitch_ = PendingSwitch::None;
+  if (pending == PendingSwitch::View) {
+    SwitchToView(pendingView_.type, pendingView_.transition);
+  } else if (pending == PendingSwitch::Boot) {
+    ShowBootView();
+  }
+}
+
 void AppWindow::Update(Observable &o, I_ObservableData *d) {
   if (d == nullptr)
     return;
@@ -806,88 +910,13 @@ void AppWindow::Update(Observable &o, I_ObservableData *d) {
     case vetSwitchView:
       {
         ViewEventData *ved = (ViewEventData *)ve->GetData();
-
-        if (currentView_) {
-          currentView_->LoseFocus();
+        if (currentView_ && views_->pool.Contains(currentView_)) {
+          // the view that asks for this is part of the pool and is still running, it is destroyed when it has returned
+          pendingSwitch_ = PendingSwitch::View;
+          pendingView_ = *ved;
+        } else {
+          SwitchToView(ved->type, ved->transition);
         }
-
-        switch (ved->type) {
-          case VT_SONG:
-            currentView_ = &views_->songView;
-            break;
-          case VT_CHAIN:
-            currentView_ = &views_->chainView;
-            break;
-          case VT_PHRASE:
-            currentView_ = &views_->phraseView;
-            break;
-          case VT_PIANOROLL:
-            currentView_ = &views_->pianoRollView;
-            break;
-          case VT_DEVICE:
-            currentView_ = &views_->deviceView;
-            break;
-          case VT_HELP:
-            currentView_ = &views_->helpView;
-            break;
-          case VT_PROJECT:
-            currentView_ = &views_->projectView;
-            break;
-          case VT_INSTRUMENT:
-            currentView_ = &views_->instrumentView;
-            break;
-          case VT_TABLE:
-            currentView_ = &views_->tableView;
-            break;
-          case VT_TABLE2:
-            currentView_ = &views_->tableView;
-            break;
-          case VT_GROOVE:
-            currentView_ = &views_->grooveView;
-            break;
-          case VT_IMPORT:
-            currentView_ = &views_->importView;
-            break;
-          case VT_INSTRUMENT_IMPORT:
-            currentView_ = &views_->instrumentImportView;
-            break;
-          case VT_SELECTPROJECT:
-            currentView_ = &views_->selectProjectView;
-            break;
-          case VT_MIXER:
-            currentView_ = &views_->mixerView;
-            break;
-          case VT_THEME:
-            currentView_ = &views_->themeView;
-            break;
-          case VT_THEME_IMPORT:
-            currentView_ = &views_->themeImportView;
-            break;
-          case VT_SELECTTHEME:
-            currentView_ = &views_->themeView;
-            break;
-          case VT_SAMPLE_EDITOR:
-            currentView_ = &views_->sampleEditorView;
-            break;
-          case VT_SAMPLE_SLICES:
-            currentView_ = &views_->sampleSlicesView;
-            break;
-          case VT_MODULATION:
-            currentView_ = &views_->modulationView;
-            break;
-          case VT_MASTER:
-            currentView_ = &views_->masterView;
-            break;
-          case VT_BOOT:
-            currentView_ = &views_->bootView;
-            break;
-          default:
-            break;
-        }
-        currentView_->SetFocus(ved->type);
-        SetDirty();
-        Clear();
-        SetTransition(ved->transition);
         break;
       }
 
@@ -911,14 +940,12 @@ void AppWindow::Update(Observable &o, I_ObservableData *d) {
         if (!projectLoader_.IsLoadInProgress()) {
           const char *name = static_cast<const char *>(ve->GetData());
           npf_snprintf(projectName_, sizeof(projectName_), "%s", name);
-          if (currentView_ != &views_->bootView) {
-            currentView_ = &views_->bootView;
-            currentView_->OnFocus();
+          if (currentView_ == &views_->bootView) {
             bootLoadTriggered_ = false;
-            SetDirty();
-            Clear();
+          } else if (currentView_ && views_->pool.Contains(currentView_)) {
+            pendingSwitch_ = PendingSwitch::Boot;
           } else {
-            bootLoadTriggered_ = false;
+            ShowBootView();
           }
         }
         break;

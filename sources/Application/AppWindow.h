@@ -163,6 +163,14 @@ private:
 
   void SetTransition(ViewTransition type);
 
+  // switch to a view, the pooled views that are not needed anymore are destroyed
+  void SwitchToView(ViewType type, ViewTransition transition);
+  void ShowBootView();
+  void ApplyPendingSwitch();
+  enum class PendingSwitch : uint8_t { None, View, Boot };
+  PendingSwitch pendingSwitch_ = PendingSwitch::None;
+  ViewEventData pendingView_ = {VT_SONG, vtNone};
+
   bool loadProject_ = false;
   ProjectLoader projectLoader_;
 
