@@ -31,7 +31,7 @@
 #define CONFIG(X, A, B, D, E) {Token(X).c_str(), A, X, B, D, E}
 
 static const char *const lineOutOptions[3] = {"Phones Low", "Phones High", "Line Level"};
-static const char *const audioOutOptions[3] = {"Line Out", "USB", "Line Out+USB"}; 
+static const char *const audioOutOptions[3] = {"Line Out", "USB", "Line Out+USB"};
 static const char *const midiDeviceList[MIDI_DEVICE_LEN] = {"Off", "TRS", "USB", "TRS+USB"};
 static const char *const midiSendSync[2] = {"Off", "Send"};
 static const char *const midiClockSyncOptions[2] = {"Internal", "External"};

@@ -79,7 +79,7 @@ DeviceView::DeviceView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  
+
 #ifdef __PICO__
   position.y_ += 1;
   v = config->FindVariable(Token::VarLineOut);
@@ -87,7 +87,7 @@ DeviceView::DeviceView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  
+
   // TRS, USB (the device as a USB audio input of the host) or both. Applied at boot, so a change reboots the device.
   position.y_ += 1;
   v = config->FindVariable(Token::VarAudioOut);
@@ -97,7 +97,7 @@ DeviceView::DeviceView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
   intVarField_.back().AddObserver(*this);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
   audioOutField_ = &intVarField_.back();
-  
+
 #else
   position.y_ += 1;
 #endif
