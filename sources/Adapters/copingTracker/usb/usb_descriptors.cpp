@@ -35,6 +35,7 @@
 #include "msd_mode.h"
 #include "pico/unique_id.h"
 #include "tusb.h"
+#include "usb_audio.h"
 
 #define USB_VID 0x2E8A
 #define USB_BCD 0x0200
@@ -104,11 +105,40 @@ tusb_desc_device_t const desc_device_msd = {.bLength = sizeof(tusb_desc_device_t
 
 };
 
+//--------------------------------------------------------------------+
+// Device Descriptors - USB audio out (CDC + MIDI + Audio)
+//--------------------------------------------------------------------+
+tusb_desc_device_t const desc_device_audio = {.bLength = sizeof(tusb_desc_device_t),
+                                              .bDescriptorType = TUSB_DESC_DEVICE,
+                                              .bcdUSB = USB_BCD,
+
+                                              .bDeviceClass = TUSB_CLASS_MISC,
+                                              .bDeviceSubClass = MISC_SUBCLASS_COMMON,
+                                              .bDeviceProtocol = MISC_PROTOCOL_IAD,
+
+                                              .bMaxPacketSize0 = CFG_TUD_ENDPOINT0_SIZE,
+
+                                              .idVendor = USB_VID,
+                                              // Different PID, the host caches the interfaces per VID/PID
+                                              .idProduct = 0x000C,
+                                              .bcdDevice = 0x0100,
+
+                                              .iManufacturer = 0x01,
+                                              .iProduct = 0x02,
+                                              .iSerialNumber = 0x03,
+
+                                              .bNumConfigurations = 0x01
+
+};
+
 // Invoked when received GET DEVICE DESCRIPTOR
 // Application return pointer to descriptor
 uint8_t const *tud_descriptor_device_cb(void) {
   if (g_msd_mode) {
     return (uint8_t const *)&desc_device_msd;
+  }
+  if (usb_audio_enabled()) {
+    return (uint8_t const *)&desc_device_audio;
   }
   return (uint8_t const *)&desc_device;
 }
@@ -166,6 +196,58 @@ uint8_t const desc_hs_configuration[] = {
 #endif
 
 //--------------------------------------------------------------------+
+// USB audio out Configuration Descriptor (CDC + MIDI + Audio)
+//--------------------------------------------------------------------+
+// The audio function is a UAC2 stereo input of the host: a line input terminal on a fixed 44.1 kHz clock, straight to
+// the streaming terminal (no feature unit, so no volume or mute on the host side). The streaming interface has the
+// usual zero bandwidth alternate setting 0 and the 16 bit PCM stream as alternate setting 1, on an asynchronous
+// isochronous IN endpoint (the clock is the I2S clock of the device, the host follows it).
+enum {
+  ITF_NUM_AUDIO_CONTROL = ITF_NUM_TOTAL,
+  ITF_NUM_AUDIO_STREAMING,
+  ITF_NUM_AUDIO_TOTAL,
+};
+
+#define AUDIO_TERM_TYPE_LINE_CONNECTOR 0x0603
+#define AUDIO_CHANNELS_STEREO ((uint32_t)AUDIO_CHANNEL_CONFIG_FRONT_LEFT | (uint32_t)AUDIO_CHANNEL_CONFIG_FRONT_RIGHT)
+
+#define CONFIG_AUDIO_TOTAL_LEN (CONFIG_TOTAL_LEN + USB_AUDIO_DESC_LEN)
+
+uint8_t const desc_audio_configuration[] = {
+    TUD_CONFIG_DESCRIPTOR(1, ITF_NUM_AUDIO_TOTAL, 0, CONFIG_AUDIO_TOTAL_LEN, TUSB_DESC_CONFIG_ATT_REMOTE_WAKEUP, 100),
+    TUD_CDC_DESCRIPTOR(ITF_NUM_CDC, 4, EPNUM_CDC_NOTIF, 8, EPNUM_CDC_OUT, EPNUM_CDC_IN, 64),
+    TUD_MIDI_DESCRIPTOR(ITF_NUM_MIDI, 0, EPNUM_MIDI, 0x80 | EPNUM_MIDI, 64),
+
+    TUD_AUDIO_DESC_IAD(ITF_NUM_AUDIO_CONTROL, 2, 0), TUD_AUDIO_DESC_STD_AC(ITF_NUM_AUDIO_CONTROL, 0, 6),
+    TUD_AUDIO_DESC_CS_AC(0x0200, AUDIO_FUNC_MUSICAL_INSTRUMENT,
+                         TUD_AUDIO_DESC_CLK_SRC_LEN + TUD_AUDIO_DESC_INPUT_TERM_LEN + TUD_AUDIO_DESC_OUTPUT_TERM_LEN,
+                         0),
+    // The frequency can be set, to the one value there is: the class driver only sizes its packets (44 or 45 frames)
+    // once the host has set the rate.
+    TUD_AUDIO_DESC_CLK_SRC(USB_AUDIO_ENTITY_CLOCK, AUDIO_CLOCK_SOURCE_ATT_INT_FIX_CLK,
+                           (AUDIO_CTRL_RW << AUDIO_CLOCK_SOURCE_CTRL_CLK_FRQ_POS) |
+                               (AUDIO_CTRL_R << AUDIO_CLOCK_SOURCE_CTRL_CLK_VAL_POS),
+                           0, 0),
+    TUD_AUDIO_DESC_INPUT_TERM(USB_AUDIO_ENTITY_INPUT_TERMINAL, AUDIO_TERM_TYPE_LINE_CONNECTOR, 0,
+                              USB_AUDIO_ENTITY_CLOCK, USB_AUDIO_CHANNELS, AUDIO_CHANNELS_STEREO, 0, 0, 0),
+    TUD_AUDIO_DESC_OUTPUT_TERM(USB_AUDIO_ENTITY_OUTPUT_TERMINAL, AUDIO_TERM_TYPE_USB_STREAMING, 0,
+                               USB_AUDIO_ENTITY_INPUT_TERMINAL, USB_AUDIO_ENTITY_CLOCK, 0, 0),
+    TUD_AUDIO_DESC_STD_AS_INT(ITF_NUM_AUDIO_STREAMING, 0, 0, 0),
+    TUD_AUDIO_DESC_STD_AS_INT(ITF_NUM_AUDIO_STREAMING, 1, 1, 0),
+    TUD_AUDIO_DESC_CS_AS_INT(USB_AUDIO_ENTITY_OUTPUT_TERMINAL, AUDIO_CTRL_NONE, AUDIO_FORMAT_TYPE_I,
+                             AUDIO_DATA_FORMAT_TYPE_I_PCM, USB_AUDIO_CHANNELS, AUDIO_CHANNELS_STEREO, 0),
+    TUD_AUDIO_DESC_TYPE_I_FORMAT(USB_AUDIO_BYTES_PER_SAMPLE, USB_AUDIO_BYTES_PER_SAMPLE * 8),
+    TUD_AUDIO_DESC_STD_AS_ISO_EP(USB_AUDIO_EP_IN,
+                                 (uint8_t)((uint8_t)TUSB_XFER_ISOCHRONOUS | (uint8_t)TUSB_ISO_EP_ATT_ASYNCHRONOUS |
+                                           (uint8_t)TUSB_ISO_EP_ATT_DATA),
+                                 CFG_TUD_AUDIO_FUNC_1_EP_IN_SZ_MAX, 1),
+    TUD_AUDIO_DESC_CS_AS_ISO_EP(AUDIO_CS_AS_ISO_DATA_EP_ATT_NON_MAX_PACKETS_OK, AUDIO_CTRL_NONE,
+                                AUDIO_CS_AS_ISO_DATA_EP_LOCK_DELAY_UNIT_UNDEFINED, 0)};
+
+static_assert(sizeof(desc_audio_configuration) == CONFIG_AUDIO_TOTAL_LEN,
+              "USB_AUDIO_DESC_LEN in tusb_config.h does not match the audio function");
+
+//--------------------------------------------------------------------+
 // MSD Mode Configuration Descriptor
 //--------------------------------------------------------------------+
 enum {
@@ -194,6 +276,9 @@ uint8_t const *tud_descriptor_configuration_cb(uint8_t index) {
   if (g_msd_mode) {
     return desc_msd_configuration;
   }
+  if (usb_audio_enabled()) {
+    return desc_audio_configuration;
+  }
 #if TUD_OPT_HIGH_SPEED
   // Although we are highspeed, host may be fullspeed.
   return (tud_speed_get() == TUSB_SPEED_HIGH) ? desc_hs_configuration : desc_fs_configuration;
@@ -214,6 +299,7 @@ char const *string_desc_arr[] = {
     "123456",            // 3: Serials, should use chip ID
     "TinyUSB CDC",       // 4: CDC Interface
     "TinyUSB MSC",       // 5: MSC Interface
+    "copingTRACKER",     // 6: Audio Interface
 };
 
 char id_out[2 * PICO_UNIQUE_BOARD_ID_SIZE_BYTES + 1];

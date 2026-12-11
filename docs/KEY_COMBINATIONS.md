@@ -641,6 +641,11 @@ autosave file of the project; with a new name it first checks that no project ha
 | `PLAY` | chord | Start song playback |
 | bare arrows | chord | Field navigation (§2.1) |
 
+The **Audio out** field (device only) selects where the audio goes: **TRS** (the headphone / line output), **USB** (the device is a
+USB audio input of the computer: UAC2, 44.1 kHz, stereo, 16 bit; the TRS output is silent then) or **TRS+USB** (both at once). It is part of how the device shows
+up on USB, so it is applied at boot: changing the field (`ENTER + LEFT / RIGHT`) asks "Reboot and lose changes?", **Yes** saves the
+device config and reboots, **No** takes the change back.
+
 ### 4.5 `ThemeView` (`Views/ThemeView.cpp`)
 
 | Combination | Type | Action |

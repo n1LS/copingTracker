@@ -40,6 +40,9 @@ protected:
   virtual void ConfirmedStop(Token sender) override;
   void ConfirmReboot();
   void ConfirmMassStorage();
+  // the audio out is applied at boot: asks to reboot, and reboots or takes the change back
+  void ConfirmAudioOut();
+  void OnAudioOutDialog(View &v, ModalView &dialog);
 
 private:
   etl::vector<UIIntVarField, 13> intVarField_;
@@ -49,5 +52,7 @@ private:
   etl::vector<UIActionField, 3> actionField_;
   etl::vector<UIHexVarField, 16> hexVarField_;
   bool configDirty_ = false;
+  // the audio out the device runs with, the value of the config when the view was created
+  int appliedAudioOut_ = 0;
 };
 #endif

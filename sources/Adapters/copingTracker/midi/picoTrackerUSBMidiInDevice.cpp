@@ -14,6 +14,7 @@
 #include "System/Console/Trace.h"
 #include "pico/stdlib.h"
 #include "tusb.h"
+#include "usb_audio.h"
 
 picoTrackerUSBMidiInDevice::picoTrackerUSBMidiInDevice(const char *name) : MidiInDevice(name) {
   Trace::Log("MIDI", "Created USB MIDI input device %s", name);
@@ -54,7 +55,9 @@ void picoTrackerUSBMidiInDevice::poll() {
 
   while (tud_midi_available()) {
     // Read the MIDI packet
+    usb_lock();
     uint32_t bytesRead = tud_midi_packet_read(packet);
+    usb_unlock();
 
     if (bytesRead == 0) {
       Trace::Error("Failed to read expected MIDI packet!");

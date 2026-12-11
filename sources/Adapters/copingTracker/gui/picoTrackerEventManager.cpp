@@ -12,6 +12,7 @@
 #include "Adapters/copingTracker/filesystem/picoTrackerFileSystem.h"
 #include "Adapters/copingTracker/midi/picoTrackerMidiService.h"
 #include "Adapters/copingTracker/system/input.h"
+#include "Adapters/copingTracker/system/picoTrackerSystem.h"
 #include "Adapters/copingTracker/utils/utils.h"
 #include "Application/AppWindow.h"
 #include "Application/Application.h"
@@ -23,6 +24,7 @@
 #include "System/System/System.h"
 #include "mirrorUI.h"
 #include "picoTrackerGUIWindowImp.h"
+#include "usb_audio.h"
 #include "usb_utils.h"
 
 // Key debounce time in milliseconds. No state changes for this amount of time
@@ -70,7 +72,9 @@ bool timerHandler(repeating_timer_t *rt) {
 int readFromUSBCDC(char *buf, int len) {
   int rc = PICO_ERROR_NO_DATA;
   if (tud_cdc_available()) {
+    usb_lock();
     int count = (int)tud_cdc_read(buf, (uint32_t)len);
+    usb_unlock();
     rc = count ? count : PICO_ERROR_NO_DATA;
   }
   return rc;
@@ -115,6 +119,7 @@ int picoTrackerEventManager::MainLoop() {
 
     // process usb interrupts, should this be done somewhere else??
     handleUSBInterrupts();
+    picoTrackerSystem::ProcessDeferredUSB();
 
     // Poll mirrorUI for incoming input commands from USB CDC
     mirrorUI_processCDCInput();

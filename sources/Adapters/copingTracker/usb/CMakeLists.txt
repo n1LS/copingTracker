@@ -1,6 +1,7 @@
 add_library(platform_usb
   usb_utils.cpp 
   usb_descriptors.cpp
+  usb_audio.cpp
   msd_mode.cpp
   msd_scsi.cpp
 )

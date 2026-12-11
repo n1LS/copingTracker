@@ -82,10 +82,21 @@ DeviceView::DeviceView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
 
   position.y_ += 1;
   v = config->FindVariable(Token::VarLineOut);
-  intVarField_.emplace_back(position, *v, "Line Out Mode:%-12s", 0, 2, 1, 1);
+  intVarField_.emplace_back(position, *v, "LineOut Level:%-12s", 0, 2, 1, 1);
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
+
+#ifdef __PICO__
+  // TRS, USB (the device as a USB audio input of the host) or both. Applied at boot, so a change reboots the device.
+  position.y_ += 1;
+  v = config->FindVariable(Token::VarAudioOut);
+  appliedAudioOut_ = v->GetInt();
+  intVarField_.emplace_back(position, *v, "Audio out    :%-12s", 0, 2, 1, 1);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
+  intVarField_.back().AddObserver(*this);
+  fieldList_.insert(fieldList_.end(), &intVarField_.back());
+#endif
 
   position.y_ += 1;
   v = config->FindVariable(Token::VarMirrorUI);
@@ -287,6 +298,9 @@ void DeviceView::Update(Observable &, I_ObservableData *data) {
         }
         break;
       }
+    case Token::VarAudioOut:
+      ConfirmAudioOut();
+      return;
     case Token::VarMidiDevice:
     case Token::VarMidiInPort:
     case Token::VarMidiOutPort:
@@ -339,6 +353,28 @@ void DeviceView::ConfirmMassStorage() {
 void DeviceView::ConfirmReboot() {
   MessageBox *mb = MessageBox::Create(*this, "Reboot", "Reboot and lose changes?", MBBF_YES | MBBF_NO);
   DoModal(mb, ModalViewCallback::create<&BootselCallback>());
+}
+
+void DeviceView::ConfirmAudioOut() {
+  MessageBox *mb = MessageBox::Create(*this, "Audio out", "Reboot and lose changes?", MBBF_YES | MBBF_NO);
+  DoModal(mb, ModalViewCallback::create<DeviceView, &DeviceView::OnAudioOutDialog>(*this));
+}
+
+void DeviceView::OnAudioOutDialog(View &v, ModalView &dialog) {
+  Config *config = Config::GetInstance();
+  if (dialog.GetReturnCode() == MBL_YES) {
+    // the device reads the audio out from the config file when it boots
+    if (config->Save()) {
+      configDirty_ = false;
+      System::GetInstance()->SystemReboot();
+      return;
+    }
+    Trace::Error("DEVICEVIEW", "Failed to save device config for the audio out change");
+  }
+
+  // not rebooting: back to the audio out the device runs with
+  config->FindVariable(Token::VarAudioOut)->SetInt(appliedAudioOut_);
+  isDirty_ = true;
 }
 
 void DeviceView::ConfirmedStop(Token sender) {

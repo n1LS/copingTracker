@@ -9,13 +9,19 @@
  */
 
 #include "usb_utils.h"
+#include "usb_audio.h"
 
 void sendUSBMidiMessage(uint8_t const *midicmd, uint8_t len) {
+  usb_lock();
   tud_midi_n_stream_write(0, 0, midicmd, len);
+  usb_unlock();
 }
 
 // need to call this *very* regularly to allow tinyusb to
 // service usb interupts
+// (with USB audio out an interrupt does that, see usb_audio.h, then this is only the backstop)
 void handleUSBInterrupts() {
+  usb_lock();
   tud_task();
+  usb_unlock();
 }

@@ -123,6 +123,7 @@ struct Token {
     VarProjectName = 99,
     VarMidiDevice = 138,
     VarLineOut = 142,
+    VarAudioOut = 264, // where the audio of the device goes: TRS or USB, see AudioOutMode
 
     // Colors
     VarColor_0 = 103,
@@ -350,6 +351,7 @@ struct Token {
   ETL_ENUM_TYPE_16(VarKeyDelay, "key-delay")
   ETL_ENUM_TYPE_16(VarKeyRepeat, "key-repeat")
   ETL_ENUM_TYPE_16(VarLineOut, "line-out")
+  ETL_ENUM_TYPE_16(VarAudioOut, "audio-out")
   ETL_ENUM_TYPE_16(VarMidiDevice, "midi-device")
   ETL_ENUM_TYPE_16(VarMidiSync, "midi-sync")
   ETL_ENUM_TYPE_16(VarMidiInPort, "midi-in-port")
