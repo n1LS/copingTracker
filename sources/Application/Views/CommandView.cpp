@@ -7,32 +7,22 @@
  */
 
 #include "CommandView.h"
+#include "Application/Views/BaseClasses/ModalStorage.h"
 
 #include "Application/AppWindow.h"
 #include "Application/Instruments/CommandList.h"
 
 const int commandsPerRow = 6;
 
-bool CommandView::inUse_ = false;
-alignas(CommandView) static unsigned char CommandViewStorage[sizeof(CommandView)];
-void *CommandView::storage_ = CommandViewStorage;
-
 CommandView *CommandView::Create(View &view, Token command) {
-  if (inUse_) {
-    auto *existing = reinterpret_cast<CommandView *>(storage_);
-    existing->~CommandView();
-    inUse_ = false;
-  }
-  inUse_ = true;
-  return new (storage_) CommandView(view, command);
+  return new (ModalStorage::Acquire<CommandView>()) CommandView(view, command);
 }
 
 CommandView::~CommandView() {
 }
 
 void CommandView::Destroy() {
-  this->~CommandView();
-  inUse_ = false;
+  ModalStorage::Destroy(this);
 }
 
 void CommandView::OnFocus() {

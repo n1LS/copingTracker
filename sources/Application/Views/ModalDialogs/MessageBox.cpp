@@ -10,6 +10,7 @@
  */
 
 #include "MessageBox.h"
+#include "Application/Views/BaseClasses/ModalStorage.h"
 #include "System/Console/n_assert.h"
 #include "System/Console/nanoprintf.h"
 #include <Application/AppWindow.h>
@@ -20,29 +21,13 @@ static const char *buttonText[MBL_LAST] = {"Ok", "Yes", "Cancel", "No", "Stop", 
 // number of spaces drawn before and after each button text
 static const int kButtonPadding = 1;
 
-bool MessageBox::inUse_ = false;
-alignas(MessageBox) static unsigned char MessageBoxStorage[sizeof(MessageBox)];
-void *MessageBox::storage_ = MessageBoxStorage;
-
 MessageBox *MessageBox::Create(View &view, const char *title, const char *message, int btnFlags, int defaultFlag) {
-  if (inUse_) {
-    auto *existing = reinterpret_cast<MessageBox *>(storage_);
-    existing->~MessageBox();
-    inUse_ = false;
-  }
-  inUse_ = true;
-  return new (storage_) MessageBox(view, title, message, btnFlags, defaultFlag);
+  return new (ModalStorage::Acquire<MessageBox>()) MessageBox(view, title, message, btnFlags, defaultFlag);
 }
 
 MessageBox *MessageBox::Create(View &view, const char *title, const char *message, const char *message2, int btnFlags,
                                int defaultFlag) {
-  if (inUse_) {
-    auto *existing = reinterpret_cast<MessageBox *>(storage_);
-    existing->~MessageBox();
-    inUse_ = false;
-  }
-  inUse_ = true;
-  return new (storage_) MessageBox(view, title, message, message2, btnFlags, defaultFlag);
+  return new (ModalStorage::Acquire<MessageBox>()) MessageBox(view, title, message, message2, btnFlags, defaultFlag);
 }
 
 MessageBox::MessageBox(View &view, const char *title, const char *message, int btnFlags, int defaultFlag)
@@ -91,8 +76,7 @@ MessageBox::~MessageBox() {
 }
 
 void MessageBox::Destroy() {
-  this->~MessageBox();
-  inUse_ = false;
+  ModalStorage::Destroy(this);
 }
 
 void MessageBox::DrawView() {

@@ -102,9 +102,6 @@ private:
 
   static bool isImplemented(GeneratorType type);
 
-  static bool inUse_;
-  static void *storage_;
-
   GeneratorType type_ = GT_DRUM;
   uint8_t target_ = 0; // DrumGenerator::Target
 

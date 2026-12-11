@@ -28,8 +28,8 @@
 // and pressing the arrows edits the focused row (LEFT/RIGHT by 1, UP/DOWN by
 // 16).
 //
-// Subclasses keep the "static storage + placement new" Create()/Destroy()
-// pattern of the other modals, the base can't know their size.
+// Subclasses keep the Create()/Destroy() pattern of the other modals (placement new into ModalStorage), the base
+// can't know their size.
 class WizardModal : public ModalView {
 public:
   enum ReturnCode { WM_CANCEL = 0, WM_ACCEPT = 1 };

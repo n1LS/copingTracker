@@ -8,6 +8,7 @@
 
 #include "TextInputModal.h"
 #include "Application/AppWindow.h"
+#include "Application/Views/BaseClasses/ModalStorage.h"
 #include "Foundation/Constants/SpecialCharacters.h"
 #include <new>
 
@@ -46,18 +47,8 @@ static const char *kLastRow = ".56789";
 #define SPACE_COLS 5
 #define SPACE_LABEL "  SPACE  "
 
-bool TextInputModal::inUse_ = false;
-alignas(TextInputModal) static unsigned char TextInputModalStorage[sizeof(TextInputModal)];
-void *TextInputModal::storage_ = TextInputModalStorage;
-
 TextInputModal *TextInputModal::Create(View &view, const char *label, const char *initialValue, uint8_t maxLength) {
-  if (inUse_) {
-    auto *existing = reinterpret_cast<TextInputModal *>(storage_);
-    existing->~TextInputModal();
-    inUse_ = false;
-  }
-  inUse_ = true;
-  return new (storage_) TextInputModal(view, label, initialValue, maxLength);
+  return new (ModalStorage::Acquire<TextInputModal>()) TextInputModal(view, label, initialValue, maxLength);
 }
 
 TextInputModal::TextInputModal(View &view, const char *label, const char *initialValue, uint8_t maxLength)
@@ -92,8 +83,7 @@ TextInputModal::~TextInputModal() {
 }
 
 void TextInputModal::Destroy() {
-  this->~TextInputModal();
-  inUse_ = false;
+  ModalStorage::Destroy(this);
 }
 
 uint8_t TextInputModal::columnsInRow(uint8_t row) const {

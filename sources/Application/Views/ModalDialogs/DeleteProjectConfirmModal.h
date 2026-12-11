@@ -40,9 +40,6 @@ private:
   DeleteProjectConfirmModal(View &view, const char *projectName);
   void UpdateProgress_();
 
-  static bool inUse_;
-  static void *storage_;
-
   etl::string<MAX_PROJECT_NAME_LENGTH + 12> projectLine_;
   uint16_t currentMask_ = 0;
   unsigned long holdStartMs_ = 0;

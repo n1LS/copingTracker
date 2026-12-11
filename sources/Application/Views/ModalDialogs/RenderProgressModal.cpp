@@ -11,6 +11,7 @@
 
 #include "RenderProgressModal.h"
 #include "Application/Player/Player.h"
+#include "Application/Views/BaseClasses/ModalStorage.h"
 #include "Foundation/Constants/SpecialCharacters.h"
 #include <new>
 
@@ -27,18 +28,8 @@ static const char *messages[20] = {
     "Almost there" char_indicator_ellipsis_s,  "Finishing up" char_indicator_ellipsis_s,
 };
 
-bool RenderProgressModal::inUse_ = false;
-alignas(RenderProgressModal) static unsigned char RenderProgressModalStorage[sizeof(RenderProgressModal)];
-void *RenderProgressModal::storage_ = RenderProgressModalStorage;
-
 RenderProgressModal *RenderProgressModal::Create(View &view, const char *title, const char *message, Readout readout) {
-  if (inUse_) {
-    auto *existing = reinterpret_cast<RenderProgressModal *>(storage_);
-    existing->~RenderProgressModal();
-    inUse_ = false;
-  }
-  inUse_ = true;
-  return new (storage_) RenderProgressModal(view, title, message, readout);
+  return new (ModalStorage::Acquire<RenderProgressModal>()) RenderProgressModal(view, title, message, readout);
 }
 
 RenderProgressModal::RenderProgressModal(View &view, const char *title, const char *message, Readout readout)
@@ -51,8 +42,7 @@ RenderProgressModal::~RenderProgressModal() {
 }
 
 void RenderProgressModal::Destroy() {
-  this->~RenderProgressModal();
-  inUse_ = false;
+  ModalStorage::Destroy(this);
 }
 
 void RenderProgressModal::onCancel() {

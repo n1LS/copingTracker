@@ -65,9 +65,5 @@ protected:
   int selected_;
   // ENTER was pressed while this dialog was open (see ButtonUp)
   bool enterDown_ = false;
-
-private:
-  static bool inUse_;
-  static void *storage_;
 };
 #endif

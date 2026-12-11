@@ -11,25 +11,16 @@
 
 #include "SampleEditProgressModal.h"
 #include "Application/Instruments/SampleEditAction.h"
+#include "Application/Views/BaseClasses/ModalStorage.h"
 #include "System/System/System.h"
 #include <new>
 
 // How long one UI update may spend on the edit before it hands back to the UI
 static constexpr uint32_t kStepBudgetMs = 20;
 
-bool SampleEditProgressModal::inUse_ = false;
-alignas(SampleEditProgressModal) static unsigned char SampleEditProgressModalStorage[sizeof(SampleEditProgressModal)];
-void *SampleEditProgressModal::storage_ = SampleEditProgressModalStorage;
-
 SampleEditProgressModal *SampleEditProgressModal::Create(View &view, const char *title, const char *status,
                                                          SampleEditAction &action) {
-  if (inUse_) {
-    auto *existing = reinterpret_cast<SampleEditProgressModal *>(storage_);
-    existing->~SampleEditProgressModal();
-    inUse_ = false;
-  }
-  inUse_ = true;
-  return new (storage_) SampleEditProgressModal(view, title, status, action);
+  return new (ModalStorage::Acquire<SampleEditProgressModal>()) SampleEditProgressModal(view, title, status, action);
 }
 
 SampleEditProgressModal::SampleEditProgressModal(View &view, const char *title, const char *status,
@@ -43,8 +34,7 @@ SampleEditProgressModal::~SampleEditProgressModal() {
 }
 
 void SampleEditProgressModal::Destroy() {
-  this->~SampleEditProgressModal();
-  inUse_ = false;
+  ModalStorage::Destroy(this);
 }
 
 void SampleEditProgressModal::onCancel() {

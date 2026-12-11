@@ -37,9 +37,6 @@ private:
   void onCancel();
 
   SampleEditAction &action_;
-
-  static bool inUse_;
-  static void *storage_;
 };
 
 #endif // _SAMPLE_EDIT_PROGRESS_MODAL_H_

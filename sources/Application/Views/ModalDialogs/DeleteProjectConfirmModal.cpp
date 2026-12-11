@@ -12,6 +12,7 @@
 #include "DeleteProjectConfirmModal.h"
 #include "Application/AppWindow.h"
 #include "Application/Utils/DrawUtils.h"
+#include "Application/Views/BaseClasses/ModalStorage.h"
 #include "Application/Views/ModalDialogs/MessageBox.h"
 #include "System/System/System.h"
 #include <algorithm>
@@ -20,19 +21,8 @@
 #define DELETE_HOLDmask_ (BM_ALT | BM_PLAY | BM_EDIT)
 #define DELETE_HOLD_DURATION_MS 2000
 
-bool DeleteProjectConfirmModal::inUse_ = false;
-alignas(
-    DeleteProjectConfirmModal) static unsigned char DeleteProjectConfirmModalStorage[sizeof(DeleteProjectConfirmModal)];
-void *DeleteProjectConfirmModal::storage_ = DeleteProjectConfirmModalStorage;
-
 DeleteProjectConfirmModal *DeleteProjectConfirmModal::Create(View &view, const char *name) {
-  if (inUse_) {
-    auto *existing = reinterpret_cast<DeleteProjectConfirmModal *>(storage_);
-    existing->~DeleteProjectConfirmModal();
-    inUse_ = false;
-  }
-  inUse_ = true;
-  return new (storage_) DeleteProjectConfirmModal(view, name);
+  return new (ModalStorage::Acquire<DeleteProjectConfirmModal>()) DeleteProjectConfirmModal(view, name);
 }
 
 DeleteProjectConfirmModal::DeleteProjectConfirmModal(View &view, const char *projectName)
@@ -45,8 +35,7 @@ DeleteProjectConfirmModal::~DeleteProjectConfirmModal() {
 }
 
 void DeleteProjectConfirmModal::Destroy() {
-  this->~DeleteProjectConfirmModal();
-  inUse_ = false;
+  ModalStorage::Destroy(this);
 }
 
 void DeleteProjectConfirmModal::UpdateProgress_() {

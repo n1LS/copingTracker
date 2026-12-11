@@ -69,9 +69,6 @@ private:
   // spans several columns, every other cell is one character wide.
   void cellGeometry(uint8_t row, uint8_t col, int &x, int &width) const;
 
-  static bool inUse_;
-  static void *storage_;
-
   etl::string<MAX_TEXT_INPUT_LENGTH> value_;
   etl::string<MAX_TEXT_INPUT_LABEL_LENGTH> label_;
 

@@ -37,9 +37,6 @@ private:
 
   Readout readout_;
   SongRenderProgress progress_;
-
-  static bool inUse_;
-  static void *storage_;
 };
 
 #endif // _RENDER_PROGRESS_MODAL_H_

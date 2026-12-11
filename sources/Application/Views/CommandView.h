@@ -37,9 +37,6 @@ protected:
 private:
   void ProcessSelection(ButtonMask mask);
 
-  static bool inUse_;
-  static void *storage_;
-
   int index_ = 0;
 };
 

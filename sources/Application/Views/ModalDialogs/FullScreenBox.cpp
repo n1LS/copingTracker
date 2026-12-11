@@ -9,32 +9,17 @@
  */
 
 #include "FullScreenBox.h"
+#include "Application/Views/BaseClasses/ModalStorage.h"
 #include <Application/AppWindow.h>
 #include <new>
 
-static bool inUse = false;
-alignas(FullScreenBox) static unsigned char FullScreenBoxStorage[sizeof(FullScreenBox)];
-static void *storage = FullScreenBoxStorage;
-
 FullScreenBox *FullScreenBox::Create(View &view, const char *title, const char *message, int btnFlags) {
-  if (inUse) {
-    auto *existing = reinterpret_cast<FullScreenBox *>(storage);
-    existing->~FullScreenBox();
-    inUse = false;
-  }
-  inUse = true;
-  return new (storage) FullScreenBox(view, title, message, btnFlags);
+  return new (ModalStorage::Acquire<FullScreenBox>()) FullScreenBox(view, title, message, btnFlags);
 }
 
 FullScreenBox *FullScreenBox::Create(View &view, const char *title, const char *message, const char *message2,
                                      int btnFlags) {
-  if (inUse) {
-    auto *existing = reinterpret_cast<FullScreenBox *>(storage);
-    existing->~FullScreenBox();
-    inUse = false;
-  }
-  inUse = true;
-  return new (storage) FullScreenBox(view, title, message, message2, btnFlags);
+  return new (ModalStorage::Acquire<FullScreenBox>()) FullScreenBox(view, title, message, message2, btnFlags);
 }
 
 FullScreenBox::FullScreenBox(View &view, const char *title, const char *message, int btnFlags)
@@ -48,8 +33,7 @@ FullScreenBox::FullScreenBox(View &view, const char *title, const char *message,
 FullScreenBox::~FullScreenBox() {};
 
 void FullScreenBox::Destroy() {
-  this->~FullScreenBox();
-  inUse = false;
+  ModalStorage::Destroy(this);
 }
 
 void FullScreenBox::DrawView() {

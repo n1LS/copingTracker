@@ -10,6 +10,7 @@
 #include "Application/AppWindow.h"
 #include "Application/Instruments/InstrumentBank.h"
 #include "Application/Model/Scale.h"
+#include "Application/Views/BaseClasses/ModalStorage.h"
 #include "Foundation/Constants/SpecialCharacters.h"
 #include "System/Console/nanoprintf.h"
 #include <algorithm>
@@ -29,18 +30,8 @@ static const int kChordWidth = 9;
 static const uint8_t kStyleCount = sizeof(kStyleNames) / sizeof(kStyleNames[0]);
 static const uint8_t kFeelCount = sizeof(kFeelNames) / sizeof(kFeelNames[0]);
 
-bool GeneratorWizardModal::inUse_ = false;
-alignas(GeneratorWizardModal) static unsigned char GeneratorWizardModalStorage[sizeof(GeneratorWizardModal)];
-void *GeneratorWizardModal::storage_ = GeneratorWizardModalStorage;
-
 GeneratorWizardModal *GeneratorWizardModal::Create(View &view, InstrumentBank *bank) {
-  if (inUse_) {
-    auto *existing = reinterpret_cast<GeneratorWizardModal *>(storage_);
-    existing->~GeneratorWizardModal();
-    inUse_ = false;
-  }
-  inUse_ = true;
-  return new (storage_) GeneratorWizardModal(view, bank);
+  return new (ModalStorage::Acquire<GeneratorWizardModal>()) GeneratorWizardModal(view, bank);
 }
 
 GeneratorWizardModal::GeneratorWizardModal(View &view, InstrumentBank *bank) : WizardModal(view), bank_(bank) {
@@ -94,8 +85,7 @@ GeneratorWizardModal::~GeneratorWizardModal() {
 }
 
 void GeneratorWizardModal::Destroy() {
-  this->~GeneratorWizardModal();
-  inUse_ = false;
+  ModalStorage::Destroy(this);
 }
 
 // --- data --------------------------------------------------------------------
