@@ -9,7 +9,7 @@
 #define char_battery_full_s "\x81"
 #define char_battery_half_s "\x82"
 #define char_battery_empty_s "\x83"
-#define char_symbol_charging_s "\xC6"
+
 #define char_battery_charging1_s "\x84"
 #define char_battery_charging2_s "\x85"
 #define char_battery_right_s "\x86"
@@ -162,7 +162,9 @@
 
 #define char_upper_cursor_s "\xCF"
 
-#define char_dotted_arrow_left_s "\xC6"
+#define char_dotted_arrow_left_s "\xA0"
+#define char_dotted_arrow_right_s "\xA1"
+
 #define char_back_s "\xC7"
 
 #define char_file_folder_s "\xD0"

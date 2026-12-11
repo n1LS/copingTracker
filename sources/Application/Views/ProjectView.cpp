@@ -332,14 +332,14 @@ void ProjectView::Reset() {
 
 void ProjectView::drawTitleText() {
   Variable *v = viewData_->project_->FindVariable(Token::VarProjectName);
-  const char *name = v->GetString().c_str();
+  const auto name = v->GetString();
 
   char buffer[SCREEN_WIDTH + 1];
   const int width = INDICATOR_PLAY_STATUS_X - 11;
 
-  npf_snprintf(buffer, sizeof(buffer), "Workspace %-*.*s", width, width, name);
+  npf_snprintf(buffer, sizeof(buffer), "Workspace %-*.*s", width, width, name.c_str());
 
-  if (strlen(name) > width)
+  if (name.size() > width)
     buffer[10 + width - 1] = CHAR(char_indicator_ellipsis_s);
 
   DrawTitle(buffer);

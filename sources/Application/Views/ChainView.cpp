@@ -1113,7 +1113,7 @@ void ChainView::drawPhrasePreview(uint8_t phrase) {
     }
 
     if (played != note) {
-      DrawChar(pos.x_ + 3, pos.y_, CHAR(char_key_right_s));
+      DrawChar(pos.x_ + 3, pos.y_, CHAR(char_dotted_arrow_right_s));
     }
 
     DrawString(pos.x_ + 4, pos.y_, noteText);
