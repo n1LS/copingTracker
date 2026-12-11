@@ -18,6 +18,7 @@
 #include "Adapters/copingTracker/midi/picoTrackerMidiService.h"
 #include "Adapters/copingTracker/system/picoTrackerSamplePool.h"
 #include "Adapters/copingTracker/timer/picoTrackerTimer.h"
+#include "Adapters/copingTracker/usb/usb_audio.h"
 #include "Application/Commands/NodeList.h"
 #include "Application/Model/Config.h"
 #include "Application/Player/SyncMaster.h"
@@ -51,10 +52,11 @@ int picoTrackerSystem::MainLoop() {
   return eventManager_->MainLoop();
 }
 
-void tud_cdc_line_state_cb(uint8_t itf, bool dtr, bool rts) {
-  (void)itf;
-  (void)rts;
+// With USB audio out the USB stack, and with it this callback, runs in an interrupt (see usb_audio.h). The mirror
+// UI sends the whole screen when it connects, that is put off to the main loop then: -1 nothing, else the dtr state
+static volatile int8_t deferredLineState_ = -1;
 
+static void cdcLineStateChanged(bool dtr) {
   if (dtr) {
     // Host application opened the serial port - connection established
     Trace::Log("USB_CDC", "Host connected (DTR set)");
@@ -64,6 +66,26 @@ void tud_cdc_line_state_cb(uint8_t itf, bool dtr, bool rts) {
     Trace::Log("USB_CDC", "Host disconnected (DTR cleared)");
     picoTrackerGUIWindowImp::instance_->mirrorUIConnectionChanged(false);
   }
+}
+
+void tud_cdc_line_state_cb(uint8_t itf, bool dtr, bool rts) {
+  (void)itf;
+  (void)rts;
+
+  if (usb_audio_enabled()) {
+    deferredLineState_ = dtr ? 1 : 0;
+    return;
+  }
+  cdcLineStateChanged(dtr);
+}
+
+void picoTrackerSystem::ProcessDeferredUSB() {
+  const int8_t state = deferredLineState_;
+  if (state < 0) {
+    return;
+  }
+  deferredLineState_ = -1;
+  cdcLineStateChanged(state != 0);
 }
 
 static bool pollForValidSDCard() {
@@ -113,6 +135,10 @@ void picoTrackerSystem::Boot(int argc, char **argv) {
   // installed in order to apply midi settings read from the config file
   alignas(picoTrackerMidiService) static char midiMemBuf[sizeof(picoTrackerMidiService)];
   MidiService::Install(new (midiMemBuf) picoTrackerMidiService());
+
+  // The config file is on the card, so only now it is known whether the audio goes out by USB. That is part of
+  // the USB descriptors, the device was kept disconnected from the host until here (see main).
+  usb_start(Config::GetInstance()->GetValue(Token::VarAudioOut) != AUDIO_OUT_TRS);
 
   // Install Sound
   AudioSettings hint;
@@ -206,6 +232,8 @@ void picoTrackerSystem::SystemBootloader() {
 }
 
 void picoTrackerSystem::SystemReboot() {
+  // let go of the bus, so the host sees the device leave: it may come back with other interfaces (audio out)
+  tud_disconnect();
   platform_reboot();
 }
 

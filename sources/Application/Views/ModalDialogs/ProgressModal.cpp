@@ -65,20 +65,28 @@ void ProgressModal::OnFocus() {
 void ProgressModal::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   (void)mask;
   if (newButton == BM_ENTER) {
-    if (!done_) {
-      if (!cancelable_) {
-        return;
-      }
-      if (cancelHandler_.is_valid()) {
-        cancelHandler_();
-      }
+    // the cancel happens on release, pressing alone only shows the button pressed
+    if (!done_ && !cancelable_) {
+      return;
     }
-    EndModal(0);
-    return; // Return early to prevent setting dirty flag unnecessarily
+    enterDown_ = true;
   }
 
   // Only set dirty if we didn't handle the button press
   isDirty_ = true;
+}
+
+void ProgressModal::ButtonUp(ButtonMask button, ButtonMask mask) {
+  (void)mask;
+  // only a press that happened inside the dialog acts on it, not the release of the ENTER that opened it
+  if ((button == BM_ENTER) && enterDown_) {
+    enterDown_ = false;
+    if (!done_ && cancelable_ && cancelHandler_.is_valid()) {
+      cancelHandler_();
+    }
+    // dismiss on release, so the ENTER release does not reach the view below
+    EndModal(0);
+  }
 }
 
 void ProgressModal::AnimationUpdate() {
@@ -94,7 +102,7 @@ void ProgressModal::AnimationUpdate() {
 
   // action button, blanked while the work can not be stopped
   if (done_ || cancelable_) {
-    DrawButton(x + 6, y + 10, done_ ? "  OK  " : "Cancel", true, Theme::Dialog::bg);
+    DrawButton(x + 6, y + 10, done_ ? "  OK  " : "Cancel", true, enterDown_, Theme::Dialog::bg);
     focusRect_ = GUIRect(x + 6, y + 10, 8, 1);
   } else {
     DrawString(x + 6, y + 10, "        ");
@@ -103,6 +111,8 @@ void ProgressModal::AnimationUpdate() {
   // status line
   char buf[17];
   npf_snprintf(buf, sizeof(buf), "%-16.16s", status_.c_str());
+  SetBackgroundColor(Theme::Dialog::bg);
+  SetColor(Theme::Dialog::fg);
   DrawString(x + 2, y + 4, buf);
 }
 

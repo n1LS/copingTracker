@@ -52,6 +52,10 @@ void UIField::SetActive(bool active) {
   active_ = active;
 }
 
+bool UIField::IsActive() {
+  return active_;
+}
+
 int UIField::DrawLabeledField(GUIWindow &w, GUIPoint position, char *buffer, int subSelectionOffset,
                               int subSelectionLength) {
   w.SetBackgroundColor(backgroundColor_);
@@ -96,7 +100,7 @@ int UIField::DrawLabeledField(GUIWindow &w, GUIPoint position, char *buffer, int
   } else {
     // unfocused value drawing
 
-    w.SetColor(fieldConfig_.color);
+    w.SetColor(active_ ? fieldConfig_.color : fieldConfig_.inactiveColor);
     w.SetBackgroundColor(fieldConfig_.backgroundColor);
     w.DrawString(position.x_, position.y_, buffer);
   }

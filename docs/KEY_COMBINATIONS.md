@@ -641,6 +641,11 @@ autosave file of the project; with a new name it first checks that no project ha
 | `PLAY` | chord | Start song playback |
 | bare arrows | chord | Field navigation (§2.1) |
 
+The **Audio out** field (device only) selects where the audio goes: **TRS** (the headphone / line output), **USB** (the device is a
+USB audio input of the computer: UAC2, 44.1 kHz, stereo, 16 bit; the TRS output is silent then) or **TRS+USB** (both at once). It is part of how the device shows
+up on USB, so it is applied at boot: changing the field (`ENTER + LEFT / RIGHT`) asks "Reboot and lose changes?", **Yes** saves the
+device config and reboots, **No** takes the change back.
+
 ### 4.5 `ThemeView` (`Views/ThemeView.cpp`)
 
 | Combination | Type | Action |
@@ -706,10 +711,10 @@ Extends `FileListView` (see §2.3) with its own buttons:
 | `PLAY + ALT` | chord | **Import** selected sample (SD list); in the pool list **Load**: the sample is handed to the instrument without copying (only when opened from the instrument view) |
 | `PLAY` alone | chord | Preview selected sample (hold to stream; **release stops**) |
 | `NAV` double tap | tap | Switch source: SD card sample library ↔ project sample pool; the title shows `Import Sample (SD)` or `Import Sample (Pool)` |
-| `ENTER` | chord | `HandleEnter()` — depends on selected bottom button: open dir / import / edit |
-| `LEFT / RIGHT` | chord | Change selected bottom button (e.g. dirs / import / edit) |
+| `ENTER` | chord | `HandleEnter()` — depends on selected bottom tab: open dir / import / edit |
+| `LEFT / RIGHT` | chord | Change selected bottom tab (e.g. dirs / import / edit) |
 
-The bottom buttons are `Import` / `Edit` in the SD list and `Load` / `Edit` / `Remove` in the pool list (`Load` only when opened from the instrument view). `Load` assigns the pool sample to the instrument like `Import` does, without copying a file.
+The bottom tabs (drawn like the action tabs of `SelectProjectView`) are `Import` / `Edit` in the SD list and `Load` / `Edit` / `Remove` in the pool list (`Load` only when opened from the instrument view). `Load` assigns the pool sample to the instrument like `Import` does, without copying a file.
 | `ENTER` held | chord | Enter is consumed (prevents dir-enter on release while held) |
 
 

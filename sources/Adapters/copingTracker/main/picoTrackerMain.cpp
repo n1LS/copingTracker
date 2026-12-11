@@ -44,6 +44,9 @@ int main(int argc, char *argv[]) {
 
   // Normal mode: Initialise TinyUSB
   tusb_init();
+  // The descriptors depend on the audio out setting of the config file, so the device stays disconnected (the
+  // host does not see it) until the SD card has been read: usb_start() in picoTrackerSystem::Boot().
+  tud_disconnect();
 
   // Do remaining pT init, this needs to be done *after* above hardware and
   // tinyusb subsystem init

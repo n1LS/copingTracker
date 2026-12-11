@@ -19,6 +19,7 @@
 #include "Application/Views/SampleEditorView.h"
 #include "Externals/etl/include/etl/string.h"
 #include "Externals/etl/include/etl/to_string.h"
+#include "Foundation/Constants/GraphicCharacters.h"
 #include "Foundation/Constants/SpecialCharacters.h"
 #include "System/Console/Trace.h"
 #include "ViewUtils.h"
@@ -175,7 +176,10 @@ void SampleImportView::PrepareItemDrawing(int index, bool isSelected, Color *fg,
       *fg = Theme::FileList::directory;
     }
   } else {
-    symbol = CHAR(char_file_file_s);
+    // single cycle waveforms get their own icon
+    unsigned fileIndex = MemoryPool::FileList()[index];
+    bool singleCycle = GetFileSystem()->getFileSize(fileIndex) <= SINGLE_CYCLE_MAX_SAMPLE_SIZE;
+    symbol = singleCycle ? CHAR(char_file_cycle_s) : CHAR(char_file_wave_s);
     if (!isSelected) {
       *fg = Theme::FileList::file;
     }
@@ -186,30 +190,59 @@ void SampleImportView::PrepareItemDrawing(int index, bool isSelected, Color *fg,
   npf_snprintf(buffer, SCREEN_WIDTH, "%c %-*.*s", symbol, len, len, temp);
 }
 
-void SampleImportView::GetStatusInfo(char *buffer, size_t bufferSize) {
-  auto fs = GetFileSystem();
-  uint32_t availableSpace = SamplePool::GetInstance()->GetAvailableSampleStorageSpace();
-
-  uint32_t filesize = 0;
-  if (!IsEmpty()) {
-    unsigned fileIndex = MemoryPool::FileList()[GetCurrentIndex()];
-    // only get file size if it's a file not a dir
-    if (fs->getFileType(fileIndex) == PFT_FILE) {
-      filesize = (uint32_t)fs->getFileSize(fileIndex);
-    }
+static void FormatSize(char *buffer, size_t bufferSize, uint32_t size) {
+  if (size < 1024) {
+    npf_snprintf(buffer, bufferSize, "%d B", size);
+  } else if (size < 1024 * 1024) {
+    npf_snprintf(buffer, bufferSize, "%.1f kB", size / 1024.0f);
+  } else {
+    npf_snprintf(buffer, bufferSize, "%.2f MB", size / (1024.0f * 1024.0f));
   }
-
-  npf_snprintf(buffer, bufferSize, "Size: %i/%i", filesize, availableSpace);
 }
 
 void SampleImportView::DrawView() {
   FileListView::DrawView();
 
-  char buffer[33];
-  GetStatusInfo(buffer, sizeof(buffer));
+  // the tabs are on the last row, the two rows above show the size of the selected file and the sample pool usage
+  const int fileRow = SCREEN_HEIGHT - 3;
+  const int poolRow = SCREEN_HEIGHT - 2;
+
+  uint32_t fileSize = 0;
+  if (!IsEmpty()) {
+    auto fs = GetFileSystem();
+    unsigned fileIndex = MemoryPool::FileList()[GetCurrentIndex()];
+    if (fs->getFileType(fileIndex) == PFT_FILE) {
+      fileSize = (uint32_t)fs->getFileSize(fileIndex);
+    }
+  }
+
+  SamplePool *pool = SamplePool::GetInstance();
+  const uint32_t total = pool->GetTotalSampleStorageSpace();
+  const uint32_t available = pool->GetAvailableSampleStorageSpace();
+  const uint32_t used = total > available ? total - available : 0;
+  const uint8_t percentUsed = total > 0 ? static_cast<uint8_t>((static_cast<uint64_t>(used) * 100) / total) : 0;
+
+  char sizeStr[16];
+  FormatSize(sizeStr, sizeof(sizeStr), fileSize);
+
+  char line[SCREEN_WIDTH + 1];
+  npf_snprintf(line, sizeof(line), "%-*s", SCREEN_WIDTH, sizeStr);
+
   SetColor(Theme::View::inactive);
   SetBackgroundColor(Theme::View::bg);
-  DrawString(0, SCREEN_HEIGHT - 2, buffer);
+  DrawString(1, fileRow, line);
+
+  // used / total in kB on the left, the usage bar graph right aligned
+  const int barWidth = 10;
+  char usage[SCREEN_WIDTH + 1];
+  npf_snprintf(usage, sizeof(usage), "%u/%u kB", static_cast<unsigned>(used / 1024),
+               static_cast<unsigned>(total / 1024));
+  npf_snprintf(line, sizeof(line), "%-*.*s", SCREEN_WIDTH - barWidth, SCREEN_WIDTH - barWidth, usage);
+  DrawString(1, poolRow, line);
+
+  char barGraph[barWidth + 1];
+  horizontal_bar_graph_10(barGraph, percentUsed);
+  DrawString(SCREEN_WIDTH - barWidth - 1, poolRow, barGraph, fGraphic);
 }
 
 void SampleImportView::DrawButtons(int selectedButton) {
@@ -223,16 +256,16 @@ void SampleImportView::DrawButtons(int selectedButton) {
   }
 
   if (!inProjectSampleDir_) {
-    x += DrawButton(x, y, "Import", selectedButton_ == 0);
-    DrawButton(x, y, "Edit", selectedButton_ == 1);
+    x += DrawTab(x, y, "Import", selectedButton_ == 0);
+    DrawTab(x, y, "Edit", selectedButton_ == 1);
   } else {
     // Load (only when the sample goes to an instrument) / Edit / Remove
     int first = poolLoadAvailable() ? 0 : 1;
     if (poolLoadAvailable()) {
-      x += DrawButton(x, y, "Load", selectedButton_ == 0);
+      x += DrawTab(x, y, "Load", selectedButton_ == 0);
     }
-    x += DrawButton(x, y, "Edit", selectedButton_ == 1 - first);
-    DrawButton(x, y, "Remove", selectedButton_ == 2 - first);
+    x += DrawTab(x, y, "Edit", selectedButton_ == 1 - first);
+    DrawTab(x, y, "Remove", selectedButton_ == 2 - first);
   }
 }
 

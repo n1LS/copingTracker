@@ -36,6 +36,10 @@ uint32_t HostSamplePool::GetAvailableSampleStorageSpace() {
   return MAX_POOL_SIZE - totalUsed_;
 }
 
+uint32_t HostSamplePool::GetTotalSampleStorageSpace() {
+  return MAX_POOL_SIZE;
+}
+
 void HostSamplePool::updateStatus(uint32_t current, uint32_t total, const char *message) {
   if (message) {
     Trace::Debug("SamplePool: [%u/%u] %s", current, total, message);

@@ -24,6 +24,8 @@ public:
   static void Boot(int argc, char **argv);
   static void Shutdown();
   static int MainLoop();
+  // The USB callbacks that were put off to the main loop, see tud_cdc_line_state_cb
+  static void ProcessDeferredUSB();
 
 public: // System implementation
   virtual unsigned long GetClock();

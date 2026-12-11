@@ -48,16 +48,13 @@ protected:
   // Custom item drawing
   void PrepareItemDrawing(int index, bool isSelected, Color *fg, Color *bg, char *buffer, size_t bufferSize) override;
 
-  // Custom status info (file size + storage indicator)
-  void GetStatusInfo(char *buffer, size_t bufferSize);
-
   // Called after directory setup completes
   void OnDirectorySetup() override;
 
   // Override OnFocus to handle dual directory mode
   void OnFocus() override;
 
-  // Custom button drawing (for import/project mode buttons)
+  // Custom action tab drawing (import / project pool mode tabs)
   void DrawButtons(int selectedButton) override;
 
   // Handle custom button actions (return true if handled)

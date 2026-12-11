@@ -49,6 +49,7 @@ public:
   bool RemoveSample(const char *name, const char *projectName);
   virtual bool CheckSampleFits(int sampleSize) = 0;
   virtual uint32_t GetAvailableSampleStorageSpace() = 0;
+  virtual uint32_t GetTotalSampleStorageSpace() = 0;
   virtual bool unloadSample(uint32_t i) = 0;
   virtual void DefragmentAfterRemove(int removedIndex);
   int8_t ReloadSample(uint8_t index, const char *name);

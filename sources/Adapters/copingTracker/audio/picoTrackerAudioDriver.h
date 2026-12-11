@@ -63,5 +63,10 @@ private:
   int volume_;
   uint32_t startTime_;
   unsigned int pioOffset_;
+  // the audio goes to the USB host (as well as or instead of the TRS output), see usb_audio.h
+  bool usbOut_ = false;
+
+  // starts the DMA transfer of a chunk of stereo frames, the one place that does
+  void playChunk(const void *frames, uint32_t frameCount);
 };
 #endif

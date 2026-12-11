@@ -170,7 +170,7 @@ void SelectProjectView::PrepareItemDrawing(int index, bool isSelected, Color *fg
 
   bool isCurrent = strcmp(temp, currentProject) == 0;
 
-  uint8_t symbol = isCurrent ? CHAR(char_playback_play_s) : ' ';
+  uint8_t symbol = CHAR(isCurrent ? char_playback_play_s : char_file_project_s);
 
   int len = FILE_LIST_LINE_LENGTH - 2;
   npf_snprintf(buffer, bufferSize, "%c %-*.*s", symbol, len, len, temp);

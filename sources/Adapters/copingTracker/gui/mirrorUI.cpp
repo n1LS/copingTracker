@@ -12,6 +12,8 @@
 #include "chargfx.h"
 #include "mirrorUIProtocol.h"
 #include "tusb.h"
+#include "usb_audio.h"
+#include "usb_utils.h"
 #include <cstdint>
 
 static mirrorUICommand command_;
@@ -36,12 +38,15 @@ void mirrorUI_sendCommand(mirrorUICommand *command) {
   uint32_t total = command->payloadSize;
   uint32_t i = 0;
 
+  // usb_lock: with USB audio out the USB stack runs in an interrupt, see usb_audio.h
   while (i < total) {
-    tud_task(); // keep USB stack alive
+    handleUSBInterrupts(); // keep USB stack alive
 
+    usb_lock();
     uint32_t avail = tud_cdc_write_available();
     if (avail == 0) {
       tud_cdc_write_flush();
+      usb_unlock();
       continue;
     }
 
@@ -50,17 +55,22 @@ void mirrorUI_sendCommand(mirrorUICommand *command) {
       n = avail;
 
     uint32_t written = tud_cdc_write(command->payload + i, n);
+    usb_unlock();
 
     if (written == 0) {
-      tud_task();
+      handleUSBInterrupts();
+      usb_lock();
       tud_cdc_write_flush();
+      usb_unlock();
       continue;
     }
 
     i += written;
   }
 
+  usb_lock();
   tud_cdc_write_flush(); // flush once at end
+  usb_unlock();
 }
 
 // Emit the run of characters accumulated in command_.payload. The payload
@@ -224,9 +234,11 @@ void mirrorUI_processCDCInput() {
     return;
   }
 
+  usb_lock();
   while (tud_cdc_available() && inputBufferIndex < 3) {
     inputBuffer[inputBufferIndex++] = tud_cdc_read_char();
   }
+  usb_unlock();
 
   if (inputBufferIndex == 3) {
     uint8_t commandType = inputBuffer[0];

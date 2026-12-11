@@ -10,6 +10,7 @@
 
 #include "picoTrackerAudioDriver.h"
 #include "Adapters/copingTracker/platform/platform.h"
+#include "Adapters/copingTracker/usb/usb_audio.h"
 #include "Adapters/copingTracker/utils/utils.h"
 #include "Application/Model/Config.h"
 #include "Services/Midi/MidiService.h"
@@ -111,9 +112,22 @@ static struct pio_program modified_audio_i2s_program = {.instructions = modified
 bool picoTrackerAudioDriver::InitDriver() {
   instance_ = this;
 
+  // With USB audio out the frames go to the USB host as they are played by the I2S output, which keeps running as
+  // the clock of the engine. With USB only, its data line is not given to the PIO and held low instead: the DAC
+  // gets silence. (The audio out of the config is the one the device booted with, a change reboots it.)
+  usbOut_ = usb_audio_enabled();
+  usb_audio_set_source(AUDIO_DMA);
+  const bool trsSilent = usbOut_ && Config::GetInstance()->GetValue(Token::VarAudioOut) == AUDIO_OUT_USB;
+
   // pico audio init
   // Setup GPIOs
-  gpio_set_function(AUDIO_SDATA, GPIO_FUNC_PIO0);
+  if (trsSilent) {
+    gpio_init(AUDIO_SDATA);
+    gpio_put(AUDIO_SDATA, 0);
+    gpio_set_dir(AUDIO_SDATA, GPIO_OUT);
+  } else {
+    gpio_set_function(AUDIO_SDATA, GPIO_FUNC_PIO0);
+  }
   gpio_set_function(AUDIO_BCLK, GPIO_FUNC_PIO0);
   gpio_set_function(AUDIO_LRCLK, GPIO_FUNC_PIO0);
 
@@ -253,7 +267,7 @@ bool picoTrackerAudioDriver::StartDriver() {
   // start DMA here so that any delay in other initialisation
   // (eg. MixerService::Init() in Debug builds) doesn't cause race condition
   // that stops audio dma from starting
-  dma_channel_transfer_from_buffer_now(AUDIO_DMA, miniBlank_, MINI_BLANK_SIZE);
+  playChunk(miniBlank_, MINI_BLANK_SIZE);
 
   picoTracker_sound_pause(0);
   startTime_ = millis();
@@ -266,7 +280,19 @@ void picoTrackerAudioDriver::StopDriver() {
   isPlaying_ = false;
 }
 
+void picoTrackerAudioDriver::playChunk(const void *frames, uint32_t frameCount) {
+  dma_channel_transfer_from_buffer_now(AUDIO_DMA, frames, frameCount);
+  if (usbOut_) {
+    usb_audio_chunk_begin(frames, frameCount);
+  }
+}
+
 void picoTrackerAudioDriver::OnChunkDone() {
+  if (usbOut_) {
+    // the rest of the chunk that was played goes to the USB host, before its buffer is given back to the engine
+    usb_audio_chunk_end();
+  }
+
   if (isPlaying_) {
     // Process MIDI
     MidiService::GetInstance()->Flush();
@@ -280,11 +306,10 @@ void picoTrackerAudioDriver::OnChunkDone() {
 
     int next = (poolPlayPosition_ + 1) % SOUND_BUFFER_COUNT;
     if (pool_[next].empty_) {
-      dma_channel_transfer_from_buffer_now(AUDIO_DMA, miniBlank_, MINI_BLANK_SIZE);
+      playChunk(miniBlank_, MINI_BLANK_SIZE);
     } else {
       poolPlayPosition_ = next;
-      dma_channel_transfer_from_buffer_now(AUDIO_DMA, pool_[poolPlayPosition_].buffer_,
-                                           pool_[poolPlayPosition_].size_ / 4);
+      playChunk(pool_[poolPlayPosition_].buffer_, pool_[poolPlayPosition_].size_ / 4);
     }
 
     // Finally we allow core1 to calculate an additional buffer

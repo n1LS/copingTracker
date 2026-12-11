@@ -46,6 +46,7 @@ public:
   void OnPlayerUpdate(PlayerEventType, unsigned int currentTick) override;
   void OnFocus() override;
   void ButtonDown(ButtonMask newButton, ButtonMask mask) override;
+  void ButtonUp(ButtonMask button, ButtonMask mask) override;
   void AnimationUpdate() override;
 
 protected:
@@ -66,6 +67,7 @@ private:
   uint8_t percent_ = 0;
   uint32_t elapsedSeconds_ = 0;
   bool done_ = false;
+  bool enterDown_ = false;
   bool cancelable_ = true;
 
   static constexpr uint32_t dialogWidth_ = 20;

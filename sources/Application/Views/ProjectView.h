@@ -64,6 +64,13 @@ public:
   virtual void ConfirmedStop(Token source) override;
   void goToSampleImport();
 
+  // Leaving the view with an unsaved rename asks "Save project rename?" first, the navigation continues after the
+  // answer
+  void requestExit(ViewType target, ViewTransition transition);
+  void finishExit();
+  void cancelExit();
+  void discardRename();
+
 private:
   bool canRenderFromFirstSongRow() const;
 
@@ -80,7 +87,7 @@ private:
   etl::vector<UITempoField, 1> tempoField_;
   etl::vector<UIIntVarField, 9> intVarField_;
   etl::vector<UIActionField, 10> actionField_;
-  etl::vector<UIStaticField, 2> staticField_;
+  etl::vector<UIStaticField, 3> staticField_;
   etl::vector<UITextField<MAX_PROJECT_NAME_LENGTH>, 1> textField_;
 
   // References to specific fields that need direct access
@@ -88,6 +95,9 @@ private:
   bool saveAsFlag_ = false;
   etl::string<MAX_PROJECT_NAME_LENGTH> oldProjName_;
 
-  bool CanExit();
+  // navigation waiting for the answer of the rename dialog
+  bool exitPending_ = false;
+  ViewType exitTarget_ = VT_PROJECT;
+  ViewTransition exitTransition_ = vtNone;
 };
 #endif

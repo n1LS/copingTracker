@@ -43,6 +43,25 @@ const char *ThemeImportView::GetEmptyStateMessage() const {
   return "No themes to show";
 }
 
+void ThemeImportView::PrepareItemDrawing(int index, bool isSelected, Color *fg, Color *bg, char *buffer,
+                                         size_t bufferSize) {
+  (void)bufferSize; // Unused - use fixed size
+  char temp[PFILENAME_SIZE];
+  GetFileName(index, temp, PFILENAME_SIZE);
+
+  *bg = Theme::View::Selection::bg(isSelected);
+  *fg = Theme::View::Selection::fg(isSelected);
+
+  bool isDirectory = IsDirectory(index);
+  char symbol = isDirectory ? CHAR(char_file_folder_s) : CHAR(char_file_theme_s);
+  if (!isSelected && !isDirectory) {
+    *fg = Theme::FileList::file;
+  }
+
+  int len = FILE_LIST_LINE_LENGTH - 2;
+  npf_snprintf(buffer, SCREEN_WIDTH, "%c %-*.*s", symbol, len, len, temp);
+}
+
 void ThemeImportView::OnFileSelected(const char *filename) {
   onImportTheme(filename);
 }

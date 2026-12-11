@@ -40,6 +40,19 @@ Rules:
 """
 
 
+# Characters the model returns that are not in cp437, mapped to their replacement. Add new ones here as they show up.
+REPLACEMENTS = {
+    "\u2011": "-",  # non-breaking hyphen (utf-8 \xe2\x80\x91)
+}
+
+
+def sanitize(text):
+    """Replace the known out of charset characters in text coming back from the model."""
+    for char, replacement in REPLACEMENTS.items():
+        text = text.replace(char, replacement)
+    return text
+
+
 def convert(lines, client):
     """Send one release-note item to Groq for editing."""
 
@@ -57,7 +70,7 @@ def convert(lines, client):
         ],
         temperature=0.2,
     )
-    return response.choices[0].message.content.strip().split("\n")
+    return sanitize(response.choices[0].message.content.strip()).split("\n")
 
 
 def wrap_item(text):
@@ -145,22 +158,22 @@ def main():
     todo_index = None
 
     for index, line in enumerate(source_lines):
-        if line.strip() == "Done:":
+        if line.strip() == "# DONE":
             done_index = index
 
-        if line.strip() == "ToDo:":
+        if line.strip() == "# TODO":
             todo_index = index
 
     if done_index is None:
-        print("[WARN] source file does not contain 'Done:'.", file=sys.stderr)
+        print("[WARN] source file does not contain '# DONE'.", file=sys.stderr)
         return 1
 
     if todo_index is None:
-        print("[WARN] source file does not contain 'ToDo:'.",  file=sys.stderr)
+        print("[WARN] source file does not contain '# TODO'.",  file=sys.stderr)
         return 1
 
     if todo_index <= done_index:
-        print("[WARN] 'ToDo:' must appear after 'Done:'.", file=sys.stderr)
+        print("[WARN] '# TODO' must appear after '# DONE'.", file=sys.stderr)
         return 1
 
     done_lines = [line.strip() for line in source_lines[done_index + 1:todo_index] if line.strip()]

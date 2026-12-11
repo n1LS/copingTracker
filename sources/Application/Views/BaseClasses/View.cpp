@@ -679,7 +679,7 @@ void View::SetBackgroundColor(Color cd) {
 }
 
 void View::ClearTextRect(int x, int y, int w, int h) {
-  GUIRect rect(x, y, (x + w), (y + h));
+  GUIRect rect(x, y, w, h);
   w_.ClearTextRect(rect);
 }
 

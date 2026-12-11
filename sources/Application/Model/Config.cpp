@@ -33,6 +33,7 @@
 #define CONFIG(X, A, B, D, E) {Token(X).c_str(), A, X, B, D, E}
 
 static const char *const lineOutOptions[3] = {"HP Low", "HP High", "Line Level"};
+static const char *const audioOutOptions[3] = {"TRS", "USB", "TRS+USB"}; // AudioOutMode
 static const char *const midiDeviceList[MIDI_DEVICE_LEN] = {"Off", "TRS", "USB", "TRS+USB"};
 static const char *const midiSendSync[2] = {"Off", "Send"};
 static const char *const midiClockSyncOptions[2] = {"Internal", "External"};
@@ -86,6 +87,7 @@ static const ConfigParam configParams[] = {
 
     // Device settings with options
     CONFIG(Token::VarLineOut, {.intValue = DEFAULT_LINEOUT}, lineOutOptions, 3, false),
+    CONFIG(Token::VarAudioOut, {.intValue = DEFAULT_AUDIOOUT}, audioOutOptions, 3, false),
     CONFIG(Token::VarMidiDevice, {.intValue = DEFAULT_MIDIDEVICE}, midiDeviceList, 4, false),
     CONFIG(Token::VarMidiSync, {.intValue = DEFAULT_MIDISYNC}, midiSendSync, 2, false),
 #ifndef __PICO__
@@ -127,6 +129,7 @@ Config::Config()
       color15_(Token::VarColor_F, static_cast<int>(ThemeConstants::DEFAULT_COLOR15)),
 
       lineOut_(Token::VarLineOut, lineOutOptions, 3, DEFAULT_LINEOUT),
+      audioOut_(Token::VarAudioOut, audioOutOptions, 3, DEFAULT_AUDIOOUT),
       midiDevice_(Token::VarMidiDevice, midiDeviceList, 4, DEFAULT_MIDIDEVICE),
       midiSync_(Token::VarMidiSync, midiSendSync, 2, DEFAULT_MIDISYNC),
 #ifndef __PICO__
@@ -161,6 +164,7 @@ Config::Config()
   variables_.push_back(&color14_);
   variables_.push_back(&color15_);
   variables_.push_back(&lineOut_);
+  variables_.push_back(&audioOut_);
   variables_.push_back(&midiDevice_);
   variables_.push_back(&midiSync_);
 #ifndef __PICO__

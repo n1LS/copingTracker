@@ -126,8 +126,15 @@ private:
   etl::string<MAX_INSTRUMENT_NAME_LENGTH> exportName_;
   InstrumentType pendingInstrumentType_ = IT_NONE;
 
-  UIField *gmInputField_;
-  UIField *sampleInputField_;
+  UIField *gmInputField_ = nullptr;
+  UIField *sampleInputField_ = nullptr;
+  UIField *loopField_ = nullptr;
+  UIField *offsetField_ = nullptr;
+  UIField *fromField_ = nullptr;
+  UIField *toField_ = nullptr;
+
+  // the GM instrument and the sample are exclusive sources: marks the fields of the one in use as active
+  void setSampleState();
 
   etl::vector<UITabField, 1> typeVarField_;
   etl::vector<UIActionField, 3> persistentActionField_;

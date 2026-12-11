@@ -24,6 +24,11 @@
 
 // Defaults of the config variables, see VariableDefaults.cpp
 constexpr int DEFAULT_LINEOUT = 0x2;
+// Where the audio of the device goes: the TRS output, USB (the TRS output is silent) or both. With USB the device
+// is a USB audio input of the host, that is part of its USB descriptors: the value is applied at boot and a change
+// needs a reboot. Not used on the host.
+enum AudioOutMode { AUDIO_OUT_TRS = 0, AUDIO_OUT_USB = 1, AUDIO_OUT_TRS_USB = 2 };
+constexpr int DEFAULT_AUDIOOUT = AUDIO_OUT_TRS; // 0, so it is not listed in VariableDefaults.cpp
 constexpr int DEFAULT_MIDIDEVICE = 0x0;
 constexpr int DEFAULT_MIDISYNC = 0x0;
 constexpr int DEFAULT_REMOTEUI = 0x1;
@@ -53,7 +58,7 @@ public:
   bool ImportTheme(const char *themeName);
 
 private:
-  etl::vector<Variable *, 32> variables_;
+  etl::vector<Variable *, 36> variables_;
   // Config variables (kept as members to avoid heap allocation)
   WatchedVariable color0_;
   WatchedVariable color1_;
@@ -73,6 +78,7 @@ private:
   WatchedVariable color15_;
 
   WatchedVariable lineOut_;
+  WatchedVariable audioOut_;
   WatchedVariable midiDevice_;
   WatchedVariable midiSync_;
 #ifndef __PICO__

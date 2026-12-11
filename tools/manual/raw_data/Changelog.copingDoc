@@ -1,5 +1,98 @@
 F                             
 C                             
+v0.7.0a             2026-12-08
+0                             
+0                             
+                              
+F                             
+0                             
+- clarified sample instrument 
+F                             
+0                             
+  UI by lowlighting           
+F                             
+0                             
+  non-selected GM/Sample      
+F                             
+0                             
+  fields                      
+F                             
+0                             
+- displayed selected file size
+F                             
+0                             
+  and used/total sample pool  
+F                             
+0                             
+  memory with a usage bar     
+F                             
+0                             
+- prevented dialogs and views 
+F                             
+0                             
+  from clearing beyond the    
+F                             
+0                             
+  requested text area         
+F                             
+0                             
+- retained bottom rows of     
+F                             
+0                             
+  waveform graph in sample    
+F                             
+0                             
+  slices view after releasing 
+F                             
+0                             
+  EDIT post-zoom              
+F                             
+0                             
+- added distinct icons for    
+F                             
+0                             
+  single-cycle samples in the 
+F                             
+0                             
+  sample import list          
+F                             
+0                             
+- stopped cancelling or       
+F                             
+0                             
+  closing a progress dialog   
+F                             
+0                             
+  from re-triggering the      
+F                             
+0                             
+  underlying action           
+F                             
+0                             
+- presented Import, Load,     
+F                             
+0                             
+  Edit, and Remove actions as 
+F                             
+0                             
+  tabs in the sample import   
+F                             
+0                             
+  view                        
+F                             
+0                             
+- showed help legend for      
+F                             
+0                             
+  loading/selecting a sample  
+F                             
+0                             
+  and enabled ALT+            
+0                             
+0                             
+                              
+F                             
+C                             
 v0.6.0a             2026-11-26
 0                             
 0                             

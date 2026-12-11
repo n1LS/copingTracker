@@ -26,6 +26,8 @@ public:
     return (flashLimit_ - flashWriteOffset_);
   }
 
+  virtual uint32_t GetTotalSampleStorageSpace() override;
+
   virtual void updateStatus(uint32_t current, uint32_t total, const char *message) override;
 
 protected:

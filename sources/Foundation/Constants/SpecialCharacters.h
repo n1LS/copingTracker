@@ -167,12 +167,16 @@
 
 #define char_file_folder_s "\xD0"
 #define char_file_file_s "\xD1"
-#define char_file_sd_s "\xD2"
-#define char_file_no_sd_s "\xD3"
+#define char_file_project_s "\xD2"
+#define char_file_wave_s "\xD3"
 #define char_file_cycle_s "\xD4"
 #define char_symbol_return_s "\xD5"
 #define char_file_instrument_s "\xD6"
 #define char_symbols_usb_s "\xD7"
+#define char_file_theme_s "\xD8"
+
+#define char_file_sd_s "\xB7"
+#define char_file_no_sd_s "\xB8"
 
 #define string_battery_charging                                                                                        \
   char_battery_left_s char_battery_charging1_s char_battery_charging2_s char_battery_right_s

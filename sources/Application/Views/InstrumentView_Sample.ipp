@@ -28,7 +28,6 @@ void InstrumentView::fillSampleParameters() {
   intVarOffField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarOffField_.back().SetLabelColors(Theme::SemanticColors::sample(true), Theme::SemanticColors::sample(false));
   gmInputField_ = &intVarOffField_.back();
-  gmInputField_->SetActive(v->GetInt() != NO_GM_INSTRUMENT);
   lastGMInstrument_ = v->GetInt();
   fieldList_.insert(fieldList_.end(), &intVarOffField_.back());
   addIndexToLine(4, position.y_);
@@ -39,7 +38,6 @@ void InstrumentView::fillSampleParameters() {
   intVarField_.back().SetLabelColors(Theme::SemanticColors::sample(true), Theme::SemanticColors::sample(false));
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   sampleInputField_ = &intVarField_.back();
-  sampleInputField_->SetActive(v->GetInt() != NO_SAMPLE);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
   addIndexToLine(5, position.y_);
 
@@ -56,7 +54,8 @@ void InstrumentView::fillSampleParameters() {
   position.x_ = 1;
   v = instrument->FindVariable(Token::SampleInstrumentLoopMode);
   intVarField_.emplace_back(position, *v, "Loop:%-7.7s", 0, SILM_LAST - 1, 1, 1);
-  intVarField_.back().SetLabelColor(Theme::SemanticColors::sample(true));
+  loopField_ = &intVarField_.back();
+  intVarField_.back().SetLabelColors(Theme::SemanticColors::sample(true), Theme::SemanticColors::sample(false));
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
   addIndexToLine(6, position.y_, true);
@@ -64,7 +63,8 @@ void InstrumentView::fillSampleParameters() {
   position.x_ = 17;
   v = instrument->FindVariable(Token::SampleInstrumentLoopStart);
   hexVarField_.emplace_back(position, *v, 7, "From:%7.7X", 0, instrument->GetSampleSize() - 1, 16);
-  hexVarField_.back().SetLabelColor(Theme::SemanticColors::sample(true));
+  fromField_ = &hexVarField_.back();
+  hexVarField_.back().SetLabelColors(Theme::SemanticColors::sample(true), Theme::SemanticColors::sample(false));
   hexVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &hexVarField_.back());
 
@@ -74,16 +74,20 @@ void InstrumentView::fillSampleParameters() {
   position.x_ = 1;
   v = instrument->FindVariable(Token::SampleInstrumentStart);
   hexVarField_.emplace_back(position, *v, 7, "Offs:%7.7X", 0, instrument->GetSampleSize() - 1, 16);
-  hexVarField_.back().SetLabelColor(Theme::SemanticColors::sample(true));
+  offsetField_ = &hexVarField_.back();
+  hexVarField_.back().SetLabelColors(Theme::SemanticColors::sample(true), Theme::SemanticColors::sample(false));
   hexVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &hexVarField_.back());
 
   position.x_ = 17;
   v = instrument->FindVariable(Token::SampleInstrumentEnd);
   hexVarField_.emplace_back(position, *v, 7, "To  :%7.7X", 0, instrument->GetSampleSize() - 1, 16);
-  hexVarField_.back().SetLabelColor(Theme::SemanticColors::sample(true));
+  toField_ = &hexVarField_.back();
+  hexVarField_.back().SetLabelColors(Theme::SemanticColors::sample(true), Theme::SemanticColors::sample(false));
   hexVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &hexVarField_.back());
+
+  setSampleState();
   
   // Root Note / Detune
   
@@ -233,8 +237,8 @@ void InstrumentView::DrawViewSample() {
   // slice count
 
   SetBackgroundColor(Theme::View::bg);
-  SetColor(Theme::SemanticColors::sample(true));
-  DrawString(1, 8, "Slices");
+  SetColor(Theme::SemanticColors::sample(sampleInputField_->IsActive()));
+  DrawString(1, 8, "Slices"); 
 
   // draw borders first
   SetColor(Theme::InstrumentInput::bg(false));
