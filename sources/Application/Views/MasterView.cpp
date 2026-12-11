@@ -127,7 +127,7 @@ void MasterView::DrawView() {
 
 #define _color(x) (focused == x) ? Theme::View::fg : Theme::View::inactive
 
-  Token focused = GetFocus()->GetVariable()->GetID();
+  Token focused = GetFocus()->GetVariable()->GetToken();
   Project *project = viewData_->project_;
   char buffer[16];
 

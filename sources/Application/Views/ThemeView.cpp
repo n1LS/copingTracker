@@ -235,7 +235,7 @@ void ThemeView::syncColorComponentVars(Variable *colorVar) {
     updateColorComponentField();
   }
 
-  if (colorVar->GetID() == Token::VarColor_0) {
+  if (colorVar->GetToken() == Token::VarColor_0) {
     // If the background color changed, we need to force a
     // redraw to update all the colors on the screen
     forceRedraw_ = true;
@@ -287,7 +287,7 @@ void ThemeView::Update(Observable &o, I_ObservableData *d) {
     colorValue |= newComponentValue << componentField->shift;
     colorVar->SetInt(static_cast<int>(colorValue));
     syncColorComponentVars(colorVar);
-    token = colorVar->GetID();
+    token = colorVar->GetToken();
   }
 
   switch (token) {

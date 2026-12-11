@@ -19,7 +19,7 @@ VariableContainer::~VariableContainer() {};
 Variable *VariableContainer::FindVariable(Token id) {
   auto it = list_->begin();
   for (size_t i = 0; i < list_->size(); i++) {
-    if ((*it)->GetID() == id) {
+    if ((*it)->GetToken() == id) {
       return *it;
     }
     it++;

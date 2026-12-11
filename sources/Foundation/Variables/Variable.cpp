@@ -49,7 +49,7 @@ VariableType Variable::GetType() {
   return type_;
 }
 
-Token Variable::GetID() {
+Token Variable::GetToken() {
   return id_;
 }
 

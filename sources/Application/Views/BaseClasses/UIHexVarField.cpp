@@ -97,7 +97,7 @@ void UIHexVarField::ProcessArrow(ButtonMask mask) {
   src_.SetInt(value);
 
   SetChanged();
-  NotifyObservers(reinterpret_cast<I_ObservableData *>(static_cast<uintptr_t>(src_.GetID())));
+  NotifyObservers(reinterpret_cast<I_ObservableData *>(static_cast<uintptr_t>(src_.GetToken())));
 }
 
 void UIHexVarField::SetWrapDigits(bool wrapDigits) {

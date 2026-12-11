@@ -1243,7 +1243,7 @@ void SampleInstrument::initFromSampleEntry(const SampleEntry *entry, const void 
 
 void SampleInstrument::Update(Observable &o, I_ObservableData *d) {
   WatchedVariable &v = (WatchedVariable &)o;
-  Token id = v.GetID();
+  Token id = v.GetToken();
 
   switch (id) {
     case Token::SampleInstrumentSample:

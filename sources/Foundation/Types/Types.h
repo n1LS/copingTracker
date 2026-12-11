@@ -296,7 +296,7 @@ struct Token {
   static_assert(sizeof(name) <= 17, "ETL_ENUM_TYPE string \"" name "\" exceeds 16 characters");                        \
   ETL_ENUM_TYPE(value, name)
 
-  ETL_DECLARE_ENUM_TYPE(Token, uint8_t)
+  ETL_DECLARE_ENUM_TYPE(Token, uint16_t)
 
   // Not all enums need reflection. Only cases where we need reflection is the
   // Token codes that need to be converted to text in order to display on

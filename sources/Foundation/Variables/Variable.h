@@ -49,7 +49,7 @@ public:
 
   virtual ~Variable();
 
-  Token GetID();
+  Token GetToken();
   const char *GetName();
 
   VariableType GetType();

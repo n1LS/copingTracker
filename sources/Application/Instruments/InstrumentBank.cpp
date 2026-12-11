@@ -265,7 +265,7 @@ uint16_t InstrumentBank::Clone(uint16_t i) {
   }
 
   for (auto it = src->Variables()->begin(); it != src->Variables()->end(); it++) {
-    Variable *dstV = dst->FindVariable((*it)->GetID());
+    Variable *dstV = dst->FindVariable((*it)->GetToken());
     if (dstV) {
       dstV->CopyFrom(**it);
     }

@@ -79,15 +79,15 @@ DeviceView::DeviceView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
-
+  
+#ifdef __PICO__
   position.y_ += 1;
   v = config->FindVariable(Token::VarLineOut);
   intVarField_.emplace_back(position, *v, "LineOut Level:%-12s", 0, 2, 1, 1);
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
-
-#ifdef __PICO__
+  
   // TRS, USB (the device as a USB audio input of the host) or both. Applied at boot, so a change reboots the device.
   position.y_ += 1;
   v = config->FindVariable(Token::VarAudioOut);
@@ -96,6 +96,10 @@ DeviceView::DeviceView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   intVarField_.back().AddObserver(*this);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
+  audioOutField_ = &intVarField_.back();
+  
+#else
+  position.y_ += 1;
 #endif
 
   position.y_ += 1;
@@ -210,6 +214,17 @@ void DeviceView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   };
 }
 
+void DeviceView::ButtonUp(ButtonMask button, ButtonMask mask) {
+  FieldView::ButtonUp(button, mask);
+
+  // the audio out is applied at boot: once ENTER is released on the field and the value is not the one the
+  // device runs with, ask to reboot
+  if (button == BM_ENTER && audioOutField_ && GetFocus() == audioOutField_ &&
+      Config::GetInstance()->FindVariable(Token::VarAudioOut)->GetInt() != appliedAudioOut_) {
+    ConfirmAudioOut();
+  }
+}
+
 void DeviceView::DrawView() {
   Clear();
 
@@ -299,8 +314,9 @@ void DeviceView::Update(Observable &, I_ObservableData *data) {
         break;
       }
     case Token::VarAudioOut:
-      ConfirmAudioOut();
-      return;
+      // only redraws: the change is confirmed when ENTER is released on the field (ButtonUp), so the
+      // value can be stepped through (0 to 2) without a dialog on every step
+      break;
     case Token::VarMidiDevice:
     case Token::VarMidiInPort:
     case Token::VarMidiOutPort:

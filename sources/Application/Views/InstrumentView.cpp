@@ -413,7 +413,7 @@ void InstrumentView::startDrumPreview() {
     if (!var) {
       return;
     }
-    int note = var->GetID() - Token::DrumInstrumentParamsVoice0;
+    int note = var->GetToken() - Token::DrumInstrumentParamsVoice0;
     if (note < 0 || note > 11) {
       return;
     }
@@ -484,7 +484,7 @@ void InstrumentView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
       // fields without a variable (actions, labels) return nullptr here
       UIField *focus = GetFocus();
       Variable *var = focus ? focus->GetVariable() : nullptr;
-      if (var && var->GetID() == Token::SampleInstrumentEnd) {
+      if (var && var->GetToken() == Token::SampleInstrumentEnd) {
         SampleInstrument *instrument = (SampleInstrument *)instr;
         var->SetInt(instrument->GetSampleSize() - 1);
         isDirty_ = true;
@@ -519,7 +519,7 @@ void InstrumentView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
 
     if (var) {
       // Only allow sample import when the sample field is selected
-      if (getInstrument()->GetType() == IT_SAMPLE && var->GetID() == Token::SampleInstrumentSample) {
+      if (getInstrument()->GetType() == IT_SAMPLE && var->GetToken() == Token::SampleInstrumentSample) {
 
         if (viewMode_ == VM_NEW) {
           viewMode_ = VM_NORMAL; // clear the "enter double tap" state
@@ -534,7 +534,7 @@ void InstrumentView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
         viewMode_ = VM_NORMAL;
       }
 
-      switch (var->GetID()) {
+      switch (var->GetToken()) {
         case Token::InstrumentParameterTable:
           {
             int next = TableHolder::GetInstance()->GetNext();
@@ -568,7 +568,7 @@ void InstrumentView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
       if (current == -1)
         return;
 
-      if (v->GetID() == Token::InstrumentParameterTable) {
+      if (v->GetToken() == Token::InstrumentParameterTable) {
         int next = TableHolder::GetInstance()->Clone(current);
         if (next != NO_MORE_TABLE) {
           v->SetInt(next);

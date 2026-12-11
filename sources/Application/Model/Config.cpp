@@ -19,12 +19,10 @@
 #include "Foundation/Types/Types.h"
 #include "Services/Midi/MidiService.h"
 #include "System/Console/Trace.h"
-#include "System/Console/nanoprintf.h"
 #include "System/FileSystem/FileSystem.h"
 #include "System/FileSystem/I_File.h"
 #include "ThemeConstants.h"
 #include "Variable.h"
-#include <stdlib.h>
 
 #define CONFIG_VERSION_NUMBER 1
 #define THEME_VERSION_NUMBER 1
@@ -32,8 +30,8 @@
 #define MIDI_DEVICE_LEN 4
 #define CONFIG(X, A, B, D, E) {Token(X).c_str(), A, X, B, D, E}
 
-static const char *const lineOutOptions[3] = {"HP Low", "HP High", "Line Level"};
-static const char *const audioOutOptions[3] = {"TRS", "USB", "TRS+USB"}; // AudioOutMode
+static const char *const lineOutOptions[3] = {"Phones Low", "Phones High", "Line Level"};
+static const char *const audioOutOptions[3] = {"Line Out", "USB", "Line Out+USB"}; 
 static const char *const midiDeviceList[MIDI_DEVICE_LEN] = {"Off", "TRS", "USB", "TRS+USB"};
 static const char *const midiSendSync[2] = {"Off", "Send"};
 static const char *const midiClockSyncOptions[2] = {"Internal", "External"};
@@ -236,7 +234,7 @@ static bool isColorToken(Token id) {
 
 Variable *Config::findVariableByName(const char *name, bool colors) {
   for (Variable *var : variables_) {
-    if (isColorToken(var->GetID()) == colors && strcmp(var->GetName(), name) == 0) {
+    if (isColorToken(var->GetToken()) == colors && strcmp(var->GetName(), name) == 0) {
       return var;
     }
   }
@@ -247,7 +245,7 @@ Variable *Config::findVariableByName(const char *name, bool colors) {
 void Config::writeColors(JsonWriter &writer) {
   writer.BeginObject(JSON_KEY_COLORS);
   for (Variable *var : variables_) {
-    if (isColorToken(var->GetID())) {
+    if (isColorToken(var->GetToken())) {
       writer.Int(var->GetName(), var->GetInt());
     }
   }
@@ -281,7 +279,7 @@ void Config::SaveContent(JsonWriter &writer) {
   writer.BeginObject();
   writer.Int(JSON_KEY_VERSION, CONFIG_VERSION_NUMBER);
   for (Variable *var : variables_) {
-    if (isColorToken(var->GetID())) {
+    if (isColorToken(var->GetToken())) {
       continue;
     }
     // the lists are saved as their index, not as the text of the option
