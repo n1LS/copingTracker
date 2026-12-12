@@ -42,12 +42,8 @@ direction is ignored.
 > Both views derive from `PhraseEditingView`, which implements the input they share:
 > `NAV + direction`, `NAV + NAV`, `PLAY`, `NAV + PLAY` and `EDIT + direction` (switching the phrase).
 >
-> **Undo / redo:** `ALT + EDIT` opens a menu of actions in the song, chain, phrase, piano roll, table and groove view. The menu stays
-> open while `ALT` is held (`EDIT` can be let go): `LEFT` undoes, `RIGHT` redoes (a held arrow repeats), in the song, chain and phrase
-> view `ENTER` clones and `UP` / `DOWN` start a selection. While the menu is open `ALT + LEFT / RIGHT` are undo / redo, not
-> their usual action (tempo nudge, piano roll fields). Letting go of `ALT` ends the menu; after an undo / redo it does not start a
-> selection, as it does from the clone mode without one. The menu of every view has a legend with the undo keys (`SongClone`, `ChainClone`, `PhraseCloneInstrument`, `PhraseCloneTable`,
-> `PhraseMenu`, `TableMenu`, `RollMenu`, `GrooveMenu`); in the table and piano roll view it only has undo / redo and the selection. `View::ProcessButton` handles it before the view sees the key, so it works in
+> **Undo / redo:** an ALT tap followed by ALT pressed again and held within 300 ms (`View::trackAltTapHold`) opens the undo menu in the song, chain, phrase, piano roll, table and groove view. While it is held, `LEFT` undoes and `RIGHT` redoes (a held arrow repeats). Plain ALT + LEFT / RIGHT (no tap first) keeps its own action (tempo nudge, piano roll fields). Letting go of `ALT` ends the menu; after an undo / redo it does not start a selection. `ALT + EDIT` opens a menu of actions too (clone, selection), but its LEFT / RIGHT are not undo / redo: the left hand holds `ALT`, so they cannot be pressed with `EDIT` held. The `ALT + EDIT` menu has a legend in every view (`SongClone`, `ChainClone`, `PhraseCloneInstrument`, `PhraseCloneTable`,
+> `PhraseMenu`, `TableMenu`, `RollMenu`, `GrooveMenu`): the clone action where there is one, the hint `ALT ALT` hold = undo / redo, and that letting go of `ALT` or any other button starts the selection. The tap and hold menu has the legend `UndoMenu` in all of these views (`View::activeContextLegend`): `LEFT` undo, `RIGHT` redo, letting go of `ALT` closes it. `View::ProcessButton` handles the undo keys before the view sees them, so they work in
 > every mode; the mode that `ALT + EDIT` armed (clone, selection) ends. Every button press, with everything it triggers (also
 > in a modal), is one entry of the history (`UndoJournal`, a ring of `UNDO_BUFFER_SIZE` = 6144 bytes, the oldest
 > entries are dropped when it is full; a press that does not fit at all clears it and shows "Undo history cleared").
@@ -345,12 +341,12 @@ Modes: `VM_NEW`, `VM_CLONE`, `VM_SELECTION`.
 |---------|--------|
 | any button, once `ENTER` is no longer held | Stop note audition (`stopAudition`); normally this is the release of `ENTER` itself |
 
-*Clone mode (`VM_CLONE`)* — entered with `EDIT + ALT`, it works as a menu of actions. The legend depends on the cursor: `PhraseCloneInstrument` on the note / instrument column of a step that has an instrument (`ENTER` clones it), `PhraseCloneTable` on the command or parameter column of a `TABLE` command (`ENTER` clones the table), `PhraseMenu` everywhere else (no clone). All three show `LEFT` / `RIGHT` = undo / redo and `UP` / `DOWN` = select:
+*Clone mode (`VM_CLONE`)* — entered with `EDIT + ALT`, it works as a menu of actions. The legend depends on the cursor: `PhraseCloneInstrument` on the note / instrument column of a step that has an instrument (`ENTER` clones it), `PhraseCloneTable` on the command or parameter column of a `TABLE` command (`ENTER` clones the table), `PhraseMenu` everywhere else (no clone). All three show the hint `ALT ALT` hold = undo / redo and that letting go of `ALT` or any other button selects:
 
 | Combination | Type | Action |
 |-------------|------|--------|
 | `ENTER` while `ALT` is held | chord | Clone the instrument (note / instrument columns) or the table (command or parameter column of a `TABLE` command) under the cursor and point the step to the copy, back to normal mode. A table number of `0x20` or more clones table `0x1F`, like the player plays it. If no table is free, a warning toast "No more tables available." is shown. Does nothing in the volume column, or on a command that is not `TABLE` |
-| `LEFT` / `RIGHT` while `ALT + EDIT` are held | chord | Undo / redo, see the note on undo above; clone mode ends |
+| `LEFT` / `RIGHT` while ALT is held after an ALT tap | chord | Undo / redo, see the note on undo above; the menu stays open while ALT is held |
 | any other button | chord | Leaves clone mode and starts a **selection**; the button is then handled as in selection mode |
 | `ALT` released | release | Leaves clone mode and starts the **selection** at the cursor right away (cloning needs `ALT` held, so there is nothing to clone any more); the selection legend is shown |
 
@@ -424,7 +420,7 @@ Scroll indicators, above (row 2) and below (row 19) the note labels (column 5):
 | `char_indicator_down_s` | the view can be scrolled down (the bottom is not note 0 yet) |
 | `char_symbol_bpm_s` next to the arrow (column 6) | the phrase has notes above / below the visible range (note offs do not count) |
 
-*Selection mode* — started from the menu that `EDIT + ALT` opens (legend `RollMenu`: `LEFT` / `RIGHT` undo / redo, any other button or letting go of `ALT` starts the selection), legend `RollSelection` (shown in the bottom 4 rows instead of the notes, as the phrase view shows `PhraseSelection`). The selected steps are highlighted over the whole height of the grid (`Theme::View::Selection` colors, the step index too), the cursor cell in them is inverted. There is no selection while the fields have the focus (`ALT + LEFT / RIGHT` ends it), and it ends when another phrase is switched to or the view is left.
+*Selection mode* — started from the menu that `EDIT + ALT` opens (legend `RollMenu`: the hint `ALT ALT` hold = undo / redo, any other button or letting go of `ALT` starts the selection), legend `RollSelection` (shown in the bottom 4 rows instead of the notes, as the phrase view shows `PhraseSelection`). The selected steps are highlighted over the whole height of the grid (`Theme::View::Selection` colors, the step index too), the cursor cell in them is inverted. There is no selection while the fields have the focus (`ALT + LEFT / RIGHT` ends it), and it ends when another phrase is switched to or the view is left.
 
 | Combination | Type | Action |
 |-------------|------|--------|
@@ -508,7 +504,7 @@ until the roll is left.
 | `EDIT + DOWN` | chord | Warp to the table 0x10 before the current one (`warpToNeighbour(-16)`) |
 | `EDIT + UP` | chord | Warp to the table 0x10 after the current one (`warpToNeighbour(+16)`) |
 | `ENTER + EDIT` | chord | Cut value at cursor (`cutPosition`) |
-| `EDIT + ALT` | chord, either order | Open the **menu** (`VM_CLONE`, legend `TableMenu`: `LEFT` / `RIGHT` undo / redo, any other button or letting go of `ALT` starts the selection) |
+| `EDIT + ALT` | chord, either order | Open the **menu** (`VM_CLONE`, legend `TableMenu`: the hint `ALT ALT` hold = undo / redo, any other button or letting go of `ALT` starts the selection) |
 | `ENTER + DOWN` | chord | Value −`0x10`; in a command column: previous command group |
 | `ENTER + UP` | chord | Value +`0x10`; in a command column: next command group |
 | `ENTER + LEFT` | chord | Value −`0x01`; in a command column: previous command |
@@ -522,7 +518,7 @@ until the roll is left.
 | `PLAY` | chord | Start phrase playback (`PM_PHRASE`) |
 | `DOWN / UP / LEFT / RIGHT` | chord | Move cursor |
 
-*Selection mode* — legend `TableSelection`, it starts from the menu that `EDIT + ALT` opens (there is nothing to clone in the table view, the menu has undo / redo and the selection):
+*Selection mode* — legend `TableSelection`, it starts from the menu that `EDIT + ALT` opens (there is nothing to clone in the table view, the menu has the selection and the hint for undo / redo):
 
 | Combination | Type | Action |
 |-------------|------|--------|
@@ -543,7 +539,7 @@ until the roll is left.
 | `EDIT + UP` | chord | Warp groove +`0x10` |
 | `EDIT + ENTER` | chord, either order | Cut the value at the cursor: it goes to the clipboard and is cleared (`cutPosition`) |
 | `ALT + ENTER` | chord | Paste the clipboard at the cursor (rows continue at the top after the last one), the cursor moves below it |
-| `EDIT + ALT` | chord, either order | Open the **menu** (`VM_CLONE`, legend `GrooveMenu`): `LEFT` / `RIGHT` undo / redo, any other button or letting go of `ALT` starts the selection |
+| `EDIT + ALT` | chord, either order | Open the **menu** (`VM_CLONE`, legend `GrooveMenu`): the hint `ALT ALT` hold = undo / redo, any other button or letting go of `ALT` starts the selection |
 | `ENTER + LEFT / RIGHT` | chord | Value −/ + `0x01` (clamped to `0x01`..`0x0F`) |
 | `ENTER + DOWN / UP` | chord | Value −/ + `0x01`, identical to LEFT / RIGHT (the `sync` argument of `updateCursorValue` is unused) |
 | `ENTER` alone | chord | Initialize cursor value (`initCursorValue`) |
@@ -553,7 +549,7 @@ until the roll is left.
 | `PLAY` | chord | Start phrase playback (`PM_PHRASE`) |
 | `DOWN / UP` | chord | Move row cursor |
 
-*Selection mode* — legend `GrooveSelection`, it starts from the menu that `EDIT + ALT` opens (there is nothing to clone, the menu has undo / redo and the selection). The selected rows are highlighted and the focus rect covers them.
+*Selection mode* — legend `GrooveSelection`, it starts from the menu that `EDIT + ALT` opens (there is nothing to clone, the menu has the selection and the hint for undo / redo). The selected rows are highlighted and the focus rect covers them.
 
 | Combination | Type | Action |
 |-------------|------|--------|

@@ -66,9 +66,15 @@ static constexpr int32_t VU_PEAK_FALL_STEP = 3;             // bar units per fra
 uint32_t View::navTapTime_ = 0;
 bool View::navTapArmed_ = false;
 bool View::navHoldClean_ = false;
+uint32_t View::altTapTime_ = 0;
+bool View::altTapArmed_ = false;
+bool View::altHoldClean_ = false;
+bool View::menuFromTap_ = false;
 
 // two NAV taps within this time count as a double tap
 static constexpr uint32_t NAV_DOUBLE_TAP_MS = 300;
+// an ALT tap, then ALT pressed again within this time and held, opens the undo menu
+static constexpr uint32_t ALT_TAP_HOLD_MS = 300;
 
 uint32_t View::lastBatteryDisplayFrame_ = 0;
 bool View::batteryDisplayInitialized_ = false;
@@ -549,6 +555,45 @@ bool View::trackNavDoubleTap(ButtonMask button, ButtonMask mask, bool pressed) {
   return false;
 }
 
+// An ALT tap (pressed and released alone), then ALT pressed again within ALT_TAP_HOLD_MS and held, opens the undo menu,
+// like ALT + EDIT. While it is held LEFT / RIGHT undo / redo (ProcessButton). Plain ALT + LEFT / RIGHT is not affected:
+// it is not preceded by a tap. The menu closes when ALT is let go, as for ALT + EDIT.
+bool View::trackAltTapHold(ButtonMask button, ButtonMask mask, bool pressed) {
+  const uint32_t now = System::GetInstance()->Millis();
+
+  if (pressed) {
+    if (button != BM_ALT || mask != 0 || modalView_ || !SupportsUndo()) {
+      // anything but a lone ALT press ends the gesture
+      altTapArmed_ = false;
+      altHoldClean_ = false;
+      return false;
+    }
+
+    if (altTapArmed_ && (now - altTapTime_) <= ALT_TAP_HOLD_MS) {
+      // the second press, held: open the menu. Its release must not start a new gesture
+      altTapArmed_ = false;
+      altHoldClean_ = false;
+      menuOpen_ = true;
+      menuFromTap_ = true;
+      return true;
+    }
+
+    altTapArmed_ = false;
+    altHoldClean_ = true;
+    return false;
+  }
+
+  // ALT released: a tap if nothing else was pressed while it was down
+  if (button == BM_ALT && altHoldClean_) {
+    altHoldClean_ = false;
+    altTapArmed_ = true;
+    altTapTime_ = now;
+  } else if (button == BM_ALT) {
+    altHoldClean_ = false;
+  }
+  return false;
+}
+
 // Everything a button does is one entry of the undo history: the data classes record what they change while the action
 // is open. A modal handles its buttons through the same function, the outermost call is the action.
 void View::ProcessButton(ButtonMask button, ButtonMask mask, bool pressed) {
@@ -567,9 +612,15 @@ void View::ProcessButton(ButtonMask button, ButtonMask mask, bool pressed) {
     menuOpen_ = true;
   }
 
-  // LEFT / RIGHT in the menu: undo / redo, not an action itself
+  // ALT tapped, then ALT held, opens the menu too
+  if (depth == 0) {
+    trackAltTapHold(button, mask, pressed);
+  }
+
+  // LEFT / RIGHT while ALT is held after its tap and hold: undo / redo, not an action itself. ALT + EDIT opens the
+  // menu too, but its LEFT / RIGHT cannot be pressed (the left hand holds ALT), so they are not undo / redo there.
   if (pressed && depth == 0 && !modalView_ && SupportsUndo() && (button == BM_LEFT || button == BM_RIGHT) &&
-      menuOpen_ && (mask & BM_ALT) && (mask & ~(BM_ALT | BM_EDIT)) == 0) {
+      menuOpen_ && menuFromTap_ && mask == BM_ALT) {
     undoRedo(button == BM_LEFT);
     if (isDirty_) {
       ((AppWindow &)w_).SetDirty();
@@ -594,6 +645,7 @@ void View::ProcessButton(ButtonMask button, ButtonMask mask, bool pressed) {
   if (!pressed && button == BM_ALT) {
     menuOpen_ = false;
     menuUsedUndo_ = false;
+    menuFromTap_ = false;
   }
   if (depth == 0) {
     journal.CommitAction(0);
@@ -1004,8 +1056,15 @@ ContextLegend View::currentContextLegend() const {
   return ContextLegend::None;
 }
 
+ContextLegend View::activeContextLegend() const {
+  if (menuOpen_ && menuFromTap_ && !modalView_ && SupportsUndo()) {
+    return ContextLegend::UndoMenu;
+  }
+  return currentContextLegend();
+}
+
 bool View::drawContextLegendInfoArea() {
-  drawnContextLegend_ = currentContextLegend();
+  drawnContextLegend_ = activeContextLegend();
   if (drawnContextLegend_ == ContextLegend::None) {
     return false;
   }
@@ -1017,7 +1076,7 @@ bool View::drawContextLegendInfoArea() {
 
 void View::updateContextLegend() {
   // The mode changes in button handlers that don't all redraw, so notice it here
-  if (currentContextLegend() != drawnContextLegend_) {
+  if (activeContextLegend() != drawnContextLegend_) {
     isDirty_ = true;
   }
 }

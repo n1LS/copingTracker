@@ -310,7 +310,8 @@ void PianoRollView::ButtonUp(ButtonMask button, ButtonMask mask) {
   // the menu was used for undo / redo it just ends)
   if (menu_ && button == BM_ALT) {
     menu_ = false;
-    if (!menuUsedUndo_) {
+    // the tap and hold of ALT opens the same menu, but letting go of it does not start a selection
+    if (!menuUsedUndo_ && !menuFromTap_) {
       startSelection();
     }
     isDirty_ = true;

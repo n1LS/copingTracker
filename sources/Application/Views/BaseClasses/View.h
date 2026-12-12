@@ -90,6 +90,8 @@ public:
   // not start a selection
   static bool menuOpen_;
   static bool menuUsedUndo_;
+  // the menu was opened by the tap and hold of ALT (not by ALT + EDIT): letting go of ALT starts no selection
+  static bool menuFromTap_;
   // the buttons that are down at the moment, kept up to date by ProcessButton (for the legends of the chords)
   static uint16_t heldButtons_;
   // since when they are down (ms), the chord hints only show after a single button was held for kChordHintDelayMs
@@ -199,6 +201,9 @@ protected:
   void drawContextLegend(uint8_t x, uint8_t y, ContextLegend legend);
   // Views that have context help override this and return the legend for their current mode
   virtual ContextLegend currentContextLegend() const;
+  // the legend that shows: the undo menu that ALT tapped and held opened has its own one in every view that has the
+  // menu, otherwise the one of the current mode of the view
+  ContextLegend activeContextLegend() const;
   // the data under the view was replaced by an undo / redo: modes and selections end, the cursor is put back in range
   virtual void AfterUndoRedo();
   void DispatchButton(ButtonMask button, ButtonMask mask, bool pressed);
@@ -325,6 +330,12 @@ private:
   static bool navTapArmed_;    // a clean NAV tap was released and nothing was pressed since
   static bool navHoldClean_;   // NAV is held and no other button was pressed meanwhile
   bool trackNavDoubleTap(ButtonMask button, ButtonMask mask, bool pressed);
+
+  // ALT tap, then ALT pressed again and held: opens the undo menu like ALT + EDIT does. Shared, there is one ALT.
+  static uint32_t altTapTime_; // when the last clean ALT tap was released
+  static bool altTapArmed_;    // a clean ALT tap was released and nothing was pressed since
+  static bool altHoldClean_;   // ALT is held and no other button was pressed meanwhile
+  bool trackAltTapHold(ButtonMask button, ButtonMask mask, bool pressed);
 };
 
 #endif
