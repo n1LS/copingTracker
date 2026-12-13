@@ -1,18 +1,18 @@
 0                          8  
 4                          8  
 SongClone                     
-F              7          F8  
+F           7             F8  
 0                             
-ACTIONS     ú  Clone chain ∞∞∞
-7           F  9   7       8  
+ACTIONS                    ∞∞∞
+F  7                       8  
 0                             
-            ö  Undo        ∞∞∞
-7           F  A   7       8  
+ú  Clone chain             ∞∞∞
+F9 7        F              8  
 0                             
-            ó  Redo        ∞∞∞
+ùù Undo/Redo               ∞∞∞
 F 7                        8  
 0                             
-ù up or other key: select  ∞∞∞
+ù  up or other key: select ∞∞∞
 0                          8  
 4                          8  
 SongSelection                 
@@ -31,18 +31,18 @@ F   7       F           7  8
 0                          8  
 4                          8  
 ChainClone                    
-F              7           8  
+F           7              8  
 0                             
-ACTIONS     ú  Clone phrase∞∞∞
-8           F  9           8  
+ACTIONS                    ∞∞∞
+F  7                       8  
 0                             
-            ö  Undo        ∞∞∞
-8           F  A           8  
+ú  Clone phrase            ∞∞∞
+F9 7           F           8  
 0                             
-            ó  Redo        ∞∞∞
+ùù Undo/Redo               ∞∞∞
 F 7                        8  
 0                             
-ù up or other key: select  ∞∞∞
+ù  up or other key: select ∞∞∞
 0                          8  
 4                          8  
 ChainSelection                
@@ -139,90 +139,105 @@ PhraseCloneTable
 F              7           8  
 0                             
 ACTIONS     ú  Clone table ∞∞∞
-A           F  9           8  
+F  7                       8  
 0                             
-            ö  Undo        ∞∞∞
-A           F  A           8  
+ùù hold: undo/redo         ∞∞∞
+F                          8  
 0                             
-            ó  Redo        ∞∞∞
+                           ∞∞∞
 F 7                        8  
 0                             
 ù up or other key: select  ∞∞∞
 0                             
 4                          8  
 PhraseCloneInstrument         
-F              7           8  
+F         7                8  
 0                             
-ACTIONS     ú  Clone instr ∞∞∞
-8           F  9           8  
+ACTIONS                    ∞∞∞
+F  7                       8  
 0                             
-            ö  Undo        ∞∞∞
-8           F  A           8  
+ú  Clone instrument        ∞∞∞
+F9 7          F            8  
 0                             
-            ó  Redo        ∞∞∞
+ùù Undo/Redo               ∞∞∞
 F 7                        8  
 0                             
-ù up or other key: select  ∞∞∞
+ù  up or other key: select ∞∞∞
 0                          8  
 4                          8  
 TableMenu                     
 F           7      F       8  
 0                             
 ACTIONS                    ∞∞∞
-8           F  9           8  
+7                          8  
 0                             
-            ö  Undo        ∞∞∞
-8           F  A           8  
+                           ∞∞∞
+F9 7                    F  8  
 0                             
-            ó  Redo        ∞∞∞
+ùù Undo/Redo               ∞∞∞
 F 7                        8  
 0                             
-ù up or other key: select  ∞∞∞
+ù  up or other key: select ∞∞∞
 0                          8  
 4                          8  
 RollMenu                      
 F           7      F       8  
 0                             
 ACTIONS                    ∞∞∞
-8           F  9           8  
+9                 7        8  
 0                             
-            ö  Undo        ∞∞∞
-8           F  A           8  
+                           ∞∞∞
+F                          8  
 0                             
-            ó  Redo        ∞∞∞
+                           ∞∞∞
 F 7                        8  
 0                             
-ù up or other key: select  ∞∞∞
+ù  up or other key: select ∞∞∞
 0                          8  
 4                          8  
 GrooveMenu                    
 F                          8  
 0                             
 ACTIONS                    ∞∞∞
-7           F  9   7       8  
+7                          8  
 0                             
-            ö  Undo        ∞∞∞
-7           F  A   7       8  
+                           ∞∞∞
+F9 7                    F  8  
 0                             
-            ó  Redo        ∞∞∞
-F 7                      0 8  
+ùù Undo/Redo               ∞∞∞
+F 7                       08  
 0                             
-ù up or other key: select  ∞∞∞
+ù  up or other key: select ∞∞∞
 0                          8  
 4                          8  
 PhraseMenu                    
 F           7      9       8  
 0                             
 ACTIONS                    ∞∞∞
-8           F  9   A       8  
+7                          8  
 0                             
-            ö  Undo        ∞∞∞
-8           F  A   8          
+                           ∞∞∞
+F9 7        F              8  
 0                             
-            ó  Redo        ∞∞∞
+ùù Undo/Redo               ∞∞∞
 F 7                        8  
 0                             
-ù up or other key: select  ∞∞∞
+ù  up or other key: select ∞∞∞
+0                          8  
+4                          8  
+UndoMenu                      
+F 9   7       F            8  
+0                             
+ö Undo                     ∞∞∞
+F A   78    7      9       8  
+0                             
+ó Redo                     ∞∞∞
+7      8    7      A       8  
+0                             
+                           ∞∞∞
+F 7                        8  
+0                             
+ù up: close                ∞∞∞
 0                          8  
 4                          8  
 GrooveSelection               
@@ -250,9 +265,9 @@ F 7         F  7           8
 F 7                        8  
 0                             
 ü Menu                     ∞∞∞
-F 7                        8  
+F 7         F9 7           8  
 0                             
-ú Paste                    ∞∞∞
+ú Paste     ùù Undo/Redo   ∞∞∞
 0                             
 4                          8  
 SongChordsNav                 
@@ -301,18 +316,18 @@ F 7         F  7           8
 0                          8  
 4                          8  
 ChainChordsAlt                
-F 7                        8  
+F 97                       8  
 0                             
-ú Paste                    ∞∞∞
-F 7                        8  
+ú  Paste                   ∞∞∞
+F 97                       8  
 0                             
-û Unmute *                 ∞∞∞
-F 7    0                   8  
+û  Unmute *                ∞∞∞
+F 97            0          8  
 0                             
-ü Menu                     ∞∞∞
-0                          8  
+ü  Menu                    ∞∞∞
+F9 7        0              8  
 0                             
-                           ∞∞∞
+ùù Undo/Redo               ∞∞∞
 0                          8  
 4                          8  
 ChainChordsNav                
@@ -363,16 +378,16 @@ F 7    F 7  F7F7           8
 PhraseChordsAlt               
 F 7                        8  
 0                             
-ú Paste                    ∞∞∞
+ú  Paste                   ∞∞∞
 F 7                        8  
 0                             
-û Unmute *                 ∞∞∞
-F 7   0     F              8  
+û  Unmute *                ∞∞∞
+F 7          F             8  
 0                             
-ü Menu                     ∞∞∞
-0                          8  
+ü  Menu                    ∞∞∞
+F9 7        0              8  
 0                             
-                           ∞∞∞
+ùù Undo/Redo               ∞∞∞
 0                          8  
 4                          8  
 PhraseChordsNav               
@@ -421,18 +436,18 @@ F 7  9      F 97           8
 0                          8  
 4                          8  
 TableChordsAlt                
-F 7    9      79     7     8  
+F707     9    79     7     8  
 0                             
-ú Paste                    ∞∞∞
-F 7   0                    8  
+ú  Paste                   ∞∞∞
+F7       0                 8  
 0                             
-ü Menu                     ∞∞∞
+ü  Menu                    ∞∞∞
 0                          8  
 0                             
                            ∞∞∞
-0                          8  
+F9 7        0              8  
 0                             
-                           ∞∞∞
+ùù Undo/Redo               ∞∞∞
 0                          8  
 4                          8  
 TableChordsNav                
@@ -498,16 +513,16 @@ F 7    F 9  F  7           8
 GrooveChordsAlt               
 F 7                        8  
 0                             
-ú Paste                    ∞∞∞
-F 7   0                    8  
+ú  Paste                   ∞∞∞
+F 7       0                8  
 0                             
-ü Menu                     ∞∞∞
+ü  Menu                    ∞∞∞
 0                          8  
 0                             
                            ∞∞∞
-0                          8  
+F9 7        0              8  
 0                             
-                           ∞∞∞
+ùù Undo/Redo               ∞∞∞
 0                          8  
 4                          8  
 GrooveChordsNav               
@@ -558,16 +573,16 @@ F 7    F 7  F  7           8
 RollChordsAlt                 
 F 7         F 7            8  
 0                             
-ú Paste     ó  Go to fields∞∞∞
+ú  Paste    ó  Go to fields∞∞∞
 F 7                        8  
 0                             
-ü Menu                     ∞∞∞
-F 7      0                 8  
+ü  Menu                    ∞∞∞
+F 7        0               8  
 0                             
-û Unmute                   ∞∞∞
-0           C        0     8  
+û  Unmute                  ∞∞∞
+F9 7        C        0     8  
 0                             
-                           ∞∞∞
+ùù Undo/Redo               ∞∞∞
 0                          8  
 4                          8  
 RollChordsNav                 
