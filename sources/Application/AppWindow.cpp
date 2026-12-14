@@ -340,20 +340,22 @@ void AppWindow::DrawChar(int x, int y, char c, Font font, bool transparent) {
     return;
   }
 
-  // repact user settable case
-  switch (case_) {
-    case tcUpper:
-      if (c >= 'a' && c <= 'z') {
-        c -= 'a' - 'A';
-      }
-      break;
-    case tcLower:
-      if (c >= 'A' && c <= 'Z') {
-        c += 'a' - 'A';
-      }
-      break;
-    default:
-      break;
+  // repact user settable case, only for text: the codes of the graphic font are glyphs, not letters
+  if (font != fGraphic) {
+    switch (case_) {
+      case tcUpper:
+        if (c >= 'a' && c <= 'z') {
+          c -= 'a' - 'A';
+        }
+        break;
+      case tcLower:
+        if (c >= 'A' && c <= 'Z') {
+          c += 'a' - 'A';
+        }
+        break;
+      default:
+        break;
+    }
   }
 
   int index = x + SCREEN_WIDTH * y;
