@@ -35,7 +35,7 @@ public:
     return false;
   };
 
-  bool SupportsCommand(Token token);
+  virtual bool SupportsCommand(Token token) override;
 
   virtual InstrumentType GetType() {
     return IT_LSDJKIT;

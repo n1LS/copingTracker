@@ -232,6 +232,27 @@ bool MidiInstrument::IsInitialized() {
   return true; // Always initialised
 }
 
+bool MidiInstrument::SupportsCommand(Token token) {
+  switch (token) {
+    case Token::InstrumentCommandNone:
+    case Token::InstrumentCommandChordBidirectional:
+    case Token::InstrumentCommandChordDown:
+    case Token::InstrumentCommandChordUp:
+    case Token::InstrumentCommandKill:
+    case Token::InstrumentCommandLegato:
+    case Token::InstrumentCommandMidiCC:
+    case Token::InstrumentCommandMidiPC:
+    case Token::InstrumentCommandPitchSlide:
+    case Token::InstrumentCommandRetrigger:
+    case Token::InstrumentCommandSetInstrumentParameter:
+    case Token::InstrumentCommandVelocity:
+    case Token::InstrumentCommandVolume:
+      return true;
+    default:
+      return false;
+  }
+}
+
 void MidiInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
   Variable *v = FindVariable(Token::MidiInstrumentChannel);
   int mchannel = v->GetInt();

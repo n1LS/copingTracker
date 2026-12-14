@@ -293,7 +293,12 @@ bool PhraseEditingView::openCommandPicker(int step, bool second) {
     cmd = viewData_->phraseLastCmd_;
   }
 
-  CommandView *cv = CommandView::Create(*this, Token::enum_type(cmd));
+  const uint8_t instrumentId = getEffectiveInstrumentForStep(step);
+  InstrumentBank *bank = viewData_->project_->GetInstrumentBank();
+  I_Instrument *instrument =
+      (instrumentId == NO_INSTRUMENT) ? bank->noneInstrument() : bank->GetInstrument(instrumentId);
+
+  CommandView *cv = CommandView::Create(*this, Token::enum_type(cmd), instrument);
   DoModal(cv, ModalViewCallback::create<&SetCommandCallback>());
   return true;
 }

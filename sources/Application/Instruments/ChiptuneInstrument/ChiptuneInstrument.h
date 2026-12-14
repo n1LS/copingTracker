@@ -21,7 +21,7 @@ public:
   ChiptuneInstrument();
   virtual ~ChiptuneInstrument() {};
 
-  bool SupportsCommand(Token token);
+  virtual bool SupportsCommand(Token token) override;
 
   virtual bool Init() {
     return true;

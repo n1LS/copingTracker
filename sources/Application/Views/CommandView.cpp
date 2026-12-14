@@ -11,11 +11,12 @@
 
 #include "Application/AppWindow.h"
 #include "Application/Instruments/CommandList.h"
+#include "Application/Instruments/I_Instrument.h"
 
 const int commandsPerRow = 6;
 
-CommandView *CommandView::Create(View &view, Token command) {
-  return new (ModalStorage::Acquire<CommandView>()) CommandView(view, command);
+CommandView *CommandView::Create(View &view, Token command, I_Instrument *instrument) {
+  return new (ModalStorage::Acquire<CommandView>()) CommandView(view, command, instrument);
 }
 
 CommandView::~CommandView() {
@@ -28,8 +29,17 @@ void CommandView::Destroy() {
 void CommandView::OnFocus() {
 }
 
-CommandView::CommandView(View &view, Token command) : ModalView(view) {
+CommandView::CommandView(View &view, Token command, I_Instrument *instrument)
+    : ModalView(view), instrument_(instrument) {
   SetCommand(command);
+}
+
+bool CommandView::supported(Token command) const {
+  // the player handles its commands for every instrument
+  if (instrument_ == nullptr || CommandList::IsPlayerCommand(command)) {
+    return true;
+  }
+  return instrument_->SupportsCommand(command);
 }
 
 void CommandView::DrawView() {
@@ -41,6 +51,7 @@ void CommandView::DrawView() {
   for (int cmd = 0; cmd < CommandList::CommandCount; cmd++) {
     bool active = cmd == index_;
     Token command = CommandList::AllCommands[cmd];
+    const bool inactive = !supported(command);
 
     int x = 4 + (cmd % commandsPerRow) * 4;
     int y = top + 4 + (cmd / commandsPerRow);
@@ -51,10 +62,10 @@ void CommandView::DrawView() {
       DrawChar(x - 1, y, CHAR(char_button_border_left_s));
       DrawChar(x + 3, y, CHAR(char_button_border_right_s));
 
-      SetColor(Theme::Dialog::Button::fg(true));
+      SetColor(Theme::Dialog::Button::fg(active));
       SetBackgroundColor(Theme::Dialog::Button::bg(true));
     } else {
-      SetColor(Theme::View::fg);
+      SetColor(inactive ? Theme::View::legend : Theme::View::fg);
       SetBackgroundColor(Theme::Dialog::Panel::sub);
     }
 

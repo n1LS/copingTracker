@@ -46,6 +46,16 @@ bool NoneInstrument::IsInitialized() {
   return true; // Always initialised
 }
 
+bool NoneInstrument::SupportsCommand(Token token) {
+  switch (token) {
+    case Token::InstrumentCommandNone:
+    case Token::InstrumentCommandSetInstrumentParameter:
+      return true;
+    default:
+      return false;
+  }
+}
+
 void NoneInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
   if (token == Token::InstrumentCommandSetInstrumentParameter) {
     SetBaseParameter(channel, value >> 8, value & 0xFF);

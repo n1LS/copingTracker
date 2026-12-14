@@ -1,0 +1,83 @@
+# Commands per instrument
+
+Current state of the phrase commands (`Token::InstrumentCommand*`, list in `sources/Application/Instruments/CommandList.cpp`) for each instrument type. Written from the code on 2026-12-14. Update it whenever a `ProcessCommand` or the player dispatch changes.
+
+## How a command is handled
+
+- **Instrument** (`x`): the instrument's `ProcessCommand(channel, token, value)` has a `case` for the command.
+- **Player** (`p`): handled before or outside the instrument, so it works for every instrument. `Tempo`, `Table`, `Groove`, `Stop` and `Kill` are in `Player::ProcessChannelCommand` and `TablePlayback`. `Delay` and `Maybe` are checked when a note starts (`Player.cpp`). `Hop` is positional in table playback. `Kill`, `Groove`, `Stop` and `Table` also run inside tables.
+- **Table only** (`t`): handled only inside table playback (`TablePlayback.cpp`), not in a phrase step.
+- **Not implemented** (`-`): no handling in the instrument or the player. The step is ignored.
+
+## Matrix
+
+| Command | Sample | Midi | Chiptune | Stack | Drum | LSDJKit | None |
+|---|---|---|---|---|---|---|---|
+| `InstrumentCommandArpeggiator` | x | - | x | x | x | x | - |
+| `InstrumentCommandChordBidirectional` | - | x | - | x | - | - | - |
+| `InstrumentCommandChordDown` | - | x | - | x | - | - | - |
+| `InstrumentCommandChordUp` | - | x | - | x | - | - | - |
+| `InstrumentCommandCrush` | x | - | x | x | x | x | - |
+| `InstrumentCommandDelay` | p | p | p | p | p | p | p |
+| `InstrumentCommandFilterCut` | x | - | - | - | - | - | - |
+| `InstrumentCommandFilterResonance` | x | - | - | - | - | - | - |
+| `InstrumentCommandGateOff` | - | - | x | x | x | x | - |
+| `InstrumentCommandGroove` | p | p | p | p | p | p | p |
+| `InstrumentCommandHop` | p | p | p | p | p | p | p |
+| `InstrumentCommandInstrumentRetrigger` | t | t | x | x | x | x | - |
+| `InstrumentCommandKill` | p | x | x | x | x | x | p |
+| `InstrumentCommandLegato` | x | x | x | x | x | x | - |
+| `InstrumentCommandLoopOffset` | x | - | - | - | - | - | - |
+| `InstrumentCommandLowPassFilter` | x | - | - | - | - | - | - |
+| `InstrumentCommandMaybe` | p | p | p | p | p | p | p |
+| `InstrumentCommandMidiCC` | - | x | - | - | - | - | - |
+| `InstrumentCommandMidiPC` | - | x | - | - | - | - | - |
+| `InstrumentCommandPan` | x | - | x | x | x | x | - |
+| `InstrumentCommandPitchFineTune` | x | - | x | x | x | x | - |
+| `InstrumentCommandPitchSlide` | x | x | x | x | x | x | - |
+| `InstrumentCommandPlayOfset` | x | - | - | - | - | - | - |
+| `InstrumentCommandRetrigger` | x | x | - | - | - | - | - |
+| `InstrumentCommandStop` | p | p | p | p | p | p | p |
+| `InstrumentCommandSetInstrumentParameter` | x | x | x | x | x | x | x |
+| `InstrumentCommandTable` | p | p | p | p | p | p | p |
+| `InstrumentCommandTempo` | p | p | p | p | p | p | p |
+| `InstrumentCommandVelocity` | - | x | - | - | - | - | - |
+| `InstrumentCommandVibrato` | x | - | x | x | x | x | - |
+| `InstrumentCommandVolume` | x | x | x | x | x | x | - |
+
+Counts (player commands are not counted, every instrument gets them; table-only commands count as not in the instrument):
+
+| Instrument | In the instrument | Not in the instrument |
+|---|---|---|
+| Sample | 15 | 8 |
+| Midi | 12 | 12 |
+| Chiptune | 12 | 12 |
+| Stack | 15 | 9 |
+| Drum | 12 | 12 |
+| LSDJKit | 12 | 12 |
+| None | 1 | 22 |
+
+## Not in the instrument, per instrument
+
+- **Sample** (8): ChordBidirectional, ChordDown, ChordUp, GateOff, InstrumentRetrigger (table only), MidiCC, MidiPC, Velocity
+- **Midi** (12): Arpeggiator, Crush, FilterCut, FilterResonance, GateOff, InstrumentRetrigger (table only), LoopOffset, LowPassFilter, Pan, PitchFineTune, PlayOfset, Vibrato
+- **Chiptune** (12): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Retrigger, Velocity
+- **Stack** (9): FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Retrigger, Velocity
+- **Drum** (12): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Retrigger, Velocity
+- **LSDJKit** (12): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Retrigger, Velocity
+- **None** (22): Arpeggiator, ChordBidirectional, ChordDown, ChordUp, Crush, FilterCut, FilterResonance, GateOff, InstrumentRetrigger, Legato, LoopOffset, LowPassFilter, MidiCC, MidiPC, Pan, PitchFineTune, PitchSlide, PlayOfset, Retrigger, Velocity, Vibrato, Volume
+
+## Notes
+
+- `I_Instrument::SupportsCommand(token)` is implemented by every instrument and returns `true` for the `x` cells of this matrix (the same commands as the `case`s in its `ProcessCommand`; Sample and None handle `SetInstrumentParameter` with an `if` before their `switch`), and for `InstrumentCommandNone`, the empty command, which every instrument supports. `p` and `t` cells return `false`, because the instrument does not handle them.
+- The command picker (`CommandView`) draws the commands that the effective instrument of the step does not support in the inactive color. The effective instrument is the one the step plays (the last instrument set in the phrase, or `None` if there is none). The player commands (`p`, see `CommandList::IsPlayerCommand`) are always active. Inactive commands can still be picked.
+- Nothing calls `SupportsCommand` yet. Keep it in step with `ProcessCommand` when a command is added or removed.
+- `None` is the empty instrument. Most commands do nothing there, by design.
+- Findings are from the code, not a run on the device. A command can still behave differently at runtime.
+
+## Checking the table again
+
+1. For each instrument, list the `case Token::InstrumentCommand*` labels in its `ProcessCommand` (`sources/Application/Instruments/*Instrument*.cpp`).
+2. Check that the labels in each `SupportsCommand` (same files) match the same list, that `SetInstrumentParameter` is included, and that `InstrumentCommandNone` is included.
+3. Check `Player::ProcessChannelCommand`, `Player.cpp` (Delay, Maybe, Hop) and `TablePlayback.cpp` for the player commands.
+4. Update the matrix and the counts.

@@ -301,6 +301,10 @@ public:
 
   virtual void ProcessCommand(int channel, Token token, uint16_t value) = 0;
 
+  // True if the instrument handles the command itself in ProcessCommand.
+  // Commands handled by the player or table playback return false (see docs/COMMANDS.md).
+  virtual bool SupportsCommand(Token token) = 0;
+
   virtual void Purge();
 
   virtual int GetTable() = 0;

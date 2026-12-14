@@ -33,5 +33,8 @@ public:
   // Can be extended to handle other commands in the future
   // Returns the range-limited parameter value
   static uint16_t RangeLimitCommandParam(Token command, uint16_t paramValue);
+
+  // Commands the player handles for every instrument (the p cells of docs/COMMANDS.md)
+  static bool IsPlayerCommand(Token command);
 };
 #endif

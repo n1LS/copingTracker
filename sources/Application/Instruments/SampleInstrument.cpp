@@ -1265,6 +1265,30 @@ void SampleInstrument::Update(Observable &o, I_ObservableData *d) {
   };
 }
 
+bool SampleInstrument::SupportsCommand(Token token) {
+  switch (token) {
+    case Token::InstrumentCommandNone:
+    case Token::InstrumentCommandArpeggiator:
+    case Token::InstrumentCommandCrush:
+    case Token::InstrumentCommandFilterCut:
+    case Token::InstrumentCommandFilterResonance:
+    case Token::InstrumentCommandLegato:
+    case Token::InstrumentCommandLoopOffset:
+    case Token::InstrumentCommandLowPassFilter:
+    case Token::InstrumentCommandPan:
+    case Token::InstrumentCommandPitchFineTune:
+    case Token::InstrumentCommandPitchSlide:
+    case Token::InstrumentCommandPlayOfset:
+    case Token::InstrumentCommandRetrigger:
+    case Token::InstrumentCommandVibrato:
+    case Token::InstrumentCommandVolume:
+    case Token::InstrumentCommandSetInstrumentParameter:
+      return true;
+    default:
+      return false;
+  }
+}
+
 void SampleInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
   if (token == Token::InstrumentCommandSetInstrumentParameter) {
     // the instrument type has no parameters of its own yet

@@ -51,6 +51,7 @@ public:
   // should always fill interleaved stereo / 16bit
   virtual bool Render(int channel, fixed *buffer, int size, bool updateTick);
   virtual void ProcessCommand(int channel, Token token, uint16_t value);
+  virtual bool SupportsCommand(Token token) override;
 
   virtual bool IsInitialized();
 

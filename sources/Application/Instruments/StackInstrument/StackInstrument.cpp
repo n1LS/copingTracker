@@ -135,7 +135,27 @@ void StackInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
 
 // TODO nILS: implement and adjust accordingly
 bool StackInstrument::SupportsCommand(Token token) {
-  return false;
+  switch (token) {
+    case Token::InstrumentCommandNone:
+    case Token::InstrumentCommandArpeggiator:
+    case Token::InstrumentCommandChordBidirectional:
+    case Token::InstrumentCommandChordDown:
+    case Token::InstrumentCommandChordUp:
+    case Token::InstrumentCommandCrush:
+    case Token::InstrumentCommandGateOff:
+    case Token::InstrumentCommandInstrumentRetrigger:
+    case Token::InstrumentCommandKill:
+    case Token::InstrumentCommandLegato:
+    case Token::InstrumentCommandPan:
+    case Token::InstrumentCommandPitchFineTune:
+    case Token::InstrumentCommandPitchSlide:
+    case Token::InstrumentCommandSetInstrumentParameter:
+    case Token::InstrumentCommandVibrato:
+    case Token::InstrumentCommandVolume:
+      return true;
+    default:
+      return false;
+  }
 }
 
 void StackInstrument::ApplyPan(int channel, uint8_t pan) {

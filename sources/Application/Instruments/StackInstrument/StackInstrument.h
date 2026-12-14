@@ -57,7 +57,7 @@ public:
   void SendProgramChange(int channel, int program);
   void SendProgramChangeWithNote(int channel, int program);
 
-  bool SupportsCommand(Token token);
+  virtual bool SupportsCommand(Token token) override;
 
   virtual void OnStart() {
   }

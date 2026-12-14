@@ -11,10 +11,13 @@
 #ifndef COMMAND_VIEW_H
 #define COMMAND_VIEW_H
 
+class I_Instrument;
+
 class CommandView : public ModalView {
 
 public:
-  static CommandView *Create(View &view, Token command);
+  // instrument: the instrument of the step. Commands it does not support are drawn as inactive (nullptr: all active)
+  static CommandView *Create(View &view, Token command, I_Instrument *instrument);
   virtual void Destroy() override;
   virtual ~CommandView();
 
@@ -32,12 +35,14 @@ public:
   void Reset();
 
 protected:
-  CommandView(View &view, Token command);
+  CommandView(View &view, Token command, I_Instrument *instrument);
 
 private:
   void ProcessSelection(ButtonMask mask);
+  bool supported(Token command) const;
 
   int index_ = 0;
+  I_Instrument *instrument_ = nullptr;
 };
 
 #endif

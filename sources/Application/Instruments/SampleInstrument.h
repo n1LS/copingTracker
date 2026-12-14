@@ -80,6 +80,7 @@ public:
     return IT_SAMPLE;
   };
   virtual void ProcessCommand(int channel, Token token, uint16_t value);
+  virtual bool SupportsCommand(Token token) override;
   virtual int GetTable();
   virtual bool GetTableAutomation();
   virtual bool HasTableState() {

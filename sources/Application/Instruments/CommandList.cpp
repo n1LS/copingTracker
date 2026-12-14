@@ -147,3 +147,19 @@ Token CommandList::GetPrevAlpha(Token current) {
   }
   return current;
 }
+
+bool CommandList::IsPlayerCommand(Token command) {
+  switch (command) {
+    case Token::InstrumentCommandDelay:
+    case Token::InstrumentCommandGroove:
+    case Token::InstrumentCommandHop:
+    case Token::InstrumentCommandKill:
+    case Token::InstrumentCommandMaybe:
+    case Token::InstrumentCommandStop:
+    case Token::InstrumentCommandTable:
+    case Token::InstrumentCommandTempo:
+      return true;
+    default:
+      return false;
+  }
+}

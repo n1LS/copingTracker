@@ -604,7 +604,8 @@ void TableView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
           cmd = lastCmd_;
         }
 
-        CommandView *cv = CommandView::Create(*this, Token::enum_type(cmd));
+        // a table can play on any instrument, so no instrument decides which commands are inactive here
+        CommandView *cv = CommandView::Create(*this, Token::enum_type(cmd), nullptr);
         DoModal(cv, ModalViewCallback::create<&SetCommandCallback>());
       }
     }
