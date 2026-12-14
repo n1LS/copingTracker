@@ -100,11 +100,10 @@ struct Theme {
     FIXED(fg, WHITE)
     FIXED(legend, LIGHT_GRAY)
     SWITCHABLE(empty, LIGHT_RED, LIGHT_BLUE)
+    SWITCHABLE(scrollbar, LIGHT_GRAY, GRAY)
 
     FIXED(inactive, GRAY)
-    // the load of core 0 (device), next to the one of core 1
     FIXED(uiLoad, LIGHT_GRAY)
-    FIXED(scrollbar, LIGHT_GRAY)
     FIXED(separator, GRAY)
 
     SWITCHABLE(index, LIGHT_CYAN, CYAN)

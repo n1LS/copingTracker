@@ -644,6 +644,16 @@ static void clearNote(PhraseStep &step) {
   step.setVolume(NO_VOLUME);
 }
 
+// an empty step: no note, instrument, volume and no commands (a command that is none has no value)
+static void clearStep(PhraseStep &step) {
+  static const uint8_t kNoCommand = static_cast<uint8_t>(static_cast<char>(Token::InstrumentCommandNone));
+  clearNote(step);
+  step.setCmd1(kNoCommand);
+  step.param1 = 0;
+  step.setCmd2(kNoCommand);
+  step.param2 = 0;
+}
+
 void PianoRollView::removeNote() {
   PhraseStep &step = editStep(viewData_->phraseCurPos_);
 
@@ -717,13 +727,11 @@ void PianoRollView::moveNoteInTime(int delta) {
     return;
   }
 
-  // what the note owns moves, as ENTER + EDIT removes it: the commands stay in their step
-  PhraseStep &target = editStep(to);
-  target.note = steps[from].note;
-  target.setInstrument(steps[from].getInstrument());
-  target.setVolume(steps[from].getVolume());
-
-  clearNote(editStep(from));
+  // the whole step moves: the note, its instrument and volume, and both commands with their values. The step it came
+  // from is left empty (ENTER + EDIT, cutting the note, keeps the commands in their step)
+  const PhraseStep moved = steps[from];
+  editStep(to) = moved;
+  clearStep(editStep(from));
 
   viewData_->phraseCurPos_ = to;
   isDirty_ = true;
