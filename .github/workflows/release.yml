@@ -6,7 +6,7 @@ on:
     branches:
       - main
     paths:
-      - 'version.h'
+      - 'sources/Foundation/Constants/Version.h'
 
 permissions:
   contents: write
@@ -41,14 +41,14 @@ jobs:
 
           BEFORE="${{ github.event.before }}"
 
-          OLD_FILE=$(git show "$BEFORE:version.h" 2>/dev/null || true)
-          NEW_FILE=$(cat version.h)
+          OLD_FILE=$(git show "$BEFORE:sources/Foundation/Constants/Version.h" 2>/dev/null || true)
+          NEW_FILE=$(cat sources/Foundation/Constants/Version.h)
 
           OLD_VERSION=$(read_version "$OLD_FILE")
           NEW_VERSION=$(read_version "$NEW_FILE")
 
           if [[ -z "$NEW_VERSION" ]]; then
-            echo "Could not read version from version.h"
+            echo "Could not read version from sources/Foundation/Constants/Version.h"
             exit 1
           fi
 
