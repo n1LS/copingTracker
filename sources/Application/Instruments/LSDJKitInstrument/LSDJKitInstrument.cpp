@@ -43,6 +43,7 @@ LSDJKitInstrument::LSDJKitInstrument()
 }
 
 void LSDJKitInstrument::Stop(int channel) {
+  ClearNoteRetrigger(channel);
   voices_[channel].lsdj_kit.stop();
 }
 
@@ -51,6 +52,7 @@ void LSDJKitInstrument::InitVoice(int channel) {
 }
 
 bool LSDJKitInstrument::Start(int channel, unsigned char note, uint8_t volume, bool retrigger) {
+  RememberNote(channel, note, volume);
   // get the instrument parameters from the instrument and pass them to the
   // current voice
   uint8_t calculatedVolume = EffectiveVolume(channel, volume);
@@ -62,6 +64,9 @@ bool LSDJKitInstrument::Start(int channel, unsigned char note, uint8_t volume, b
 
 bool LSDJKitInstrument::Render(int channel, fixed *buffer, int size, bool updateTick) {
   // PROFILE_SCOPE("LSDJKitInstrument::Render");
+  if (updateTick) {
+    TickNoteRetrigger(channel);
+  }
 
   for (int s = 0; s < size; s++) {
     voices_[channel].lsdj_kit.sample(buffer, buffer + 1);
@@ -75,6 +80,10 @@ bool LSDJKitInstrument::Render(int channel, fixed *buffer, int size, bool update
 
 void LSDJKitInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
   switch (token) {
+    case Token::InstrumentCommandRetrigger:
+      ArmNoteRetrigger(channel, value);
+      break;
+
     case Token::InstrumentCommandSetInstrumentParameter:
       if (!SetBaseParameter(channel, value >> 8, value & 0xFF)) {
         voices_[channel].lsdj_kit.set_instrument_parameter(value >> 8, value & 0xFF);
@@ -86,7 +95,7 @@ void LSDJKitInstrument::ProcessCommand(int channel, Token token, uint16_t value)
 
     case Token::InstrumentCommandKill:
     case Token::InstrumentCommandGateOff:
-      voices_[channel].lsdj_kit.stop();
+      Stop(channel);
       break;
 
     case Token::InstrumentCommandCrush:
@@ -122,6 +131,7 @@ void LSDJKitInstrument::ProcessCommand(int channel, Token token, uint16_t value)
 bool LSDJKitInstrument::SupportsCommand(Token token) {
   switch (token) {
     case Token::InstrumentCommandNone:
+    case Token::InstrumentCommandRetrigger:
     case Token::InstrumentCommandArpeggiator:
     case Token::InstrumentCommandCrush:
     case Token::InstrumentCommandGateOff:

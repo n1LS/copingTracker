@@ -17,6 +17,7 @@
 #include "System/Console/Trace.h"
 
 Voice I_Instrument::voices_[SONG_CHANNEL_COUNT];
+I_Instrument::note_retrigger_t I_Instrument::retrigger_[SONG_CHANNEL_COUNT];
 I_Instrument *I_Instrument::voiceOwner_[SONG_CHANNEL_COUNT];
 I_Instrument::channel_params_t I_Instrument::channelParams_[SONG_CHANNEL_COUNT];
 equalizer_t I_Instrument::equalizers_[SONG_CHANNEL_COUNT];
@@ -357,4 +358,35 @@ void I_Instrument::noteDisplayCondensed(uint8_t note, char (&line1)[3], char (&l
     line2[1] = buf[2];
     line2[2] = '\0';
   }
+}
+
+void I_Instrument::ArmNoteRetrigger(int channel, uint16_t value) {
+  note_retrigger_t &r = retrigger_[channel];
+  r.loop = value & 0xFF;
+  r.count = r.loop;
+  r.active = r.loop != 0;
+}
+
+void I_Instrument::TickNoteRetrigger(int channel) {
+  note_retrigger_t &r = retrigger_[channel];
+  if (!r.active || --r.count > 0) {
+    return;
+  }
+  r.count = r.loop;
+
+  // Start clears the retrigger, so the state is put back afterwards
+  const note_retrigger_t saved = r;
+  Start(channel, saved.note, saved.volume, true);
+  retrigger_[channel] = saved;
+}
+
+void I_Instrument::RememberNote(int channel, unsigned char note, uint8_t volume) {
+  note_retrigger_t &r = retrigger_[channel];
+  r.note = note;
+  r.volume = volume;
+  r.active = false;
+}
+
+void I_Instrument::ClearNoteRetrigger(int channel) {
+  retrigger_[channel].active = false;
 }

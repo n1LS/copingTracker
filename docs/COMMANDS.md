@@ -36,7 +36,7 @@ Current state of the phrase commands (`Token::InstrumentCommand*`, list in `sour
 | `InstrumentCommandPitchFineTune` | x | - | x | x | x | x | - |
 | `InstrumentCommandPitchSlide` | x | x | x | x | x | x | - |
 | `InstrumentCommandPlayOfset` | x | - | - | - | - | - | - |
-| `InstrumentCommandRetrigger` | x | x | - | - | - | - | - |
+| `InstrumentCommandRetrigger` | x | x | x | x | x | x | - |
 | `InstrumentCommandStop` | p | p | p | p | p | p | p |
 | `InstrumentCommandSetInstrumentParameter` | x | x | x | x | x | x | x |
 | `InstrumentCommandTable` | p | p | p | p | p | p | p |
@@ -51,20 +51,20 @@ Counts (player commands are not counted, every instrument gets them; table-only 
 |---|---|---|
 | Sample | 16 | 7 |
 | Midi | 17 | 7 |
-| Chiptune | 12 | 12 |
-| Stack | 15 | 9 |
-| Drum | 12 | 12 |
-| LSDJKit | 12 | 12 |
+| Chiptune | 13 | 11 |
+| Stack | 16 | 8 |
+| Drum | 13 | 11 |
+| LSDJKit | 13 | 11 |
 | None | 1 | 22 |
 
 ## Not in the instrument, per instrument
 
 - **Sample** (7): ChordBidirectional, ChordDown, ChordUp, InstrumentRetrigger (table only), MidiCC, MidiPC, Velocity
 - **Midi** (7): Arpeggiator, Crush, InstrumentRetrigger (table only), LoopOffset, PitchFineTune, PlayOfset, Vibrato
-- **Chiptune** (12): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Retrigger, Velocity
-- **Stack** (9): FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Retrigger, Velocity
-- **Drum** (12): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Retrigger, Velocity
-- **LSDJKit** (12): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Retrigger, Velocity
+- **Chiptune** (11): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Velocity
+- **Stack** (8): FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Velocity
+- **Drum** (11): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Velocity
+- **LSDJKit** (11): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Velocity
 - **None** (22): Arpeggiator, ChordBidirectional, ChordDown, ChordUp, Crush, FilterCut, FilterResonance, GateOff, InstrumentRetrigger, Legato, LoopOffset, LowPassFilter, MidiCC, MidiPC, Pan, PitchFineTune, PitchSlide, PlayOfset, Retrigger, Velocity, Vibrato, Volume
 
 ## Notes
@@ -72,6 +72,7 @@ Counts (player commands are not counted, every instrument gets them; table-only 
 - `I_Instrument::SupportsCommand(token)` is implemented by every instrument and returns `true` for the `x` cells of this matrix (the same commands as the `case`s in its `ProcessCommand`; Sample and None handle `SetInstrumentParameter` with an `if` before their `switch`), and for `InstrumentCommandNone`, the empty command, which every instrument supports. `p` and `t` cells return `false`, because the instrument does not handle them.
 - The command picker (`CommandView`) draws the commands that the effective instrument of the step does not support in the inactive color. The effective instrument is the one the step plays (the last instrument set in the phrase, or `None` if there is none). The player commands (`p`, see `CommandList::IsPlayerCommand`) are always active. Inactive commands can still be picked.
 - MIDI instrument: Pan, FilterCut, FilterResonance and LowPassFilter send control changes through `MidiInstrument::SendControlChange` (CC 10 pan, CC 74 cutoff, CC 71 resonance). The values are scaled to 7 bit (`value / 2` of the low byte). LowPassFilter sends cutoff and resonance together. The speed in the high byte of Pan and FilterCut is not sent, so there is no glide.
+- Chiptune, Stack, Drum and LSDJKit restart the note every N ticks (the value's low byte, 0 is off). The restart calls `Start`, so the envelope starts again. The offset in the high byte, which the sample instrument uses, is not used. A new note or a Stop clears the retrigger.
 - Nothing calls `SupportsCommand` yet. Keep it in step with `ProcessCommand` when a command is added or removed.
 - `None` is the empty instrument. Most commands do nothing there, by design.
 - Findings are from the code, not a run on the device. A command can still behave differently at runtime.

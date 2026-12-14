@@ -305,6 +305,15 @@ public:
   // Commands handled by the player or table playback return false (see docs/COMMANDS.md).
   virtual bool SupportsCommand(Token token) = 0;
 
+  // Retrigger for the engines without a retrigger of their own: restarts the note of the channel every
+  // (value & 0xFF) ticks, 0 turns it off. Start of a new note and Stop clear it.
+  void ArmNoteRetrigger(int channel, uint16_t value);
+  // called once per tick from Render (updateTick): restarts the note when it is due
+  void TickNoteRetrigger(int channel);
+  // remembers the note a Start plays, a new note clears the retrigger
+  void RememberNote(int channel, unsigned char note, uint8_t volume);
+  void ClearNoteRetrigger(int channel);
+
   virtual void Purge();
 
   virtual int GetTable() = 0;
@@ -368,5 +377,14 @@ protected:
   // filter state per channel, kept out of the voice union since it is shared by all instrument types
   static equalizer_t equalizers_[SONG_CHANNEL_COUNT];
   static compressor_t compressors_[SONG_CHANNEL_COUNT];
+  // retrigger state per channel, kept out of the voice union like the filter state
+  typedef struct note_retrigger_t {
+    uint8_t note;
+    uint8_t volume;
+    uint8_t loop;
+    uint8_t count;
+    bool active;
+  } note_retrigger_t;
+  static note_retrigger_t retrigger_[SONG_CHANNEL_COUNT];
 };
 #endif
