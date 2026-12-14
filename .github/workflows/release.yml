@@ -78,7 +78,9 @@ jobs:
             exit 0
           fi
 
-          if [[ "$TAG" == *[a-zA-Z] ]]; then
+          VERSION="${TAG#v}"
+
+          if [[ "$VERSION" =~ [a-zA-Z] ]]; then
             gh release create "$TAG" \
               --target "$GITHUB_SHA" \
               --generate-notes \
@@ -101,7 +103,7 @@ jobs:
           TAG: ${{ steps.detect.outputs.tag }}
           URL: ${{ steps.publish.outputs.url }}
         run: |
-          MESSAGE="🚀 **copingTracker ${TAG} released!**\n\n${URL}"
+          MESSAGE="🚀 **copingTracker ${TAG} released!** ${URL}"
 
           jq -n --arg content "$MESSAGE" \
             '{content: $content}' |
