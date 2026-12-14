@@ -997,26 +997,46 @@ void View::DrawFilledBorder(int32_t x, int32_t y, int32_t width, int32_t height,
 }
 
 void View::drawScrollBar(uint16_t x, uint16_t y, uint16_t height, uint16_t index, uint16_t total) {
-  if (total <= height) {
+  if (height < 3 || total <= height) {
     return; // no scrollbar needed
   }
 
   SetBackgroundColor(Theme::View::bg);
-  SetColor(Theme::View::scrollbar);
+  SetColor(Theme::View::scrollbar(true));
 
-  // Thumb size represents the ratio of visible items to total items
-  uint16_t thumbSize = std::max(1, (height * height) / total);
+  // The first and last row hold the arrows, the rows in between are the track.
+  // Every track row has two halves (top and bottom), so the thumb moves in
+  // half-character steps.
+  const uint32_t trackRows = height - 2;
+  const uint32_t steps = trackRows * 2;
+  const uint32_t maxScroll = total - height;
 
-  // Thumb position: map topIndex (0 to maxScroll) onto available scrollbar
-  // space
-  uint16_t maxScroll = total - height;
-  uint16_t availableSpace = height - thumbSize;
-  uint16_t thumbPos = (index * availableSpace) / maxScroll;
+  // Thumb length in half steps (rounded up), at least one full character
+  uint32_t thumbLen = (static_cast<uint32_t>(height) * steps + total - 1) / total;
+  thumbLen = std::min<uint32_t>(std::max<uint32_t>(thumbLen, 2u), steps);
 
-  for (int dy = 0; dy < height; dy++) {
-    bool thumb = (dy >= thumbPos) && (dy < thumbPos + thumbSize);
-    const char *str = thumb ? char_block_full_s : char_border_single_vertical_s;
-    DrawString(x, y + dy, str);
+  // Thumb start in half steps (rounded down)
+  const uint32_t freeSteps = steps - thumbLen;
+  uint32_t thumbStart = (std::min<uint32_t>(index, maxScroll) * freeSteps) / maxScroll;
+
+  DrawChar(x, y, CHAR(char_indicator_up_s), fRegular);
+  DrawChar(x, y + height - 1, CHAR(char_indicator_down_s), fRegular);
+
+  for (uint32_t row = 0; row < trackRows; row++) {
+    const uint32_t upper = 2 * row;
+    const uint32_t lower = upper + 1;
+    const bool upperFilled = upper >= thumbStart && upper < thumbStart + thumbLen;
+    const bool lowerFilled = lower >= thumbStart && lower < thumbStart + thumbLen;
+
+    char c = ' ';
+    if (upperFilled && lowerFilled) {
+      c = CHAR(char_block_full_s);
+    } else if (upperFilled) {
+      c = CHAR(char_block_top_s);
+    } else if (lowerFilled) {
+      c = CHAR(char_block_bottom_s);
+    }
+    DrawChar(x, y + 1 + row, c, fRegular);
   }
 }
 
