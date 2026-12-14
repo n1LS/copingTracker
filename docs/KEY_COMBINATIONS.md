@@ -707,10 +707,11 @@ Extends `FileListView` (see §2.3) with its own buttons:
 | `PLAY + ALT` | chord | **Import** selected sample (SD list); in the pool list **Load**: the sample is handed to the instrument without copying (only when opened from the instrument view) |
 | `PLAY` alone | chord | Preview selected sample (hold to stream; **release stops**) |
 | `NAV` double tap | tap | Switch source: SD card sample library ↔ project sample pool; the title shows `Import Sample (SD)` or `Import Sample (Pool)` |
-| `ENTER` | chord | `HandleEnter()` — depends on selected bottom tab: open dir / import / edit |
-| `LEFT / RIGHT` | chord | Change selected bottom tab (e.g. dirs / import / edit) |
+| `ENTER` | chord | Released on a file: runs the selected bottom tab (`OnTabAction`); released on a directory: opens it. Same as the other file lists (`FileListView`) |
+| `LEFT / RIGHT` | chord | Change selected bottom tab; stops at the first and last tab (no wrap) |
+| `EDIT` alone | tap | Nothing; the actions are on the bottom tabs |
 
-The bottom tabs (drawn like the action tabs of `SelectProjectView`) are `Import` / `Edit` in the SD list and `Load` / `Edit` / `Remove` in the pool list (`Load` only when opened from the instrument view). `Load` assigns the pool sample to the instrument like `Import` does, without copying a file.
+The bottom tabs are the action tabs of `FileListView` (`SetActionTabs`, selection by `allowTabSelection`), drawn like `SelectProjectView`. They are `Import` / `Edit` in the SD list and `Load` / `Edit` / `Remove` in the pool list (`Load` only when opened from the instrument view). `Load` assigns the pool sample to the instrument like `Import` does, without copying a file.
 | `ENTER` held | chord | Enter is consumed (prevents dir-enter on release while held) |
 
 

@@ -224,6 +224,13 @@ protected:
   void SetBackNavigationTarget(ViewType target) {
     config_.backNavigationTarget = target;
   }
+  // Replace the action tabs (the selected tab is reset when it no longer exists)
+  void SetActionTabs(const ActionTab *tabs, size_t count) {
+    config_.actionTabs.assign(tabs, tabs + count);
+    if (GetSelectedTab() >= count) {
+      SetSelectedTab(0);
+    }
+  }
   // Reset navigation state (clear directory stack, set at local root)
   void ResetNavigationState() {
     dirIndexStack_ = etl::stack<uint8_t, MAX_DIRECTORY_STACK_DEPTH>();

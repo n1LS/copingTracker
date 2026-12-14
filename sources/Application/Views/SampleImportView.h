@@ -54,8 +54,8 @@ protected:
   // Override OnFocus to handle dual directory mode
   void OnFocus() override;
 
-  // Custom action tab drawing (import / project pool mode tabs)
-  void DrawButtons(int selectedButton) override;
+  // Action tabs: Import / Edit in the SD card, Load / Edit / Remove in the project pool
+  void OnTabAction(int tabIndex, const char *filename) override;
 
   // Handle custom button actions (return true if handled)
   bool OnButtonOverride(ButtonMask button, ButtonMask mask, bool pressed) override;
@@ -70,7 +70,9 @@ private:
   bool inProjectSampleDir_ = false;
   void updateTitle();
   bool poolLoadAvailable() const;
-  uint8_t buttonCountForMode() const;
+  void applyTabsForMode();
+  enum class TabAction : uint8_t { Import, Load, Edit, Remove };
+  TabAction tabAction(int tabIndex) const;
   void chdirToSource(bool pool);
 
   // Internal helpers

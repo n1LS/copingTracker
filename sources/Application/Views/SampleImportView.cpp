@@ -43,11 +43,11 @@ static FileListConfig kSampleImportConfig{.title = "Import Sample",
                                           .allowDirectoryNavigation = true,
                                           .showDirectories = true,
                                           .directoriesAreSelectable = false,
-                                          .allowTabSelection = false,
+                                          .allowTabSelection = true,
                                           .directories = nullptr,
                                           .directoryCount = 0,
                                           .currentDirectoryIndex = 0,
-                                          .useButtonSystem = true,
+                                          .useButtonSystem = false,
                                           .enterOnRelease = true}; // Open dir on ENTER release
 
 // Initialize static member
@@ -58,6 +58,7 @@ void SampleImportView::SetSourceViewType(ViewType vt) {
 }
 
 SampleImportView::SampleImportView(GUIWindow &w, ViewData *viewData) : FileListView(w, viewData, kSampleImportConfig) {
+  applyTabsForMode();
 }
 
 SampleImportView::~SampleImportView() {
@@ -68,6 +69,7 @@ void SampleImportView::Reset() {
   playKeyHeld_ = false;
   editKeyHeld_ = false;
   inProjectSampleDir_ = false;
+  applyTabsForMode();
 
   // Reset the import view preference when leaving the view
   viewData_->importViewShowProjectPool = false;
@@ -107,6 +109,7 @@ void SampleImportView::OnFocus() {
   }
 
   updateTitle();
+  applyTabsForMode();
 
   // Reset navigation state and refresh
   ResetNavigationState();
@@ -126,7 +129,8 @@ bool SampleImportView::OnNavDoubleTap() {
   viewData_->importViewShowProjectPool = inProjectSampleDir_;
   chdirToSource(inProjectSampleDir_);
   updateTitle();
-  selectedButton_ = 0;
+  applyTabsForMode();
+  SetSelectedTab(0);
 
   // the directory is a new root, not a subdirectory of the one before
   ResetNavigationState();
@@ -245,61 +249,53 @@ void SampleImportView::DrawView() {
   DrawString(SCREEN_WIDTH - barWidth - 1, poolRow, barGraph, fGraphic);
 }
 
-void SampleImportView::DrawButtons(int selectedButton) {
-  int y = SCREEN_HEIGHT - 1;
-  int x = 0;
-
-  // ensure selectedButton is valid
-  uint8_t buttonCount = buttonCountForMode();
-  if (selectedButton_ < 0 || selectedButton_ >= buttonCount) {
-    selectedButton_ = 0;
-  }
-
-  if (!inProjectSampleDir_) {
-    x += DrawTab(x, y, "Import", selectedButton_ == 0);
-    DrawTab(x, y, "Edit", selectedButton_ == 1);
-  } else {
-    // Load (only when the sample goes to an instrument) / Edit / Remove
-    int first = poolLoadAvailable() ? 0 : 1;
-    if (poolLoadAvailable()) {
-      x += DrawTab(x, y, "Load", selectedButton_ == 0);
-    }
-    x += DrawTab(x, y, "Edit", selectedButton_ == 1 - first);
-    DrawTab(x, y, "Remove", selectedButton_ == 2 - first);
-  }
-}
-
 bool SampleImportView::poolLoadAvailable() const {
   return sourceViewType_ == VT_INSTRUMENT;
 }
 
-uint8_t SampleImportView::buttonCountForMode() const {
-  return (inProjectSampleDir_ && poolLoadAvailable()) ? 3 : 2;
+void SampleImportView::applyTabsForMode() {
+  static const ActionTab kLibraryTabs[] = {{"Import", 0}, {"Edit", 0}};
+  static const ActionTab kPoolTabs[] = {{"Load", 0}, {"Edit", 0}, {"Remove", 0}};
+  static const ActionTab kPoolWithoutLoadTabs[] = {{"Edit", 0}, {"Remove", 0}};
+
+  if (!inProjectSampleDir_) {
+    SetActionTabs(kLibraryTabs, 2);
+  } else if (poolLoadAvailable()) {
+    SetActionTabs(kPoolTabs, 3);
+  } else {
+    SetActionTabs(kPoolWithoutLoadTabs, 2);
+  }
+}
+
+SampleImportView::TabAction SampleImportView::tabAction(int tabIndex) const {
+  if (!inProjectSampleDir_) {
+    return tabIndex == 0 ? TabAction::Import : TabAction::Edit;
+  }
+  if (poolLoadAvailable()) {
+    return tabIndex == 0 ? TabAction::Load : (tabIndex == 1 ? TabAction::Edit : TabAction::Remove);
+  }
+  return tabIndex == 0 ? TabAction::Edit : TabAction::Remove;
+}
+
+void SampleImportView::OnTabAction(int tabIndex, const char *filename) {
+  // ENTER on a file (or the tab selected with LEFT / RIGHT) runs the action of that tab
+  switch (tabAction(tabIndex)) {
+    case TabAction::Import:
+    case TabAction::Load:
+      import();
+      break;
+    case TabAction::Edit:
+      showSampleEditor(filename, inProjectSampleDir_);
+      break;
+    case TabAction::Remove:
+      remove();
+      break;
+  }
 }
 
 bool SampleImportView::OnButtonOverride(ButtonMask button, ButtonMask mask, bool pressed) {
   // Key release events
   if (!pressed) {
-    // Open selected directory only when ENTER is released
-    if (enterKeyHeld_ && button == BM_ENTER) {
-      enterKeyHeld_ = false;
-      if (pendingDirEnterOnRelease_ && !IsEmpty()) {
-        unsigned fileIndex = MemoryPool::FileList()[GetCurrentIndex()];
-        auto fs = GetFileSystem();
-        if (fs->getFileType(fileIndex) == PFT_DIR) {
-          char name[PFILENAME_SIZE];
-          fs->getFileName(fileIndex, name, PFILENAME_SIZE);
-          if (strcmp(name, "..") == 0) {
-            NavigateToParent();
-          } else {
-            NavigateToDirectory(name);
-          }
-        }
-      }
-      pendingDirEnterOnRelease_ = false;
-      return true;
-    }
-
     // Play key released
     if (playKeyHeld_ && button == BM_PLAY) {
       playKeyHeld_ = false;
@@ -350,73 +346,6 @@ bool SampleImportView::OnButtonOverride(ButtonMask button, ButtonMask mask, bool
       playKeyHeld_ = true;
       preview(name);
     }
-    return true;
-  }
-
-  if (button == BM_ENTER) {
-    if (!enterKeyHeld_) {
-      enterKeyHeld_ = true;
-      pendingDirEnterOnRelease_ = true;
-    }
-    if (mask != 0) {
-      // chord: no directory enter on release, no action
-      pendingDirEnterOnRelease_ = false;
-      return true;
-    }
-
-    if (inProjectSampleDir_) {
-      if (!hasFiles) {
-        pendingDirEnterOnRelease_ = false;
-        return false;
-      }
-      // 0 Load, 1 Edit, 2 Remove, without Load the first button is Edit
-      int action = selectedButton_ + (poolLoadAvailable() ? 0 : 1);
-      if (action == 0) { // Load
-        import();
-      } else if (action == 1) { // Edit
-        unsigned fileIndex = MemoryPool::FileList()[GetCurrentIndex()];
-        char name[PFILENAME_SIZE];
-        fs->getFileName(fileIndex, name, PFILENAME_SIZE);
-        showSampleEditor(name, true);
-      } else if (action == 2) { // Remove
-        remove();
-      }
-      return true;
-    }
-
-    if (!hasFiles) {
-      pendingDirEnterOnRelease_ = false;
-      return false;
-    }
-    unsigned fileIndex = MemoryPool::FileList()[GetCurrentIndex()];
-    // we can't import or edit dirs!
-    if (fs->getFileType(fileIndex) != PFT_DIR) {
-      if (selectedButton_ == 0) { // Import
-        import();
-      } else if (selectedButton_ == 1) { // Edit
-        char name[PFILENAME_SIZE];
-        fs->getFileName(fileIndex, name, PFILENAME_SIZE);
-        showSampleEditor(name, false);
-      }
-    }
-    return true;
-  }
-
-  // A button pressed while ENTER is held consumes the pending directory enter
-  if (mask == BM_ENTER) {
-    pendingDirEnterOnRelease_ = false;
-    return true;
-  }
-
-  // handle changing selected "bottom button"
-  if ((button == BM_LEFT || button == BM_RIGHT) && mask == 0) {
-    if (inProjectSampleDir_ && IsEmpty()) {
-      return false;
-    }
-    uint8_t buttonCount = buttonCountForMode();
-    int direction = button == BM_LEFT ? -1 : 1;
-    selectedButton_ = (selectedButton_ + buttonCount + direction) % buttonCount;
-    isDirty_ = true;
     return true;
   }
 

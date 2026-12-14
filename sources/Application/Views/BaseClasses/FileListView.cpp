@@ -225,6 +225,10 @@ void FileListView::ButtonUp(ButtonMask button, ButtonMask mask) {
           NavigateToDirectory(name);
         }
         isDirty_ = true;
+      } else {
+        // files are selected on ENTER release as well
+        HandleEnter();
+        isDirty_ = true;
       }
     }
     pendingDirEnterOnRelease_ = false;
