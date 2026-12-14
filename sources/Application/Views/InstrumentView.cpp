@@ -44,7 +44,7 @@ InstrumentView::InstrumentView(GUIWindow &w, ViewData *data)
   project_ = data->project_;
 
   GUIPoint position = GUIPoint(0, 2);
-  typeVarField_.emplace_back("Type", position, *&instrumentType_, CompactInstrumentNames, IT_LAST);
+  typeVarField_.emplace_back("Type", position, *&instrumentType_, LongInstrumentNames, IT_LAST);
   fieldList_.insert(fieldList_.end(), &typeVarField_.back());
   typeVarField_.back().AddObserver(*this);
   typeVarField_.back().SetBackgroundColor(Theme::View::inactive);

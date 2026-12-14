@@ -24,10 +24,10 @@
 #define gchar_cup_2 "\x52"
 #define gchar_cup_3 "\x53"
 
-#define gchar_icon_yes "\x60"
-#define gchar_icon_no "\x61"
-#define gchar_icon_info "\x62"
-#define gchar_icon_warning "\x63"
+#define gchar_icon_yes_s "\x60"
+#define gchar_icon_no_s "\x61"
+#define gchar_icon_info_s "\x62"
+#define gchar_icon_warning_s "\x63"
 
 #define gchar_v_bar_0_s " "
 #define gchar_v_bar_1_s "\xA0"

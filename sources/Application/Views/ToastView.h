@@ -16,10 +16,10 @@ struct ToastType {
 
 enum ToastDuration { quick = 500, regular = 1500, extended = 5000, forever = 65535 };
 
-constexpr ToastType ttInfo = {gchar_icon_info, Theme::Dialog::Icon::info};
-constexpr ToastType ttError = {gchar_icon_no, Theme::Dialog::Icon::error};
-constexpr ToastType ttSuccess = {gchar_icon_yes, Theme::Dialog::Icon::success};
-constexpr ToastType ttWarning = {gchar_icon_warning, Theme::Dialog::Icon::warning};
+constexpr ToastType ttInfo = {.symbol = gchar_icon_info_s, .color = Theme::Dialog::Icon::info};
+constexpr ToastType ttError = {.symbol = gchar_icon_no_s, .color = Theme::Dialog::Icon::error};
+constexpr ToastType ttSuccess = {.symbol = gchar_icon_yes_s, .color = Theme::Dialog::Icon::success};
+constexpr ToastType ttWarning = {.symbol = gchar_icon_warning_s, .color = Theme::Dialog::Icon::warning};
 
 class ToastView : public View {
 public:

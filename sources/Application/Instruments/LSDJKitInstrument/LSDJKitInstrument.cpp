@@ -169,7 +169,7 @@ void LSDJKitInstrument::noteDisplay(uint8_t note, char (&out)[4]) {
         if (sampleId == 0) {
           out[n * 2] = '-';
         } else if (sampleId > (int)kit->num_samples) {
-          out[n * 2] = CHAR(char_symbol_indicatorEmpty_s);
+          out[n * 2] = '-';
         } else {
           out[n * 2] = kit->samples[sampleId - 1].name[0];
         }
