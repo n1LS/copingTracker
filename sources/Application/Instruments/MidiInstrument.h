@@ -80,6 +80,8 @@ public:
 
   void SetChannel(int i);
   void SendProgramChange(int channel, int program);
+  // one control change on a MIDI channel, value is clamped to 7 bit
+  void SendControlChange(int midiChannel, uint8_t controller, uint16_t value);
   void SendProgramChangeWithNote(int channel, int program);
 
   // Static callback for handling delayed note-off messages

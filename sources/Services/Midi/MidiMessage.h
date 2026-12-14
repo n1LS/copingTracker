@@ -58,6 +58,10 @@ struct MidiMessage : public I_ObservableData {
 // MIDI Control Change numbers used throughout the firmware
 enum MidiCC {
   CC_VOLUME = 0x07,
+  CC_PAN = 0x0A,
+  // 71 (sound controller 2) and 74 (sound controller 5) are the usual resonance and cutoff controllers
+  CC_FILTER_RESONANCE = 0x47,
+  CC_FILTER_CUTOFF = 0x4A,
   // All Notes Off (CC 123) – clears any lingering notes on a channel
   CC_ALL_NOTES_OFF = 0x7B
 };

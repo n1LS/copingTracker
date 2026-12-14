@@ -19,8 +19,8 @@ Current state of the phrase commands (`Token::InstrumentCommand*`, list in `sour
 | `InstrumentCommandChordUp` | - | x | - | x | - | - | - |
 | `InstrumentCommandCrush` | x | - | x | x | x | x | - |
 | `InstrumentCommandDelay` | p | p | p | p | p | p | p |
-| `InstrumentCommandFilterCut` | x | - | - | - | - | - | - |
-| `InstrumentCommandFilterResonance` | x | - | - | - | - | - | - |
+| `InstrumentCommandFilterCut` | x | x | - | - | - | - | - |
+| `InstrumentCommandFilterResonance` | x | x | - | - | - | - | - |
 | `InstrumentCommandGateOff` | x | x | x | x | x | x | - |
 | `InstrumentCommandGroove` | p | p | p | p | p | p | p |
 | `InstrumentCommandHop` | p | p | p | p | p | p | p |
@@ -28,11 +28,11 @@ Current state of the phrase commands (`Token::InstrumentCommand*`, list in `sour
 | `InstrumentCommandKill` | p | x | x | x | x | x | p |
 | `InstrumentCommandLegato` | x | x | x | x | x | x | - |
 | `InstrumentCommandLoopOffset` | x | - | - | - | - | - | - |
-| `InstrumentCommandLowPassFilter` | x | - | - | - | - | - | - |
+| `InstrumentCommandLowPassFilter` | x | x | - | - | - | - | - |
 | `InstrumentCommandMaybe` | p | p | p | p | p | p | p |
 | `InstrumentCommandMidiCC` | - | x | - | - | - | - | - |
 | `InstrumentCommandMidiPC` | - | x | - | - | - | - | - |
-| `InstrumentCommandPan` | x | - | x | x | x | x | - |
+| `InstrumentCommandPan` | x | x | x | x | x | x | - |
 | `InstrumentCommandPitchFineTune` | x | - | x | x | x | x | - |
 | `InstrumentCommandPitchSlide` | x | x | x | x | x | x | - |
 | `InstrumentCommandPlayOfset` | x | - | - | - | - | - | - |
@@ -50,7 +50,7 @@ Counts (player commands are not counted, every instrument gets them; table-only 
 | Instrument | In the instrument | Not in the instrument |
 |---|---|---|
 | Sample | 16 | 7 |
-| Midi | 13 | 11 |
+| Midi | 17 | 7 |
 | Chiptune | 12 | 12 |
 | Stack | 15 | 9 |
 | Drum | 12 | 12 |
@@ -60,7 +60,7 @@ Counts (player commands are not counted, every instrument gets them; table-only 
 ## Not in the instrument, per instrument
 
 - **Sample** (7): ChordBidirectional, ChordDown, ChordUp, InstrumentRetrigger (table only), MidiCC, MidiPC, Velocity
-- **Midi** (11): Arpeggiator, Crush, FilterCut, FilterResonance, InstrumentRetrigger (table only), LoopOffset, LowPassFilter, Pan, PitchFineTune, PlayOfset, Vibrato
+- **Midi** (7): Arpeggiator, Crush, InstrumentRetrigger (table only), LoopOffset, PitchFineTune, PlayOfset, Vibrato
 - **Chiptune** (12): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Retrigger, Velocity
 - **Stack** (9): FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Retrigger, Velocity
 - **Drum** (12): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Retrigger, Velocity
@@ -71,6 +71,7 @@ Counts (player commands are not counted, every instrument gets them; table-only 
 
 - `I_Instrument::SupportsCommand(token)` is implemented by every instrument and returns `true` for the `x` cells of this matrix (the same commands as the `case`s in its `ProcessCommand`; Sample and None handle `SetInstrumentParameter` with an `if` before their `switch`), and for `InstrumentCommandNone`, the empty command, which every instrument supports. `p` and `t` cells return `false`, because the instrument does not handle them.
 - The command picker (`CommandView`) draws the commands that the effective instrument of the step does not support in the inactive color. The effective instrument is the one the step plays (the last instrument set in the phrase, or `None` if there is none). The player commands (`p`, see `CommandList::IsPlayerCommand`) are always active. Inactive commands can still be picked.
+- MIDI instrument: Pan, FilterCut, FilterResonance and LowPassFilter send control changes through `MidiInstrument::SendControlChange` (CC 10 pan, CC 74 cutoff, CC 71 resonance). The values are scaled to 7 bit (`value / 2` of the low byte). LowPassFilter sends cutoff and resonance together. The speed in the high byte of Pan and FilterCut is not sent, so there is no glide.
 - Nothing calls `SupportsCommand` yet. Keep it in step with `ProcessCommand` when a command is added or removed.
 - `None` is the empty instrument. Most commands do nothing there, by design.
 - Findings are from the code, not a run on the device. A command can still behave differently at runtime.

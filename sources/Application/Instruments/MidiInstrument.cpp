@@ -65,14 +65,10 @@ void MidiInstrument::OnStart() {
     SendProgramChange(channel_.GetInt(), program);
   }
 
-  MidiMessage msg;
   // send instrument volume for this midi channel when it's not zero
   int volume = volume_.GetInt();
   if (volume > 0) {
-    msg.status_ = MidiMessage::MIDI_CONTROL_CHANGE + channel_.GetInt();
-    msg.data1_ = MidiCC::CC_VOLUME;
-    msg.data2_ = volume / 2;
-    svc_->QueueMessage(msg);
+    SendControlChange(channel_.GetInt(), MidiCC::CC_VOLUME, volume / 2);
   }
 
   svc_->RegisterActiveChannel(channel_.GetInt());
@@ -243,6 +239,10 @@ bool MidiInstrument::SupportsCommand(Token token) {
     case Token::InstrumentCommandLegato:
     case Token::InstrumentCommandMidiCC:
     case Token::InstrumentCommandMidiPC:
+    case Token::InstrumentCommandFilterCut:
+    case Token::InstrumentCommandFilterResonance:
+    case Token::InstrumentCommandLowPassFilter:
+    case Token::InstrumentCommandPan:
     case Token::InstrumentCommandPitchSlide:
     case Token::InstrumentCommandRetrigger:
     case Token::InstrumentCommandSetInstrumentParameter:
@@ -252,6 +252,14 @@ bool MidiInstrument::SupportsCommand(Token token) {
     default:
       return false;
   }
+}
+
+void MidiInstrument::SendControlChange(int midiChannel, uint8_t controller, uint16_t value) {
+  MidiMessage msg;
+  msg.status_ = MidiMessage::MIDI_CONTROL_CHANGE + midiChannel;
+  msg.data1_ = controller;
+  msg.data2_ = min(value, 0x7F);
+  svc_->QueueMessage(msg);
 }
 
 void MidiInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
@@ -316,23 +324,31 @@ void MidiInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
       break;
 
     case Token::InstrumentCommandVolume:
-      {
-        MidiMessage msg;
-        msg.status_ = MidiMessage::MIDI_CONTROL_CHANGE + mchannel;
-        msg.data1_ = MidiCC::CC_VOLUME;
-        msg.data2_ = value / 2;
-        svc_->QueueMessage(msg);
-      };
+      SendControlChange(mchannel, MidiCC::CC_VOLUME, value / 2);
       break;
 
     case Token::InstrumentCommandMidiCC:
-      {
-        MidiMessage msg;
-        msg.status_ = MidiMessage::MIDI_CONTROL_CHANGE + mchannel;
-        msg.data1_ = (value & 0x7F00) >> 8;
-        msg.data2_ = min(value, 0x7F);
-        svc_->QueueMessage(msg);
-      };
+      SendControlChange(mchannel, (value & 0x7F00) >> 8, value);
+      break;
+
+    // the low byte of the sample instrument's values is the target (0..255, 0x80 centre for pan), sent as 7 bit.
+    // the speed in the high byte is not sent, MIDI has no glide here
+    case Token::InstrumentCommandPan:
+      SendControlChange(mchannel, MidiCC::CC_PAN, (value & 0xFF) >> 1);
+      break;
+
+    case Token::InstrumentCommandFilterCut:
+      SendControlChange(mchannel, MidiCC::CC_FILTER_CUTOFF, (value & 0xFF) >> 1);
+      break;
+
+    case Token::InstrumentCommandFilterResonance:
+      SendControlChange(mchannel, MidiCC::CC_FILTER_RESONANCE, (value & 0xFF) >> 1);
+      break;
+
+    // cutoff in the high byte, resonance in the low byte (as the sample instrument), both sent at once
+    case Token::InstrumentCommandLowPassFilter:
+      SendControlChange(mchannel, MidiCC::CC_FILTER_CUTOFF, (value >> 8) >> 1);
+      SendControlChange(mchannel, MidiCC::CC_FILTER_RESONANCE, (value & 0xFF) >> 1);
       break;
 
     case Token::InstrumentCommandMidiPC:
