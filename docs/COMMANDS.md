@@ -21,7 +21,7 @@ Current state of the phrase commands (`Token::InstrumentCommand*`, list in `sour
 | `InstrumentCommandDelay` | p | p | p | p | p | p | p |
 | `InstrumentCommandFilterCut` | x | - | - | - | - | - | - |
 | `InstrumentCommandFilterResonance` | x | - | - | - | - | - | - |
-| `InstrumentCommandGateOff` | - | - | x | x | x | x | - |
+| `InstrumentCommandGateOff` | x | x | x | x | x | x | - |
 | `InstrumentCommandGroove` | p | p | p | p | p | p | p |
 | `InstrumentCommandHop` | p | p | p | p | p | p | p |
 | `InstrumentCommandInstrumentRetrigger` | t | t | x | x | x | x | - |
@@ -49,8 +49,8 @@ Counts (player commands are not counted, every instrument gets them; table-only 
 
 | Instrument | In the instrument | Not in the instrument |
 |---|---|---|
-| Sample | 15 | 8 |
-| Midi | 12 | 12 |
+| Sample | 16 | 7 |
+| Midi | 13 | 11 |
 | Chiptune | 12 | 12 |
 | Stack | 15 | 9 |
 | Drum | 12 | 12 |
@@ -59,8 +59,8 @@ Counts (player commands are not counted, every instrument gets them; table-only 
 
 ## Not in the instrument, per instrument
 
-- **Sample** (8): ChordBidirectional, ChordDown, ChordUp, GateOff, InstrumentRetrigger (table only), MidiCC, MidiPC, Velocity
-- **Midi** (12): Arpeggiator, Crush, FilterCut, FilterResonance, GateOff, InstrumentRetrigger (table only), LoopOffset, LowPassFilter, Pan, PitchFineTune, PlayOfset, Vibrato
+- **Sample** (7): ChordBidirectional, ChordDown, ChordUp, InstrumentRetrigger (table only), MidiCC, MidiPC, Velocity
+- **Midi** (11): Arpeggiator, Crush, FilterCut, FilterResonance, InstrumentRetrigger (table only), LoopOffset, LowPassFilter, Pan, PitchFineTune, PlayOfset, Vibrato
 - **Chiptune** (12): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Retrigger, Velocity
 - **Stack** (9): FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Retrigger, Velocity
 - **Drum** (12): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Retrigger, Velocity

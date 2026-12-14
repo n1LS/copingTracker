@@ -1271,6 +1271,7 @@ bool SampleInstrument::SupportsCommand(Token token) {
     case Token::InstrumentCommandArpeggiator:
     case Token::InstrumentCommandCrush:
     case Token::InstrumentCommandFilterCut:
+    case Token::InstrumentCommandGateOff:
     case Token::InstrumentCommandFilterResonance:
     case Token::InstrumentCommandLegato:
     case Token::InstrumentCommandLoopOffset:
@@ -1302,6 +1303,10 @@ void SampleInstrument::ProcessCommand(int channel, Token token, uint16_t value) 
   sample_voice_t *rp = &voices_[channel].sample;
 
   switch (token) {
+    case Token::InstrumentCommandGateOff:
+      Stop(channel);
+      break;
+
     case Token::InstrumentCommandLoopOffset:
 
       if (value > 0x8000) {

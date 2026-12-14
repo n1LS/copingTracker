@@ -238,6 +238,7 @@ bool MidiInstrument::SupportsCommand(Token token) {
     case Token::InstrumentCommandChordBidirectional:
     case Token::InstrumentCommandChordDown:
     case Token::InstrumentCommandChordUp:
+    case Token::InstrumentCommandGateOff:
     case Token::InstrumentCommandKill:
     case Token::InstrumentCommandLegato:
     case Token::InstrumentCommandMidiCC:
@@ -258,6 +259,10 @@ void MidiInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
   int mchannel = v->GetInt();
 
   switch (token) {
+
+    case Token::InstrumentCommandGateOff:
+      Stop(channel);
+      break;
 
     case Token::InstrumentCommandSetInstrumentParameter:
       // the instrument type has no parameters of its own
