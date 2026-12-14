@@ -362,6 +362,7 @@ Modes: `VM_NEW`, `VM_CLONE`, `VM_SELECTION`.
 |-------------|------|--------|
 | `EDIT` alone | chord | Copy selection |
 | `EDIT + ALT` | chord, either order | Extend selection |
+| `EDIT + NAV` | chord, either order | Toggle mute of the channel, taken back when `EDIT` is let go while `NAV` is held (see appendix) |
 | `ENTER + EDIT + DOWN / UP` (`ENTER` held first) | chord | **Nudge** the selection (`nudgeSelection`): the content of the selected columns moves one step up / down, the step in the way jumps to the step that was just emptied at the other end (nothing is lost). The selection and the cursor move with it; at the first / last step nothing happens. The same as `ENTER + EDIT + LEFT / RIGHT` in the piano roll |
 | `ENTER + DOWN / UP / LEFT / RIGHT` | chord | Adjust selected value |
 | `ENTER + ALT` | chord | Cut selection |
@@ -370,8 +371,6 @@ Modes: `VM_NEW`, `VM_CLONE`, `VM_SELECTION`.
 | `NAV + PLAY` | chord | Start phrase (retrig) |
 | `NAV + direction` | chord | Navigation, same as in normal mode |
 | arrows / `PLAY` | chord | Move cursor / start playback |
-
-> There is no `EDIT + NAV` (toggle mute) in phrase selection mode, unlike song and chain.
 
 ### 3.3.1 `PianoRollView` (`Views/PianoRollView.cpp`) — work in progress
 

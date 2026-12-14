@@ -136,18 +136,18 @@ F   7                      8
 0                          8  
 4                          8  
 PhraseCloneTable              
-F              7           8  
+F           7              8  
 0                             
-ACTIONS     ú  Clone table ∞∞∞
+ACTIONS                    ∞∞∞
 F  7                       8  
 0                             
-ùù hold: undo/redo         ∞∞∞
-F                          8  
+ú  Clone table             ∞∞∞
+F9 7        F              8  
 0                             
-                           ∞∞∞
+ùù Undo/Redo               ∞∞∞
 F 7                        8  
 0                             
-ù up or other key: select  ∞∞∞
+ù  up or other key: select ∞∞∞
 0                             
 4                          8  
 PhraseCloneInstrument         

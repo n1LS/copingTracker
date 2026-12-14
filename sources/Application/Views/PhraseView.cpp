@@ -752,6 +752,8 @@ void PhraseView::processSelectionButtonMask(ButtonMask newButton, ButtonMask mas
     copySelection();
   } else if (IsPair(newButton, mask, BM_EDIT, BM_ALT)) {
     extendSelection();
+  } else if (IsPair(newButton, mask, BM_EDIT, BM_NAV)) {
+    toggleMute();
   } else if (IsPair(newButton, mask, BM_NAV, BM_ALT)) {
     unMuteAll();
   } else if ((newButton == BM_UP || newButton == BM_DOWN) && mask == (BM_ENTER | BM_EDIT)) {
