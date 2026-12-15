@@ -312,7 +312,7 @@ typedef struct chiptune_voice_t {
     }
   }
 
-  inline void sample(fixed *left, fixed *right) {
+  inline fixed sample_mono() {
     // precompute the gain, it doesn't need to be updated every sample
 
     // cold loop @ 100 Hz ------------------------------------------------------
@@ -386,9 +386,12 @@ typedef struct chiptune_voice_t {
       // sample *= drive;
     }
 
-    // apply panning
-    *left = fp_mul_coef(sample, (fixed)gain.left);
-    *right = fp_mul_coef(sample, (fixed)gain.right);
+    return (fixed)sample;
+  }
+
+  inline void pan_out(fixed mono, fixed *left, fixed *right) {
+    *left = fp_mul_coef(mono, (fixed)gain.left);
+    *right = fp_mul_coef(mono, (fixed)gain.right);
   }
 
   inline void note_on(unsigned char note, uint8_t inVolume, bool retrigger, const InstrumentParameters &parameters,

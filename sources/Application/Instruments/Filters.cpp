@@ -16,149 +16,39 @@ hope it will work :D
 ****************************/
 
 #include "Filters.h"
-#include "System/Console/Trace.h"
 #include "config/AudioConstants.h"
 #include <math.h>
 
-static filter_t filter[SONG_CHANNEL_COUNT];
+void filter_update(filter_t &flt, fixed cutoff, fixed resonance, uint8_t mix, uint8_t mode) {
+  const bool bassy = (mode == FM_BASSY);
 
-bool filters_inited = false;
+  flt.dirt = fp_mul(i2fp(100), i2fp(1) - cutoff) + fp_mul(i2fp(5000), cutoff);
+  flt.mix = fp_mul(i2fp(mix), fl2fp(1.0f / 255));
+  flt.boost = (mode == FM_SCREAM);
+  flt.active = (mode != FM_OFF) && ((cutoff < i2fp(1)) || (resonance > i2fp(0)));
 
-fixed fp_inv_255;
-
-void init_filters(void) {
-
-  for (int i = 0; i < 8; i++) { // set sensible default values
-    // lowpass filter where everything passes with no resonance
-    set_filter(i, FLT_LOWPASS, i2fp(1), i2fp(0), i2fp(0), false);
-  }
-  fp_inv_255 = fl2fp(1.0f / 255);
-  filters_inited = true;
-}
-
-void set_filter(int channel, filterType_t type, fixed param1, fixed param2, int mix, bool bassyMapping) {
-  filter_t *flt = &filter[channel];
-
-  if (flt->type != type) // reset only on filter type change   (maybe no reset
-                         // would make interresting bugs)
-  {
-    flt->height[0] = 0; // idle state
-    flt->height[1] = 0; // idle state
-    flt->speed[0] = 0;  // paused	(to avoid having it goind crazy)
-    flt->speed[1] = 0;  // paused	(to avoid having it goind crazy)
-    flt->hipdelay[0] = 0;
-    flt->hipdelay[1] = 0;
-    flt->type = type;
-  }
-
-  flt->dirt = fp_mul(i2fp(100), i2fp(1) - param1) + fp_mul(i2fp(5000), param1);
-  flt->mix = fp_mul(i2fp(mix), fp_inv_255);
-
-  if (param1 != flt->parm1) {
-    flt->parm1 = param1;
+  if (cutoff != flt.parm1 || bassy != flt.bassy) {
+    flt.parm1 = cutoff;
+    flt.bassy = bassy;
     // adjust parm to get the most of the parameters, as the fx are more useful
     // with near-limit parameters.
-    if (bassyMapping) {
+    if (bassy) {
       // maps the absolute cutoff computed below into the 0..1 normalised
-      // range flt->freq is expressed in, so it tracks the engine sample rate
-      static const fixed fpFreqDivider = fl2fp(1 / NYQUIST_HZ);
+      // range flt.freq is expressed in, so it tracks the engine sample rate.
+      // the division happens in float, 1 / NYQUIST_HZ alone is below one fixed point step
       static const fixed fpZeroSix = fl2fp(0.6f);
       static const fixed fpThreeOne = fl2fp(3.1f);
 
-      fixed power = fp_add(fpZeroSix, fp_mul(param1, fpThreeOne));
-      fixed frequency = fl2fp(pow(10.0f, fp2fl(power)));
-      frequency = fp_mul(frequency, fpFreqDivider);
-      flt->freq = frequency;
+      fixed power = fp_add(fpZeroSix, fp_mul(cutoff, fpThreeOne));
+      flt.freq = fl2fp(pow(10.0f, fp2fl(power)) / NYQUIST_HZ);
     } else {
-      flt->freq = fp_mul(param1, param1); // 0 - .5 - 1   =>   0 - .25 - 1
+      flt.freq = fp_mul(cutoff, cutoff); // 0 - .5 - 1   =>   0 - .25 - 1
     }
   }
 
-  if (param2 != flt->parm2) {
-    flt->parm2 = param2;
-    flt->reso = i2fp(1) - param2;
-    flt->reso = fp_sub(fl2fp(1.f), fp_mul(flt->reso, fp_mul(flt->reso, flt->reso))); // 0 - .5 - 1   =>   0 - .93 - 1
+  if (resonance != flt.parm2) {
+    flt.parm2 = resonance;
+    flt.reso = i2fp(1) - resonance;
+    flt.reso = fp_sub(fl2fp(1.f), fp_mul(flt.reso, fp_mul(flt.reso, flt.reso))); // 0 - .5 - 1   =>   0 - .93 - 1
   }
 }
-
-void reset_filter(int channel) {
-  filter_t *flt = &filter[channel];
-  flt->height[0] = flt->height[1] = 0;
-  flt->speed[0] = flt->speed[1] = 0;
-  flt->hipdelay[0] = flt->hipdelay[1] = 0;
-}
-
-filter_t *get_filter(int channel) {
-  return &filter[channel];
-}
-/*
-void filterize(int channel, fixed* buffer, long int size)
-{
-        if(!filters_inited)init_filters();
-
-        fixed* buf=buffer;
-        filter_t* flt = &filter[channel];
-
-        for(int i=0;i<size;i++)					//there's only
-lowpass for now. so they'll all sound the same.
-        {
-                fixed *l=buf++;
-                fixed *r=buf++;
-
-                fixed goalr = *r;
-                fixed goall = *l;
-
-                fixed difr = fp_sub(goalr,flt->height[0]);
-                fixed difl = fp_sub(goall,flt->height[1]);
-
-                flt->speed[0] = fp_mul(flt->speed[0],flt->parm2);
-//mul by res, it's some kind of inertia. caution to feedback flt->speed[1] =
-fp_mul(flt->speed[1],flt->parm2);
-
-                flt->speed[0] = fp_add(flt->speed[0],fp_mul(difr,flt->parm1));
-//mul by cutoff, less cutoff = no sound, so it's better not be 0. flt->speed[1]
-= fp_add(flt->speed[1],fp_mul(difl,flt->parm1));
-
-                flt->height[0] = fp_add(flt->height[0],flt->speed[0]);
-                flt->height[1] = fp_add(flt->height[1],flt->speed[1]);
-
-                *r = flt->height[0];
-                *l = flt->height[1];
-        }
-}
-*/
-/*
-void filterize(int channel, void* buffer, long int size)
-{
-        if(!filters_inited)init_filters();
-
-        int* buf=(int*)buffer;
-        filter_t* flt = &filter[channel];
-
-        for(int i=0;i<size;i++)					//there's only
-lowpass for now. so they'll all sound the same.
-        {
-                int16_t* l;l = (int16_t*)&buf[i];
-                int16_t* r;r = (int16_t*)&buf[i];
-                r++;
-
-                float goalr = *r;
-                float goall = *l;
-
-                float difr = goalr - flt->height[0];
-                float difl = goall - flt->height[1];
-
-                flt->speed[0] *= flt->parm2;		//mul by res, it's some
-kind of inertia. caution to feedback flt->speed[1] *= flt->parm2;
-
-                flt->speed[0] += difr*flt->parm1;	//mul by cutoff, less
-cutoff = no sound, so it's better not be 0. flt->speed[1] += difl*flt->parm1;
-
-                flt->height[0] += flt->speed[0];
-                flt->height[1] += flt->speed[1];
-
-                *r = (int16_t)flt->height[0];
-                *l = (int16_t)flt->height[1];
-        }
-}
-*/

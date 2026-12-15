@@ -113,10 +113,10 @@ void InstrumentView::fillSampleParameters() {
 
   // --------------------------------------------------------------------------
 
-  // alternating colums of fx and filter parameters
+  // effect parameters of the sample, the filter is edited on the modulation view
 
   position.y_++;
-  addTitleLabel("FX              Filter", position.y_);
+  addTitleLabel("FX", position.y_);
 
   position.y_++;
   position.x_ = 1;
@@ -127,14 +127,6 @@ void InstrumentView::fillSampleParameters() {
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
   addIndexToLine(9, position.y_, true);
 
-  position.x_ = 17;
-  v = instrument->FindVariable(Token::SampleInstrumentFilterCutOff);
-  intVarField_.emplace_back(position, *v, "Cutoff  : %2.2X", 0, 0xFF, 1, 0x10);
-  intVarField_.back().SetLabelColor(Theme::SemanticColors::filter);
-  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(10, position.y_);
-
   position.y_++;
   position.x_ = 1;
   v = instrument->FindVariable(Token::SampleInstrumentCrushVolume);
@@ -144,14 +136,6 @@ void InstrumentView::fillSampleParameters() {
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
   addIndexToLine(11, position.y_, true);
 
-  position.x_ = 17;
-  v = instrument->FindVariable(Token::SampleInstrumentFilterResonance);
-  intVarField_.emplace_back(position, *v, "Reso    : %2.2X", 0, 0xFF, 1, 0x10);
-  intVarField_.back().SetLabelColor(Theme::SemanticColors::filter);
-  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(12, position.y_);
-
   position.y_++;
   position.x_ = 1;
   v = instrument->FindVariable(Token::SampleInstrumentDownsample);
@@ -160,15 +144,7 @@ void InstrumentView::fillSampleParameters() {
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
   addIndexToLine(13, position.y_, true);
-  
-  position.x_ = 17;
-  v = instrument->FindVariable(Token::SampleInstrumentFilterType);
-  intVarField_.emplace_back(position, *v, "Type    : %2.2X", 0, 0xFF, 1, 0x10);
-  intVarField_.back().SetLabelColor(Theme::SemanticColors::filter);
-  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(14, position.y_);
-  
+
   position.y_++;
   position.x_ = 1;
   v = instrument->FindVariable(Token::SampleInstrumentInterpolation);
@@ -177,14 +153,6 @@ void InstrumentView::fillSampleParameters() {
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
   addIndexToLine(15, position.y_, true);
-  
-  position.x_ = 17;
-  v = instrument->FindVariable(Token::SampleInstrumentFilterMode);
-  intVarField_.emplace_back(position, *v, "Mode:%7.7s", 0, 2, 1, 1);
-  intVarField_.back().SetLabelColor(Theme::SemanticColors::filter);
-  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(16, position.y_);
 
   // --------------------------------------------------------------------------
 

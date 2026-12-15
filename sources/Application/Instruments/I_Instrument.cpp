@@ -20,6 +20,7 @@ Voice I_Instrument::voices_[SONG_CHANNEL_COUNT];
 I_Instrument::note_retrigger_t I_Instrument::retrigger_[SONG_CHANNEL_COUNT];
 I_Instrument *I_Instrument::voiceOwner_[SONG_CHANNEL_COUNT];
 I_Instrument::channel_params_t I_Instrument::channelParams_[SONG_CHANNEL_COUNT];
+filter_t I_Instrument::filters_[SONG_CHANNEL_COUNT];
 equalizer_t I_Instrument::equalizers_[SONG_CHANNEL_COUNT];
 compressor_t I_Instrument::compressors_[SONG_CHANNEL_COUNT];
 
@@ -120,10 +121,18 @@ void I_Instrument::StartChannelTable(int channel, int table, bool automated) {
   }
 }
 
-constexpr Token I_Instrument::EffectParameterTokens[8];
+constexpr Token I_Instrument::EffectParameterTokens[12];
 
 uint8_t *I_Instrument::EffectParameter(Token token) {
   switch (token) {
+    case Token::SampleInstrumentFilterCutOff:
+      return &filter_.cutoff;
+    case Token::SampleInstrumentFilterResonance:
+      return &filter_.resonance;
+    case Token::SampleInstrumentFilterType:
+      return &filter_.mix;
+    case Token::SampleInstrumentFilterMode:
+      return &filter_.mode;
     case Token::InstrumentParameterEqOn:
       return &eq_.on;
     case Token::InstrumentParameterEqLow:
@@ -156,19 +165,31 @@ uint8_t *I_Instrument::EffectParameterByName(const char *name, bool &isSwitch) {
 }
 
 void I_Instrument::ResetEffects() {
+  filter_ = filter_params_t();
   eq_ = eq_params_t();
   comp_ = comp_params_t();
 }
 
 bool I_Instrument::EffectsModified() {
+  filter_params_t filterDefault;
   eq_params_t eqDefault;
   comp_params_t compDefault;
-  return memcmp(&eq_, &eqDefault, sizeof(eq_)) != 0 || memcmp(&comp_, &compDefault, sizeof(comp_)) != 0;
+  return memcmp(&filter_, &filterDefault, sizeof(filter_)) != 0 || memcmp(&eq_, &eqDefault, sizeof(eq_)) != 0 ||
+         memcmp(&comp_, &compDefault, sizeof(comp_)) != 0;
 }
 
 void I_Instrument::CopyEffectsFrom(I_Instrument &other) {
+  filter_ = other.filter_;
   eq_ = other.eq_;
   comp_ = other.comp_;
+}
+
+void I_Instrument::UpdateFilter(int channel, fixed cutoff, fixed resonance) {
+  filter_update(filters_[channel], cutoff, resonance, filter_.mix, filter_.mode);
+}
+
+void I_Instrument::UpdateFilter(int channel) {
+  UpdateFilter(channel, fl2fp(filter_.cutoff / 255.0f), fl2fp(filter_.resonance / 255.0f));
 }
 
 void I_Instrument::ProcessEqualizer(int channel, fixed *buffer, int size) {
@@ -291,7 +312,8 @@ bool I_Instrument::RestoreKey(JsonReader &reader) {
         *param = on ? 1 : 0;
       } else {
         const int value = reader.ReadInt();
-        *param = (value < 0) ? 0 : ((value > 0xFF) ? 0xFF : value);
+        const int max = (param == &filter_.mode) ? FM_LAST - 1 : 0xFF;
+        *param = (value < 0) ? 0 : ((value > max) ? max : value);
       }
     }
     return true;

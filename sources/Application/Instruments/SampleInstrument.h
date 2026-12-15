@@ -149,7 +149,7 @@ protected:
   void initFromSampleEntry(const SampleEntry *entry, const void *sampleStorageBase);
 
 private:
-  etl::vector<Variable *, 26> variables_;
+  etl::vector<Variable *, 22> variables_;
 
   SoundSource *source_;
 
@@ -167,10 +167,6 @@ private:
   Variable downsample_;
   Variable rootNote_;
   Variable fineTune_;
-  Variable cutoff_;
-  Variable reso_;
-  Variable filterMix_;
-  Variable filterMode_;
   WatchedVariable start_;
   Variable loopMode_;
   WatchedVariable loopStart_;

@@ -156,7 +156,7 @@ typedef struct stack_voice_t {
     pan.tick();
   }
 
-  inline void sample(fixed *left, fixed *right) {
+  inline fixed sample_mono() {
     // precompute the gain, it doesn't need to be updated every sample
 
     // cold loop @ 100 Hz ------------------------------------------------------
@@ -205,9 +205,12 @@ typedef struct stack_voice_t {
       // sample *= drive;
     }
 
-    // apply panning
-    *left = fp_mul_coef(sample, (fixed)pan.left);
-    *right = fp_mul_coef(sample, (fixed)pan.right);
+    return (fixed)sample;
+  }
+
+  inline void pan_out(fixed mono, fixed *left, fixed *right) {
+    *left = fp_mul_coef(mono, (fixed)pan.left);
+    *right = fp_mul_coef(mono, (fixed)pan.right);
   }
 
   inline void set_oscillator_note(int osc, int note, int glide) {

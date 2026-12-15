@@ -13,15 +13,20 @@
 #include "Foundation/Constants/GraphicCharacters.h"
 #include "Foundation/Constants/SpecialCharacters.h"
 
-typedef struct eq_band_t {
+typedef struct param_format_t {
   Token token;
   const char *format;
-} eq_band_t;
+} param_format_t;
 
 ModulationView::ModulationView(GUIWindow &w, ViewData *data) : FieldView(w, data) {
   // the defaults are what a field's clear button resets to
+  filter_params_t filter;
   eq_params_t eq;
   comp_params_t comp;
+  effectVars_.emplace_back(Token::SampleInstrumentFilterCutOff, (int)filter.cutoff);
+  effectVars_.emplace_back(Token::SampleInstrumentFilterResonance, (int)filter.resonance);
+  effectVars_.emplace_back(Token::SampleInstrumentFilterType, (int)filter.mix);
+  effectVars_.emplace_back(Token::SampleInstrumentFilterMode, FilterModeNames, FM_LAST, (int)filter.mode);
   effectVars_.emplace_back(Token::InstrumentParameterEqOn, (bool)eq.on);
   effectVars_.emplace_back(Token::InstrumentParameterEqLow, (int)eq.low);
   effectVars_.emplace_back(Token::InstrumentParameterEqMid, (int)eq.mid);
@@ -90,17 +95,42 @@ void ModulationView::buildFields() {
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
-  // 3 band equalizer of the instrument, gains are 0..2x with 0x80 being flat
-  addTitleLabel("Equalizer", 5);
+  // low pass filter, runs before the equalizer and compressor. Mode is a FilterMode
+  addTitleLabel("Filter", 4);
 
-  position.y_ += 3;
+  position.y_ = 5;
+  param_format_t filterParams[] = {
+      {Token::SampleInstrumentFilterCutOff, "Cutoff  : %2.2X"},
+      {Token::SampleInstrumentFilterResonance, "Reso    : %2.2X"},
+      {Token::SampleInstrumentFilterType, "Type    : %2.2X"},
+  };
+
+  for (const auto &param : filterParams) {
+    v = effectVariable(param.token);
+    intVarField_.emplace_back(position, *v, param.format, 0, 0xFF, 1, 0x10);
+    intVarField_.back().SetLabelColor(Theme::SemanticColors::filter);
+    intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
+    fieldList_.insert(fieldList_.end(), &intVarField_.back());
+    position.y_ += 1;
+  }
+
+  v = effectVariable(Token::SampleInstrumentFilterMode);
+  intVarField_.emplace_back(position, *v, "Mode    :%-7.7s", 0, FM_LAST - 1, 1, 1);
+  intVarField_.back().SetLabelColor(Theme::SemanticColors::filter);
+  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
+  fieldList_.insert(fieldList_.end(), &intVarField_.back());
+
+  // 3 band equalizer of the instrument, gains are 0..2x with 0x80 being flat
+  addTitleLabel("Equalizer", 9);
+
+  position.y_ = 10;
   v = effectVariable(Token::InstrumentParameterEqOn);
   intVarField_.emplace_back(position, *v, "Enabled : %1s ", 0, 1, 1, 1);
   intVarField_.back().SetLabelColor(Theme::SemanticColors::filter);
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
-  eq_band_t eqBands[] = {
+  param_format_t eqBands[] = {
       {Token::InstrumentParameterEqLow, "Low     : %2.2X"},
       {Token::InstrumentParameterEqMid, "Mid     : %2.2X"},
       {Token::InstrumentParameterEqHigh, "High    : %2.2X"},
@@ -116,17 +146,16 @@ void ModulationView::buildFields() {
   }
 
   // compressor of the instrument, runs after the equalizer
-  position.y_ += 2;
-  addTitleLabel("Compressor", position.y_);
+  addTitleLabel("Compressor", 14);
 
-  position.y_ += 1;
+  position.y_ = 15;
   v = effectVariable(Token::InstrumentParameterCompOn);
   intVarField_.emplace_back(position, *v, "Enabled : %1s ", 0, 1, 1, 1);
   intVarField_.back().SetLabelColor(Theme::SemanticColors::volume);
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
-  eq_band_t compParams[] = {
+  param_format_t compParams[] = {
       {Token::InstrumentParameterCompThreshold, "Thresh  : %2.2X"},
       {Token::InstrumentParameterCompRatio, "Ratio   : %2.2X"},
       {Token::InstrumentParameterCompRelease, "Release : %2.2X"},
@@ -145,10 +174,9 @@ void ModulationView::buildFields() {
   // line at the fastest tempo, at slower tempos it gets clamped further
   Project *project = viewData_->project_;
 
-  position.y_ += 2;
-  addTitleLabel("Global Delay", position.y_);
+  addTitleLabel("Global Delay", 19);
 
-  position.y_ += 1;
+  position.y_ = 20;
   v = project->FindVariable(Token::VarDelayTime);
   constexpr int maxDelayTicks = DelayEffect::MaxTicks(MAX_TEMPO);
   static_assert(maxDelayTicks >= 1 && maxDelayTicks <= 0xFF, "delay time does not fit the 2 digit field");
@@ -219,32 +247,23 @@ void ModulationView::DrawView() {
   char buffer[16];
   I_Instrument *instrument = getInstrument();
 
-  // draw the equalizer visualization for good measure
-  SetColor(_color(Token::InstrumentParameterEqLow));
-  horizontal_bar_graph_6(buffer, map_255_to_bargraph6(*instrument->EffectParameter(Token::InstrumentParameterEqLow)));
-  DrawString(p.x_ + 10, p.y_ + 2, buffer, fGraphic);
+  // bar graph of a parameter, drawn on the row (offset from p) of its field
+  auto drawBar = [&](Token token, int row) {
+    SetColor(_color(token));
+    horizontal_bar_graph_6(buffer, map_255_to_bargraph6(*instrument->EffectParameter(token)));
+    DrawString(p.x_ + 10, p.y_ + row, buffer, fGraphic);
+  };
 
-  SetColor(_color(Token::InstrumentParameterEqMid));
-  horizontal_bar_graph_6(buffer, map_255_to_bargraph6(*instrument->EffectParameter(Token::InstrumentParameterEqMid)));
-  DrawString(p.x_ + 10, p.y_ + 3, buffer, fGraphic);
+  // the filter, equalizer and compressor visualization for good measure
+  drawBar(Token::SampleInstrumentFilterCutOff, 0);
+  drawBar(Token::SampleInstrumentFilterResonance, 1);
+  drawBar(Token::SampleInstrumentFilterType, 2);
 
-  SetColor(_color(Token::InstrumentParameterEqHigh));
-  horizontal_bar_graph_6(buffer, map_255_to_bargraph6(*instrument->EffectParameter(Token::InstrumentParameterEqHigh)));
-  DrawString(p.x_ + 10, p.y_ + 4, buffer, fGraphic);
+  drawBar(Token::InstrumentParameterEqLow, 6);
+  drawBar(Token::InstrumentParameterEqMid, 7);
+  drawBar(Token::InstrumentParameterEqHigh, 8);
 
-  // and the compressor parameters
-  SetColor(_color(Token::InstrumentParameterCompThreshold));
-  horizontal_bar_graph_6(buffer,
-                         map_255_to_bargraph6(*instrument->EffectParameter(Token::InstrumentParameterCompThreshold)));
-  DrawString(p.x_ + 10, p.y_ + 8, buffer, fGraphic);
-
-  SetColor(_color(Token::InstrumentParameterCompRatio));
-  horizontal_bar_graph_6(buffer,
-                         map_255_to_bargraph6(*instrument->EffectParameter(Token::InstrumentParameterCompRatio)));
-  DrawString(p.x_ + 10, p.y_ + 9, buffer, fGraphic);
-
-  SetColor(_color(Token::InstrumentParameterCompRelease));
-  horizontal_bar_graph_6(buffer,
-                         map_255_to_bargraph6(*instrument->EffectParameter(Token::InstrumentParameterCompRelease)));
-  DrawString(p.x_ + 10, p.y_ + 10, buffer, fGraphic);
+  drawBar(Token::InstrumentParameterCompThreshold, 11);
+  drawBar(Token::InstrumentParameterCompRatio, 12);
+  drawBar(Token::InstrumentParameterCompRelease, 13);
 }

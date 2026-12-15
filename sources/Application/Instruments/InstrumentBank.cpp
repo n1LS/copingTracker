@@ -19,7 +19,6 @@
 #include "Application/Utils/char.h"
 #include "ChiptuneInstrument.h"
 #include "DrumInstrument.h"
-#include "Filters.h"
 #include "LSDJKitInstrument.h"
 #include "MidiInstrument.h"
 #include "StackInstrument.h"
@@ -278,7 +277,6 @@ void InstrumentBank::OnStart() {
   for (auto &elem : instruments_) {
     elem->OnStart();
   }
-  init_filters();
 }
 
 uint32_t InstrumentBank::UsedInstrumentCount() const {
