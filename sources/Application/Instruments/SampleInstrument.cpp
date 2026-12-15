@@ -69,9 +69,7 @@ SampleInstrument::SampleInstrument()
       interpolation_(Token::SampleInstrumentInterpolation, interpolationTypes, 2, 0),
       crush_(Token::SampleInstrumentCrush, 16), drive_(Token::SampleInstrumentCrushVolume, 0xFF),
       downsample_(Token::SampleInstrumentDownsample, 0), rootNote_(Token::SampleInstrumentRootNote, 60),
-      fineTune_(Token::SampleInstrumentFineTune, 0x7F), cutoff_(Token::SampleInstrumentFilterCutOff, 0xFF),
-      reso_(Token::SampleInstrumentFilterResonance, 0x00), filterMix_(Token::SampleInstrumentFilterType, 0x00),
-      filterMode_(Token::SampleInstrumentFilterMode, filterMode, 3, 0), start_(Token::SampleInstrumentStart, 0),
+      fineTune_(Token::SampleInstrumentFineTune, 0x7F), start_(Token::SampleInstrumentStart, 0),
       loopMode_(Token::SampleInstrumentLoopMode, loopTypes, SILM_LAST, 0),
       loopStart_(Token::SampleInstrumentLoopStart, 0), loopEnd_(Token::SampleInstrumentEnd, 0),
       attack_(Token::SampleInstrumentAttack, 0), decay_(Token::SampleInstrumentDecay, 0),
@@ -100,10 +98,6 @@ SampleInstrument::SampleInstrument()
   variables_.push_back(&downsample_);
   variables_.push_back(&rootNote_);
   variables_.push_back(&fineTune_);
-  variables_.push_back(&cutoff_);
-  variables_.push_back(&reso_);
-  variables_.push_back(&filterMix_);
-  variables_.push_back(&filterMode_);
   variables_.push_back(&start_);
   variables_.push_back(&loopMode_);
   variables_.push_back(&loopStart_);
@@ -394,9 +388,6 @@ void SampleInstrument::OnStart() {
 
 void SampleInstrument::InitVoice(int channel) {
   voices_[channel].sample.init();
-
-  // the filter state lives outside the voice but is just as stale
-  reset_filter(channel);
 }
 
 bool SampleInstrument::Start(int channel, unsigned char note, uint8_t volume, bool retrigger) {
@@ -624,8 +615,8 @@ bool SampleInstrument::Start(int channel, unsigned char note, uint8_t volume, bo
 
     // Init filter params
 
-    rp->cutoff_ = rp->baseFCut_ = fl2fp(cutoff_.GetInt() / 255.0f);
-    rp->reso_ = rp->baseFRes_ = fl2fp(reso_.GetInt() / 255.0f);
+    rp->cutoff_ = rp->baseFCut_ = fl2fp(filter_.cutoff / 255.0f);
+    rp->reso_ = rp->baseFRes_ = fl2fp(filter_.resonance / 255.0f);
 
     // Init crush params
     rp->crush_ = crush_.GetInt();
@@ -697,17 +688,7 @@ bool SampleInstrument::Render(int channel, fixed *buffer, int size, bool updateT
 
     bool hasUpdaters = rp->activeUpdaters_[0] != -1;
 
-    int filterMix = filterMix_.GetInt();
-    FilterMode filterMode = (FilterMode)filterMode_.GetInt();
-    bool filterBoost = (filterMode == FM_SCREAM);
-    bool bassyFilter = (filterMode == FM_BASSY);
-
-    // Be sure filters are properly initialized
-
-    set_filter(channel, FLT_LOWPASS, rp->cutoff_, rp->reso_, filterMix, bassyFilter);
-
-    filter_t *flt = get_filter(channel);
-    bool filtering = (rp->cutoff_ < i2fp(1)) || (rp->reso_ > i2fp(0));
+    UpdateFilter(channel, rp->cutoff_, rp->reso_);
 
     // Process tick-level updates
 
@@ -794,11 +775,6 @@ bool SampleInstrument::Render(int channel, fixed *buffer, int size, bool updateT
     fixed fixedpanl = panlaw[pan];
     fixed fixedpanr = panlaw[254 - pan];
 
-    // filter constants
-
-    fixed f_k = fl2fp(1.0F / 3.0F);
-    fixed f_s = FP_ONE - f_k;
-
     // Get pan multiplicators, and take volume into account
 
     int n = int(rp->position_);
@@ -828,19 +804,6 @@ bool SampleInstrument::Render(int channel, fixed *buffer, int size, bool updateT
 
     bool rpReverse = rp->reverse_;
     int rpKrateCount = rp->krateCount_;
-
-    fixed *fltSpeed = flt->speed;
-    fixed *fltHeight = flt->height;
-    fixed fltMix = flt->mix;
-    fixed fltMixInv = FP_ONE - fltMix;
-    fixed *fltDelay = flt->hipdelay;
-    fixed fltParm1 = flt->freq;
-    fixed fltParm2 = flt->reso;
-    fixed fltDirt = flt->dirt;
-
-    fixed *fltSpeedPtr = 0;
-    fixed *fltDelayPtr = 0;
-    fixed *fltHeightPtr = 0;
 
     int16_t *dsBasePtr = ((int16_t *)wavbuf) + rp->rendFirst_ * channelCount;
 
@@ -953,8 +916,7 @@ bool SampleInstrument::Render(int channel, fixed *buffer, int size, bool updateT
             rp->fbMix_ = rp->baseFbMix_ + rup.fbMixOffset_;
             rp->fbTun_ = rp->baseFbTun_ + rup.fbTunOffset_;
 
-            set_filter(channel, FLT_LOWPASS, rp->cutoff_, rp->reso_, filterMix, bassyFilter);
-            filtering = (rp->cutoff_ < i2fp(1)) || (rp->reso_ > i2fp(0));
+            UpdateFilter(channel, rp->cutoff_, rp->reso_);
 
             volfactor = fp_mul(rp->volume_, volscale);
             fpSpeed = rpReverse ? -rp->speed_ : rp->speed_;
@@ -993,14 +955,10 @@ bool SampleInstrument::Render(int channel, fixed *buffer, int size, bool updateT
 
         int16_t *i2 = i1 + channelCount;
 
-        if (filtering) {
-          fltSpeedPtr = fltSpeed;
-          fltHeightPtr = fltHeight;
-          fltDelayPtr = fltDelay;
-        }
+        // ch0 / ch1 are filtered together below
+        fixed ch[2] = {0, 0};
 
         for (int i = 0; i < channelCount; i++) {
-          t2 = s2; // move L to R if necessary
           s1 = i2fp(*i1++);
           s2 = i2fp(*i2++);
 
@@ -1033,42 +991,14 @@ bool SampleInstrument::Render(int channel, fixed *buffer, int size, bool updateT
           // apply volume
           s2 = fp_mul(s2, volfactor);
 
-          // apply filtering if needed
-          if (filtering) {
-            fixed lpin = fp_mul_coef(s2, fltMixInv);
-            fixed hpin = -fp_mul_coef(s2, fltMix);
-
-            fixed difr = fp_sub(lpin, *fltHeightPtr);
-
-            // Introduce non-linearity if screamin'
-
-            if (filterBoost) {
-              if (*fltSpeedPtr < -FP_ONE) {
-                *fltSpeedPtr = -f_s;
-              } else if (fltSpeed[i] > FP_ONE) {
-                *fltSpeedPtr = f_s;
-              }
-              *fltSpeedPtr = fp_mul(*fltSpeedPtr, fltDirt);
-            }
-
-            *fltSpeedPtr = fp_mul_coef(*fltSpeedPtr, fltParm2); // mul by res, it's some kind of inertia.
-            // mul by cutoff, less cutoff = no sound, so it's better not be 0.
-            *fltSpeedPtr = fp_add(*fltSpeedPtr, fp_mul_coef(difr, fltParm1));
-
-            *fltHeightPtr += *fltSpeedPtr;
-            *fltHeightPtr += *fltDelayPtr - hpin;
-            s2 = *fltHeightPtr;
-
-            *fltDelayPtr = hpin;
-            fltDelayPtr++;
-            fltHeightPtr++;
-            fltSpeedPtr++;
-          }
+          ch[i] = s2;
         }
 
-        if (channelCount == 1) {
-          t2 = s2;
-        }
+        Filter(channel, &ch[0], &ch[1], channelCount == 1);
+
+        // stereo: s2 is the last channel and t2 the first, kept as it always was
+        s2 = ch[channelCount - 1];
+        t2 = ch[0];
 
         // introduce panning & vol - store result
 

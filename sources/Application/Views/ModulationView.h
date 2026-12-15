@@ -42,7 +42,7 @@ private:
   void loadEffectVariables(I_Instrument *instr);
   void storeEffectVariables(I_Instrument *instr);
 
-  etl::vector<Variable, 8> effectVars_;
+  etl::vector<Variable, 12> effectVars_;
 
   etl::vector<UIIntVarField, 16> intVarField_;
 };

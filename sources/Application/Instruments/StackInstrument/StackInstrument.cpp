@@ -69,8 +69,14 @@ bool StackInstrument::Render(int channel, fixed *buffer, int size, bool updateTi
     TickNoteRetrigger(channel);
   }
 
+  UpdateFilter(channel);
+  auto &voice = voices_[channel].stack;
+
   for (int s = 0; s < size; s++) {
-    voices_[channel].stack.sample(buffer, buffer + 1);
+    fixed mono = voice.sample_mono();
+    fixed unused;
+    Filter(channel, &mono, &unused, true);
+    voice.pan_out(mono, buffer, buffer + 1);
 
     // Output to both channels
     buffer += 2;

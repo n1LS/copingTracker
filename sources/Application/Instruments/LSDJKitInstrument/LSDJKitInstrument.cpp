@@ -68,8 +68,14 @@ bool LSDJKitInstrument::Render(int channel, fixed *buffer, int size, bool update
     TickNoteRetrigger(channel);
   }
 
+  UpdateFilter(channel);
+  auto &voice = voices_[channel].lsdj_kit;
+
   for (int s = 0; s < size; s++) {
-    voices_[channel].lsdj_kit.sample(buffer, buffer + 1);
+    fixed mono = voice.sample_mono();
+    fixed unused;
+    Filter(channel, &mono, &unused, true);
+    voice.pan_out(mono, buffer, buffer + 1);
 
     // Output to both channels
     buffer += 2;

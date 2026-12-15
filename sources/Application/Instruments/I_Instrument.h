@@ -20,6 +20,7 @@
 #include "Compressor.h"
 #include "Equalizer.h"
 #include "Externals/etl/include/etl/string.h"
+#include "Filters.h"
 #include "Foundation/Constants/SpecialCharacters.h"
 #include "Foundation/Observable.h"
 #include "Foundation/Variables/VariableContainer.h"
@@ -87,10 +88,18 @@ static const char *const CompactInstrumentNames[IT_LAST] = {
     InstrumentTypeNames[IT_MIDI].compact,
 };
 
-// The equalizer and compressor settings of an instrument. Plain bytes instead
-// of Variables: every instrument slot would otherwise carry 8 more Variables
+// The filter, equalizer and compressor settings of an instrument. Plain bytes instead
+// of Variables: every instrument slot would otherwise carry 12 more Variables
 // plus their list entries. The modulation view edits them through temporary
 // Variables, persistence goes through Get/SetEffectParameter.
+// The low pass filter runs before the equalizer and compressor. Mode is a FilterMode.
+typedef struct filter_params_t {
+  uint8_t cutoff = 0xFF;
+  uint8_t resonance = 0x00;
+  uint8_t mix = 0x00;
+  uint8_t mode = FM_OFF;
+} filter_params_t;
+
 typedef struct eq_params_t {
   uint8_t on = false;
   uint8_t low = EQ_UNITY_GAIN;
@@ -130,6 +139,7 @@ public:
   void AcquireVoice(int channel) {
     if (voiceOwner_[channel] != this) {
       InitVoice(channel);
+      filters_[channel].reset();
       equalizers_[channel].reset();
       compressors_[channel].reset();
       voiceOwner_[channel] = this;
@@ -227,6 +237,9 @@ public:
     return (effect > OE_NONE && effect < OE_LAST) ? (OutputEffect)effect : OE_NONE;
   }
 
+  filter_params_t &FilterParams() {
+    return filter_;
+  }
   eq_params_t &EqParams() {
     return eq_;
   }
@@ -234,8 +247,10 @@ public:
     return comp_;
   }
 
-  // The tokens the equalizer and compressor parameters are saved under
-  static constexpr Token EffectParameterTokens[8] = {
+  // The tokens the filter, equalizer and compressor parameters are saved under
+  static constexpr Token EffectParameterTokens[12] = {
+      Token::SampleInstrumentFilterCutOff, Token::SampleInstrumentFilterResonance,
+      Token::SampleInstrumentFilterType,   Token::SampleInstrumentFilterMode,
       Token::InstrumentParameterEqOn,      Token::InstrumentParameterEqLow,
       Token::InstrumentParameterEqMid,     Token::InstrumentParameterEqHigh,
       Token::InstrumentParameterCompOn,    Token::InstrumentParameterCompThreshold,
@@ -250,6 +265,27 @@ public:
   void ResetEffects();
   bool EffectsModified();
   void CopyEffectsFrom(I_Instrument &other);
+
+  // Computes the channel's filter coefficients, per buffer or k-rate tick and never per sample. Cutoff and
+  // resonance are 0..1, the mix and mode come from the instrument's filter parameters.
+  void UpdateFilter(int channel, fixed cutoff, fixed resonance);
+  // Same with the instrument's own cutoff and resonance, for engines without modulation
+  void UpdateFilter(int channel);
+
+  // One sample of the instrument's filter, engines call it where they want it in their chain. Does nothing when the
+  // filter lets everything pass. Mono runs the left channel only and copies it to the right.
+  inline void Filter(int channel, fixed *left, fixed *right, bool isMono) {
+    filter_t &flt = filters_[channel];
+    if (!flt.active) {
+      return;
+    }
+    *left = filter_step(flt, 0, *left);
+    if (isMono) {
+      *right = *left;
+      return;
+    }
+    *right = filter_step(flt, 1, *right);
+  }
 
   // Runs the instrument's equalizer over a rendered buffer (interleaved
   // stereo, size is the number of sample pairs). Does nothing when the
@@ -360,6 +396,7 @@ protected:
   Variable table_;
   Variable tableAutomation_;
   Variable outputEffect_;
+  filter_params_t filter_;
   eq_params_t eq_;
   comp_params_t comp_;
 
@@ -375,6 +412,7 @@ protected:
   static Voice voices_[SONG_CHANNEL_COUNT];
   static I_Instrument *voiceOwner_[SONG_CHANNEL_COUNT];
   // filter state per channel, kept out of the voice union since it is shared by all instrument types
+  static filter_t filters_[SONG_CHANNEL_COUNT];
   static equalizer_t equalizers_[SONG_CHANNEL_COUNT];
   static compressor_t compressors_[SONG_CHANNEL_COUNT];
   // retrigger state per channel, kept out of the voice union like the filter state

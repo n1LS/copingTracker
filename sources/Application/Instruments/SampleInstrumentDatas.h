@@ -13,11 +13,3 @@
 
 const char *const loopTypes[SILM_LAST] = {"oneshot", "loop", "pingpong", "osciltr", "loopsnc"};
 const char *const interpolationTypes[] = {"lin", "non"};
-const char *const filterMode[] = {"orignal", "bassy", "screamo"};
-
-enum FilterMode {
-  FM_ORIGINAL = 0,
-  FM_BASSY, // Same as normal but with a new frequency mapping
-  FM_SCREAM,
-  FM_LAST
-};
