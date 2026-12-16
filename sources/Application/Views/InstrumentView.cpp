@@ -12,7 +12,7 @@
 #include "InstrumentView.h"
 #include "Application/Instruments/GMBank_data.generated.h"
 #include "Application/Instruments/MidiInstrument.h"
-#include "Application/Instruments/SampleInstrument.h"
+#include "Application/Instruments/RomplerInstrument/RomplerInstrument.h"
 #include "Application/Instruments/SamplePool.h"
 #include "Application/Instruments/StackInstrument/StackInstrument.h"
 #include "Application/Model/Config.h"
@@ -99,10 +99,10 @@ void InstrumentView::Reset() {
   instrumentType_.SetInt(0, false);
 }
 
-void InstrumentView::updateSliceCount(SampleInstrument *instrument) {
+void InstrumentView::updateSliceCount(SampleBaseInstrument *instrument) {
   sliceCount_ = 0;
   if (instrument) {
-    for (size_t i = 0; i < SampleInstrument::MaxSlices; ++i) {
+    for (size_t i = 0; i < SampleBaseInstrument::MaxSlices; ++i) {
       if (instrument->IsSliceDefined(i)) {
         sliceCount_++;
       }
@@ -316,8 +316,8 @@ void InstrumentView::refreshInstrumentFields() {
     case IT_MIDI:
       fillMidiParameters();
       break;
-    case IT_SAMPLE:
-      fillSampleParameters();
+    case IT_ROMPLER:
+      fillRomplerParameters();
       break;
     case IT_CHIPTUNE:
       fillChiptuneParameters();
@@ -368,7 +368,7 @@ void InstrumentView::fillNoneParameters() {
 #include "InstrumentView_Drum.ipp"
 #include "InstrumentView_LSDJKit.ipp"
 #include "InstrumentView_MIDI.ipp"
-#include "InstrumentView_Sample.ipp"
+#include "InstrumentView_Rompler.ipp"
 #include "InstrumentView_Stack.ipp"
 
 void InstrumentView::warpToNext(int offset) {
@@ -480,12 +480,11 @@ void InstrumentView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
       }
       return;
     }
-    if (getInstrument()->GetType() == IT_SAMPLE) {
+    if (SampleBaseInstrument *instrument = AsSampleBased(instr)) {
       // fields without a variable (actions, labels) return nullptr here
       UIField *focus = GetFocus();
       Variable *var = focus ? focus->GetVariable() : nullptr;
       if (var && var->GetToken() == Token::SampleInstrumentEnd) {
-        SampleInstrument *instrument = (SampleInstrument *)instr;
         var->SetInt(instrument->GetSampleSize() - 1);
         isDirty_ = true;
         return;
@@ -519,7 +518,7 @@ void InstrumentView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
 
     if (var) {
       // Only allow sample import when the sample field is selected
-      if (getInstrument()->GetType() == IT_SAMPLE && var->GetToken() == Token::SampleInstrumentSample) {
+      if (IsSampleBasedType(getInstrument()->GetType()) && var->GetToken() == Token::SampleInstrumentSample) {
 
         if (viewMode_ == VM_NEW) {
           viewMode_ = VM_NORMAL; // clear the "enter double tap" state
@@ -648,7 +647,7 @@ void InstrumentView::DrawView() {
       DrawViewLSDJKit();
     } else if (type == IT_STACK) {
       DrawViewStack();
-    } else if (type == IT_SAMPLE) {
+    } else if (IsSampleBasedType(type)) {
       DrawViewSample();
     } else if (type == IT_MIDI) {
       DrawViewMIDI();
@@ -684,8 +683,7 @@ void InstrumentView::OnFocus() {
                viewData_->lastImportedSampleIndex);
 
     I_Instrument *instr = getInstrument();
-    if (instr && instr->GetType() == IT_SAMPLE) {
-      SampleInstrument *sampleInstr = static_cast<SampleInstrument *>(instr);
+    if (SampleBaseInstrument *sampleInstr = AsSampleBased(instr)) {
       sampleInstr->AssignSample(viewData_->lastImportedSampleIndex);
       isDirty_ = true;
     }
@@ -792,8 +790,8 @@ void InstrumentView::Update(Observable &o, I_ObservableData *data) {
         // sample has slices, which would be lost with it
         Variable *sampleVar = instr->FindVariable(Token::SampleInstrumentSample);
         if (newGM != NO_GM_INSTRUMENT && sampleVar && sampleVar->GetInt() != NO_SAMPLE &&
-            instr->GetType() == IT_SAMPLE) {
-          SampleInstrument *sampleInstr = static_cast<SampleInstrument *>(instr);
+            IsSampleBasedType(instr->GetType())) {
+          SampleBaseInstrument *sampleInstr = static_cast<SampleBaseInstrument *>(instr);
           if (sampleInstr->HasSlicesForWarning()) {
             MessageBox *mb =
                 MessageBox::Create(*this, "GM Instrument", "Change instrument &", "clear slices?", MBBF_YES | MBBF_NO);
@@ -819,7 +817,8 @@ void InstrumentView::Update(Observable &o, I_ObservableData *data) {
     case Token::SampleInstrumentSample:
       {
         I_Instrument *instr = getInstrument();
-        if (!instr || instr->GetType() != IT_SAMPLE) {
+        SampleBaseInstrument *sampleInstr = AsSampleBased(instr);
+        if (!sampleInstr) {
           break;
         }
 
@@ -829,7 +828,6 @@ void InstrumentView::Update(Observable &o, I_ObservableData *data) {
           break;
         }
 
-        SampleInstrument *sampleInstr = static_cast<SampleInstrument *>(instr);
         int newIndex = sampleInstr->GetSampleIndex();
 
         if (suppressSampleChangeWarning_) {
@@ -869,11 +867,10 @@ void InstrumentView::Update(Observable &o, I_ObservableData *data) {
       }
     case Token::ActionShowSampleSlices:
       {
-        I_Instrument *instr = getInstrument();
-        if (!instr || instr->GetType() != IT_SAMPLE) {
+        SampleBaseInstrument *sampleInstr = AsSampleBased(getInstrument());
+        if (!sampleInstr) {
           break;
         }
-        SampleInstrument *sampleInstr = static_cast<SampleInstrument *>(instr);
         if (sampleInstr->GetSampleIndex() < 0) {
           MessageBox *mb = MessageBox::Create(*this, "Sample", "Assign a sample first", MBBF_OK);
           DoModal(mb);
@@ -1031,7 +1028,7 @@ void InstrumentView::onConfirmResetInstrument(View &, ModalView &dialog) {
 }
 
 void InstrumentView::onConfirmSampleChange(View &, ModalView &dialog) {
-  SampleInstrument *sampleInstr = pendingSampleChangeInstrument_;
+  SampleBaseInstrument *sampleInstr = pendingSampleChangeInstrument_;
 
   if (!sampleInstr) {
     return;
@@ -1057,7 +1054,7 @@ void InstrumentView::onConfirmSampleChange(View &, ModalView &dialog) {
 }
 
 void InstrumentView::onConfirmGMInstrumentChange(View &, ModalView &dialog) {
-  SampleInstrument *sampleInstr = pendingGMChangeInstrument_;
+  SampleBaseInstrument *sampleInstr = pendingGMChangeInstrument_;
 
   if (!sampleInstr) {
     return;
@@ -1172,7 +1169,7 @@ void InstrumentView::AnimationUpdate() {
   if (instr) {
     InstrumentType type = instr->GetType();
 
-    if (type == IT_SAMPLE) {
+    if (IsSampleBasedType(type)) {
       AnimationUpdateSample();
     }
   }

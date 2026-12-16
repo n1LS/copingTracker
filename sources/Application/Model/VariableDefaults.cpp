@@ -18,7 +18,7 @@
 #include "Application/Instruments/Equalizer.h"
 #include "Application/Instruments/I_Instrument.h"
 #include "Application/Instruments/LSDJKitInstrument/LSDJKitEnums.h"
-#include "Application/Instruments/SampleInstrument.h"
+#include "Application/Instruments/SampleBaseInstrument.h"
 #include "Application/Instruments/StackInstrument/StackEnums.h"
 #include "Config.h"
 #include "Foundation/Variables/Variable.h"
@@ -71,12 +71,9 @@ struct DefaultTable {
     set(Token::InstrumentParameterTableAutomation, boolValue(false));
     set(Token::InstrumentParameterOutput, indexValue(OE_NONE));
 
-    // Sample instrument
+    // Sample based instrument (rompler)
     set(Token::SampleInstrumentSample, indexValue(-1));
     set(Token::SampleInstrumentInterpolation, indexValue(0));
-    set(Token::SampleInstrumentCrush, intValue(16));
-    set(Token::SampleInstrumentCrushVolume, intValue(0xFF));
-    set(Token::SampleInstrumentDownsample, intValue(0));
     set(Token::SampleInstrumentRootNote, intValue(60));
     set(Token::SampleInstrumentFineTune, intValue(0x7F));
     set(Token::SampleInstrumentFilterCutOff, intValue(0xFF));

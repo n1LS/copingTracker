@@ -20,6 +20,7 @@ Voice I_Instrument::voices_[SONG_CHANNEL_COUNT];
 I_Instrument::note_retrigger_t I_Instrument::retrigger_[SONG_CHANNEL_COUNT];
 I_Instrument *I_Instrument::voiceOwner_[SONG_CHANNEL_COUNT];
 I_Instrument::channel_params_t I_Instrument::channelParams_[SONG_CHANNEL_COUNT];
+I_Instrument::channel_filter_t I_Instrument::channelFilter_[SONG_CHANNEL_COUNT];
 filter_t I_Instrument::filters_[SONG_CHANNEL_COUNT];
 equalizer_t I_Instrument::equalizers_[SONG_CHANNEL_COUNT];
 compressor_t I_Instrument::compressors_[SONG_CHANNEL_COUNT];
@@ -192,6 +193,39 @@ void I_Instrument::UpdateFilter(int channel) {
   UpdateFilter(channel, fl2fp(filter_.cutoff / 255.0f), fl2fp(filter_.resonance / 255.0f));
 }
 
+void I_Instrument::SetFilterCutoff(int channel, uint8_t cutoff) {
+  // the voice of the channel belongs to another instrument, its filter is not ours to change
+  if (voiceOwner_[channel] != this) {
+    return;
+  }
+  channelFilter_[channel].cutoff = cutoff;
+  UpdateChannelFilter(channel);
+}
+
+void I_Instrument::SetFilterResonance(int channel, uint8_t resonance) {
+  if (voiceOwner_[channel] != this) {
+    return;
+  }
+  channelFilter_[channel].resonance = resonance;
+  UpdateChannelFilter(channel);
+}
+
+void I_Instrument::SetFilterCutoffResonance(int channel, uint8_t cutoff, uint8_t resonance) {
+  if (voiceOwner_[channel] != this) {
+    return;
+  }
+  channelFilter_[channel].cutoff = cutoff;
+  channelFilter_[channel].resonance = resonance;
+  UpdateChannelFilter(channel);
+}
+
+void I_Instrument::UpdateChannelFilter(int channel) {
+  const channel_filter_t &f = channelFilter_[channel];
+  const uint8_t cutoff = (f.cutoff >= 0) ? (uint8_t)f.cutoff : filter_.cutoff;
+  const uint8_t resonance = (f.resonance >= 0) ? (uint8_t)f.resonance : filter_.resonance;
+  UpdateFilter(channel, fl2fp(cutoff / 255.0f), fl2fp(resonance / 255.0f));
+}
+
 void I_Instrument::ProcessEqualizer(int channel, fixed *buffer, int size) {
   equalizer_t &eq = equalizers_[channel];
   if (!eq_.on) {
@@ -225,7 +259,7 @@ void I_Instrument::ProcessCompressor(int channel, fixed *buffer, int size) {
   comp.process_buffer(buffer, size);
 }
 
-// {"type": "sample", "version": "0.5.0", "name": "kick", "variables": {"InstrumentParameterVolume": 255, ...},
+// {"type": "rompler", "version": "0.5.0", "name": "kick", "variables": {"InstrumentParameterVolume": 255, ...},
 //  "effects": {"InstrumentParameterEqOn": true, ...}}
 // the type comes first, it is needed to create the instrument before the rest is read
 void I_Instrument::SaveContent(JsonWriter &writer) {

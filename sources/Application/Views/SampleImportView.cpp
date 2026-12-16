@@ -11,7 +11,7 @@
 
 #include "SampleImportView.h"
 #include "Application/Audio/AudioFileStreamer.h"
-#include "Application/Instruments/SampleInstrument.h"
+#include "Application/Instruments/SampleBaseInstrument.h"
 #include "Application/Instruments/SamplePool.h"
 #include "Application/Persistency/PersistenceConstants.h"
 #include "Application/Utils/char.h"

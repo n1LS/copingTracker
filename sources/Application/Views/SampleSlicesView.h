@@ -25,7 +25,7 @@
 #include "ViewData.h"
 #include <cstdint>
 
-class SampleInstrument;
+class SampleBaseInstrument;
 
 class SampleSlicesView : public FieldView, public I_Observer {
 public:
@@ -59,7 +59,7 @@ private:
   void drawHelpLegend();
   void clearWaveformRegion();
   bool refreshSampleSize();
-  SampleInstrument *currentInstrument();
+  SampleBaseInstrument *currentInstrument();
   void updateSliceSelectionFromInstrument();
   void applySliceStart(uint32_t start);
   void autoSliceEvenly();
@@ -97,7 +97,7 @@ private:
   etl::vector<UIActionField, 2> actionField_;
 
   SilenceSliceAction silenceAction_;
-  SampleInstrument *instrument_;
+  SampleBaseInstrument *instrument_;
   int32_t instrumentIndex_;
   uint32_t sampleSize_;
   GUIPoint graphFieldPos_;

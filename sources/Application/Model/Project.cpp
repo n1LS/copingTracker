@@ -11,7 +11,7 @@
 
 #include "Project.h"
 #include "Application/Instruments/CommandList.h"
-#include "Application/Instruments/SampleInstrument.h"
+#include "Application/Instruments/SampleBaseInstrument.h"
 #include "Application/Instruments/SamplePool.h"
 #include "Application/Persistency/PersistencyService.h"
 #include "Application/Persistency/VariableJson.h"
@@ -358,8 +358,7 @@ bool Project::SampleInUse(etl::string<MAX_INSTRUMENT_FILENAME_LENGTH> filename) 
 
   for (int i = 0; i < MAX_INSTRUMENT_COUNT; i++) {
     I_Instrument *instrument = bank->GetInstrument(i);
-    if (instrument->GetType() == IT_SAMPLE) {
-      SampleInstrument *si = (SampleInstrument *)instrument;
+    if (SampleBaseInstrument *si = AsSampleBased(instrument)) {
       auto instrSample = si->GetSampleFileName();
       if (instrSample == filename) {
         return true;
@@ -378,8 +377,7 @@ int Project::PurgeSamples() {
   InstrumentBank *bank = GetInstrumentBank();
   for (int i = 0; i < MAX_INSTRUMENT_COUNT; i++) {
     I_Instrument *instrument = bank->GetInstrument(i);
-    if (instrument->GetType() == IT_SAMPLE) {
-      SampleInstrument *si = (SampleInstrument *)instrument;
+    if (SampleBaseInstrument *si = AsSampleBased(instrument)) {
       int index = si->GetSampleIndex();
       if (index >= 0)
         isUsed[index] = true;
@@ -421,8 +419,7 @@ int Project::PurgeInstruments() {
   for (int i = 0; i < MAX_INSTRUMENT_COUNT; i++) {
     if (!used[i]) {
       I_Instrument *instrument = bank->GetInstrument(i);
-      if (instrument->GetType() == IT_SAMPLE) {
-        SampleInstrument *sampleInstrument = static_cast<SampleInstrument *>(instrument);
+      if (SampleBaseInstrument *sampleInstrument = AsSampleBased(instrument)) {
         sampleInstrument->AssignSample(NO_SAMPLE);
       }
       // we dont reorder indexes on release so safe to call inside this loop

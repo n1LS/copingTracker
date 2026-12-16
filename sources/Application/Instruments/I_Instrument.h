@@ -31,24 +31,23 @@
 #include "LSDJKitInstrument/LSDJKitEngine.h"
 #include "MidiInstrumentTypes.h"
 #include "NoneInstrumentTypes.h"
-#include "SampleRenderingParams.h"
+#include "RomplerInstrument/RomplerEngine.h"
 #include "StackInstrument/StackEngine.h"
 
 #include "System/Console/Trace.h"
 #include "config/AudioConstants.h"
 
-// sample_voice_t is packed; its padding assumes the voice itself is 4-byte aligned
 typedef union alignas(4) Voice {
   none_voice_t none;
   chiptune_voice_t chiptune;
   drum_voice_t drum;
-  sample_voice_t sample;
+  rompler_voice_t rompler;
   midi_voice_t midi;
   stack_voice_t stack;
   lsdjkit_voice_t lsdj_kit;
 } Voice;
 
-enum InstrumentType : uint8_t { IT_NONE = 0, IT_SAMPLE, IT_CHIPTUNE, IT_DRUM, IT_STACK, IT_LSDJKIT, IT_MIDI, IT_LAST };
+enum InstrumentType : uint8_t { IT_NONE = 0, IT_ROMPLER, IT_CHIPTUNE, IT_DRUM, IT_STACK, IT_LSDJKIT, IT_MIDI, IT_LAST };
 
 // Where an instrument sends its output to, in addition to its channel bus.
 // Effects are single instance and shared by all instruments sending to them.
@@ -67,7 +66,7 @@ typedef struct InstrumentTypeName {
 
 static const InstrumentTypeName InstrumentTypeNames[IT_LAST] = {
     {.full = "--", .compact = "--", .persistence = "none"},
-    {.full = "Sample", .compact = "Smpl", .persistence = "sample"},
+    {.full = "Rompler", .compact = "Romp", .persistence = "rompler"},
     {.full = "Chiptune", .compact = "Chip", .persistence = "chiptune"},
     {.full = "Drum", .compact = "Drum", .persistence = "drum"},
     {.full = "Stack", .compact = "Stck", .persistence = "stack"},
@@ -76,17 +75,22 @@ static const InstrumentTypeName InstrumentTypeNames[IT_LAST] = {
 };
 
 static const char *const LongInstrumentNames[IT_LAST] = {
-    InstrumentTypeNames[IT_NONE].full, InstrumentTypeNames[IT_SAMPLE].full, InstrumentTypeNames[IT_CHIPTUNE].full,
-    InstrumentTypeNames[IT_DRUM].full, InstrumentTypeNames[IT_STACK].full,  InstrumentTypeNames[IT_LSDJKIT].full,
+    InstrumentTypeNames[IT_NONE].full, InstrumentTypeNames[IT_ROMPLER].full, InstrumentTypeNames[IT_CHIPTUNE].full,
+    InstrumentTypeNames[IT_DRUM].full, InstrumentTypeNames[IT_STACK].full,   InstrumentTypeNames[IT_LSDJKIT].full,
     InstrumentTypeNames[IT_MIDI].full,
 };
 
 static const char *const CompactInstrumentNames[IT_LAST] = {
-    InstrumentTypeNames[IT_NONE].compact,     InstrumentTypeNames[IT_SAMPLE].compact,
+    InstrumentTypeNames[IT_NONE].compact,     InstrumentTypeNames[IT_ROMPLER].compact,
     InstrumentTypeNames[IT_CHIPTUNE].compact, InstrumentTypeNames[IT_DRUM].compact,
     InstrumentTypeNames[IT_STACK].compact,    InstrumentTypeNames[IT_LSDJKIT].compact,
     InstrumentTypeNames[IT_MIDI].compact,
 };
+
+// the instrument types that play samples (SampleBaseInstrument): the sample, slice and GM bank handling
+static inline bool IsSampleBasedType(InstrumentType type) {
+  return type == IT_ROMPLER;
+}
 
 // The filter, equalizer and compressor settings of an instrument. Plain bytes instead
 // of Variables: every instrument slot would otherwise carry 12 more Variables
@@ -140,6 +144,7 @@ public:
     if (voiceOwner_[channel] != this) {
       InitVoice(channel);
       filters_[channel].reset();
+      ResetChannelFilter(channel);
       equalizers_[channel].reset();
       compressors_[channel].reset();
       voiceOwner_[channel] = this;
@@ -271,6 +276,18 @@ public:
   void UpdateFilter(int channel, fixed cutoff, fixed resonance);
   // Same with the instrument's own cutoff and resonance, for engines without modulation
   void UpdateFilter(int channel);
+
+  // The filter commands (FCt, FRs, Flt) set the channel's cutoff and resonance at once, no slide. The values replace
+  // the instrument's own until ResetChannelFilter(), the filter follows immediately.
+  void SetFilterCutoff(int channel, uint8_t cutoff);
+  void SetFilterResonance(int channel, uint8_t resonance);
+  void SetFilterCutoffResonance(int channel, uint8_t cutoff, uint8_t resonance);
+  void ResetChannelFilter(int channel) {
+    channelFilter_[channel].cutoff = -1;
+    channelFilter_[channel].resonance = -1;
+  }
+  // Same as UpdateFilter(channel) with what the filter commands set for the channel
+  void UpdateChannelFilter(int channel);
 
   // One sample of the instrument's filter, engines call it where they want it in their chain. Does nothing when the
   // filter lets everything pass. Mono runs the left channel only and copies it to the right.
@@ -408,6 +425,13 @@ protected:
     uint8_t stepVolume = NO_VOLUME;
   } channel_params_t;
   static channel_params_t channelParams_[SONG_CHANNEL_COUNT];
+
+  // What the filter commands set for the note of a channel, -1 is the instrument's own value
+  typedef struct channel_filter_t {
+    int16_t cutoff = -1;
+    int16_t resonance = -1;
+  } channel_filter_t;
+  static channel_filter_t channelFilter_[SONG_CHANNEL_COUNT];
 
   static Voice voices_[SONG_CHANNEL_COUNT];
   static I_Instrument *voiceOwner_[SONG_CHANNEL_COUNT];

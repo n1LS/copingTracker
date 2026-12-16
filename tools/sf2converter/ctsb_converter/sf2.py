@@ -409,7 +409,7 @@ def _combine_pitch(
 
     # A positive coarse/fine tune raises the perceived pitch, which is
     # equivalent to *lowering* the effective root note for a given played
-    # note (see SampleInstrument::Start: offset = note - rootNote).
+    # note (see RomplerInstrument::Start: offset = note - rootNote).
     root_note -= semitone_shift
     return root_note, remainder
 

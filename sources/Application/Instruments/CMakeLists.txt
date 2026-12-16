@@ -2,6 +2,7 @@ add_library(application_instruments
   ChiptuneInstrument/ChiptuneInstrument.cpp
   DrumInstrument/DrumInstrument.cpp
   LSDJKitInstrument/LSDJKitInstrument.cpp
+  RomplerInstrument/RomplerInstrument.cpp
   StackInstrument/StackInstrument.cpp
   CommandList.cpp
   Filters.cpp
@@ -12,8 +13,7 @@ add_library(application_instruments
   InstrumentNameVariable.cpp
   MidiInstrument.cpp
   NoneInstrument.cpp
-  SRPUpdaters.cpp
-  SampleInstrument.cpp
+  SampleBaseInstrument.cpp
   SamplePool.cpp
   SampleVariable.cpp
   SoundSource.cpp
@@ -37,6 +37,7 @@ target_include_directories(application_instruments PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/ChiptuneInstrument
   ${CMAKE_CURRENT_SOURCE_DIR}/DrumInstrument
   ${CMAKE_CURRENT_SOURCE_DIR}/LSDJKitInstrument
+  ${CMAKE_CURRENT_SOURCE_DIR}/RomplerInstrument
   ${CMAKE_CURRENT_SOURCE_DIR}/StackInstrument
 )
 

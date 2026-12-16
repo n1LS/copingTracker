@@ -14,8 +14,8 @@
 #define _SAMPLE_EDITOR_VIEW_H_
 
 #include "Application/Instruments/InstrumentNameVariable.h"
+#include "Application/Instruments/SampleBaseInstrument.h"
 #include "Application/Instruments/SampleEditAction.h"
-#include "Application/Instruments/SampleInstrument.h"
 #include "Application/Instruments/WavHeader.h"
 #include "BaseClasses/UIActionField.h"
 #include "BaseClasses/UIIntVarField.h"
@@ -95,7 +95,7 @@ private:
   void showOperationFailed();
   void repaintAfterModal();
   void navigateToView(ViewType vt);
-  SampleInstrument *getCurrentSampleInstrument();
+  SampleBaseInstrument *getCurrentSampleInstrument();
   void clearWaveformRegion();
   void rebuildWaveform();
   void updateGraphMarkers();

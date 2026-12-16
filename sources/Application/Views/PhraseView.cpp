@@ -11,7 +11,6 @@
 
 #include "PhraseView.h"
 #include "Application/Instruments/CommandList.h"
-#include "Application/Instruments/SampleInstrument.h"
 #include "Application/Model/Scale.h"
 #include "Application/Model/Table.h"
 #include "Application/Utils/ContextLegend.generated.h"

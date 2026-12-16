@@ -13,7 +13,7 @@
 #include "SoundSource.h"
 
 // Adapts the flash-resident General MIDI sample bank (GMBank /
-// GMBank_data.generated.h) to the SoundSource interface so a SampleInstrument
+// GMBank_data.generated.h) to the SoundSource interface so a RomplerInstrument
 // can play GM instruments through the normal rendering pipeline.
 //
 // The GM PCM data lives in a separate flash blob (pcmData[] in
@@ -21,10 +21,10 @@
 // manages, so it cannot be exposed through a regular pool-backed source.
 // Instead this class resolves per-note SampleEntry data straight from
 // GMBank::sampleForNote() and reports itself as IsMulti() == true, which
-// makes SampleInstrument::Start() resolve loop points/root note/size per note
+// makes RomplerInstrument::Start() resolve loop points/root note/size per note
 // exactly like it already does for other multi-sample sources.
 //
-// One instance is owned per SampleInstrument; SetInstrument() selects which
+// One instance is owned per SampleBaseInstrument; SetInstrument() selects which
 // GM patch (0..kGMInstrumentCount-1) subsequent per-note lookups resolve
 // against.
 class GMBankSource : public SoundSource {

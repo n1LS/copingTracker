@@ -8,11 +8,12 @@
 
 #include "GMBank.h"
 
-void InstrumentView::fillSampleParameters() {
+// the sample page: DrawViewSample() draws the slice count and the GM name next to the fields
+void InstrumentView::fillRomplerParameters() {
   int i = viewData_->currentInstrumentID_;
   InstrumentBank *bank = viewData_->project_->GetInstrumentBank();
   I_Instrument *instr = bank->GetInstrument(i);
-  SampleInstrument *instrument = (SampleInstrument *)instr;
+  RomplerInstrument *instrument = (RomplerInstrument *)instr;
   lastSampleIndex_ = instrument->GetSampleIndex();
   // slices are edited on another view, so recount whenever the page is rebuilt
   updateSliceCount(instrument);
@@ -111,48 +112,14 @@ void InstrumentView::fillSampleParameters() {
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
   addIndexToLine(8, position.y_);
 
-  // --------------------------------------------------------------------------
-
-  // effect parameters of the sample, the filter is edited on the modulation view
-
-  position.y_++;
-  addTitleLabel("FX", position.y_);
-
-  position.y_++;
-  position.x_ = 1;
-  v = instrument->FindVariable(Token::SampleInstrumentCrush);
-  intVarField_.emplace_back(position, *v, "Crush   : %2.2X", 1, 0x10, 1, 4);
-  intVarField_.back().SetLabelColor(Theme::SemanticColors::effect);
-  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(9, position.y_, true);
-
-  position.y_++;
-  position.x_ = 1;
-  v = instrument->FindVariable(Token::SampleInstrumentCrushVolume);
-  intVarField_.emplace_back(position, *v, "Drive   : %2.2X", 0, 0xFF, 1, 0x10);
-  intVarField_.back().SetLabelColor(Theme::SemanticColors::effect);
-  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(11, position.y_, true);
-
-  position.y_++;
-  position.x_ = 1;
-  v = instrument->FindVariable(Token::SampleInstrumentDownsample);
-  intVarField_.emplace_back(position, *v, "Downsmpl: %2d", 0, 8, 1, 4);
-  intVarField_.back().SetLabelColor(Theme::SemanticColors::effect);
-  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(13, position.y_, true);
-
   position.y_++;
   position.x_ = 1;
   v = instrument->FindVariable(Token::SampleInstrumentInterpolation);
   intVarField_.emplace_back(position, *v, "Interpol:%-3.3s", 0, 1, 1, 1);
-  intVarField_.back().SetLabelColor(Theme::SemanticColors::effect);
+  intVarField_.back().SetLabelColor(Theme::SemanticColors::pitch);
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(15, position.y_, true);
+  addIndexToLine(9, position.y_, true);
 
   // --------------------------------------------------------------------------
 
@@ -166,7 +133,7 @@ void InstrumentView::fillSampleParameters() {
   intVarField_.back().SetLabelColor(Theme::SemanticColors::volume);
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(17, position.y_, true);
+  addIndexToLine(10, position.y_, true);
 
   position.x_ = 17;
   v = instrument->FindVariable(Token::SampleInstrumentSustain);
@@ -174,7 +141,7 @@ void InstrumentView::fillSampleParameters() {
   intVarField_.back().SetLabelColor(Theme::SemanticColors::volume);
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(18, position.y_);
+  addIndexToLine(11, position.y_);
 
   position.y_++;
   position.x_ = 1;
@@ -183,7 +150,7 @@ void InstrumentView::fillSampleParameters() {
   intVarField_.back().SetLabelColor(Theme::SemanticColors::volume);
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(19, position.y_, true);
+  addIndexToLine(12, position.y_, true);
 
   position.x_ = 17;
   v = instrument->FindVariable(Token::SampleInstrumentRelease);
@@ -191,7 +158,7 @@ void InstrumentView::fillSampleParameters() {
   intVarField_.back().SetLabelColor(Theme::SemanticColors::volume);
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(20, position.y_);
+  addIndexToLine(13, position.y_);
 
   // row Table / Automate
 
@@ -200,6 +167,7 @@ void InstrumentView::fillSampleParameters() {
   addTitleLabel("Automation", 22);
   AddVolumeRow();
 }
+
 
 void InstrumentView::DrawViewSample() {
   // slice count
@@ -232,7 +200,7 @@ void InstrumentView::DrawViewSample_GMInstrument() {
   int i = viewData_->currentInstrumentID_;
   InstrumentBank *bank = viewData_->project_->GetInstrumentBank();
   I_Instrument *instr = bank->GetInstrument(i);
-  SampleInstrument *instrument = (SampleInstrument *)instr;
+  SampleBaseInstrument *instrument = (SampleBaseInstrument *)instr;
 
   // Wave
 

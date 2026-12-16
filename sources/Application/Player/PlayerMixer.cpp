@@ -10,7 +10,7 @@
  */
 
 #include "PlayerMixer.h"
-#include "Application/Instruments/SampleInstrument.h"
+#include "Application/Instruments/SampleBaseInstrument.h"
 #include "Application/Mixer/MixerService.h"
 #include "Application/Model/Mixer.h"
 #include "Application/Utils/char.h"
@@ -250,17 +250,17 @@ void PlayerMixer::OnPlayerStop() {
 static char noteBuffer[5];
 
 static bool shouldShowSlice(int channel, uint8_t &sliceIndex, I_Instrument *instrument, const unsigned char *notes) {
-  if (!instrument || instrument->GetType() != IT_SAMPLE) {
+  SampleBaseInstrument *sampleInstr = AsSampleBased(instrument);
+  if (!sampleInstr) {
     return false;
   }
   if (notes[channel] == 0xFF) {
     return false;
   }
-  SampleInstrument *sampleInstr = static_cast<SampleInstrument *>(instrument);
   if (!sampleInstr->ShouldDisplaySliceForNote(notes[channel])) {
     return false;
   }
-  sliceIndex = static_cast<uint8_t>(notes[channel] - SampleInstrument::SliceNoteBase);
+  sliceIndex = static_cast<uint8_t>(notes[channel] - SampleBaseInstrument::SliceNoteBase);
   return true;
 }
 

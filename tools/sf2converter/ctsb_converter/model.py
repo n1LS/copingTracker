@@ -15,7 +15,7 @@ from typing import List
 class LoopMode(enum.IntEnum):
     """Mirrors the two values of ``SampleInstrumentLoopMode`` that the
     firmware's ``SampleEntry.flags`` low nibble can carry (see
-    ``SEF_LOOP_MODE_MASK`` in ``SampleInstrument.h``). Only forward looping
+    ``SEF_LOOP_MODE_MASK`` in ``SampleBaseInstrument.h``). Only forward looping
     is supported; every other SF2 loop mode is downgraded to ONESHOT with a
     warning.
     """

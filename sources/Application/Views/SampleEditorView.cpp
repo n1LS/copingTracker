@@ -1419,7 +1419,7 @@ bool SampleEditorView::loadSampleToPool(const etl::string<MAX_INSTRUMENT_FILENAM
   return true;
 }
 
-SampleInstrument *SampleEditorView::getCurrentSampleInstrument() {
+SampleBaseInstrument *SampleEditorView::getCurrentSampleInstrument() {
   if (!viewData_ || !viewData_->project_) {
     return nullptr;
   }
@@ -1429,12 +1429,7 @@ SampleInstrument *SampleEditorView::getCurrentSampleInstrument() {
     return nullptr;
   }
 
-  I_Instrument *instrument = instrumentBank->GetInstrument(viewData_->currentInstrumentID_);
-  if (!instrument || instrument->GetType() != IT_SAMPLE) {
-    return nullptr;
-  }
-
-  return static_cast<SampleInstrument *>(instrument);
+  return AsSampleBased(instrumentBank->GetInstrument(viewData_->currentInstrumentID_));
 }
 
 void SampleEditorView::navigateToView(ViewType vt) {
