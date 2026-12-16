@@ -203,7 +203,7 @@ typedef struct chiptune_voice_t {
   } gain;
 
   inline void calculate_gain() {
-    // Constant power pan law, same orientation as SampleInstrument's render
+    // Constant power pan law, same orientation as RomplerInstrument's render
     // path (low pan value = right).
     fixed l, r;
     panlaw_gains(pan.position, l, r);

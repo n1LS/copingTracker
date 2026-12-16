@@ -42,7 +42,7 @@ void HostAudio::Init() {
 int HostAudio::GetSampleRate() {
   // Build time constant rather than the opened device's rate: this used to
   // return 0 before Init(), which fed a divide by zero into SyncMaster and
-  // SampleInstrument. InitDriver() refuses to start on a rate mismatch.
+  // the sample playback. InitDriver() refuses to start on a rate mismatch.
   return SAMPLE_RATE_HZ;
 }
 

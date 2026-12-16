@@ -77,7 +77,7 @@ bool AudioFileStreamer::Start(const char *name, int startSample, bool looping) {
 
   if (looping) {
     // For single cycle waveforms, calculate speed based on the reference
-    // pitch this matches how SampleInstrument plays in oscillator mode
+    // pitch this matches how RomplerInstrument plays in oscillator mode
     float cyclesPerSecond = referencePitch_;
     float samplesPerCycle = size;
     float samplesPerSecond = cyclesPerSecond * samplesPerCycle;

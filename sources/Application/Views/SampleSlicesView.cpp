@@ -12,7 +12,7 @@
 
 #include "Application/AppWindow.h"
 #include "Application/Instruments/InstrumentBank.h"
-#include "Application/Instruments/SampleInstrument.h"
+#include "Application/Instruments/SampleBaseInstrument.h"
 #include "Application/Instruments/SamplePool.h"
 #include "Application/Model/Project.h"
 #include "Application/Model/Song.h"
@@ -37,7 +37,7 @@ SampleSlicesView::SampleSlicesView(GUIWindow &w, ViewData *data)
       sliceStartVar_(Token::SampleInstrumentStart, 0), sliceCountVar_(Token::SampleInstrumentMaxSlices, 4),
       instrument_(nullptr), instrumentIndex_(0), sampleSize_(0), graphFieldPos_(SliceXOffset, SliceYOffset),
       graphField_(graphFieldPos_, GraphField::BitmapWidth, GraphField::BitmapHeight), hadModal_(false),
-      playKeyHeld_(false), previewActive_(false), previewNote_(SampleInstrument::SliceNoteBase),
+      playKeyHeld_(false), previewActive_(false), previewNote_(SampleBaseInstrument::SliceNoteBase),
       sys_(System::GetInstance()), previewStartMs_(0), previewStartSample_(0), previewEndSample_(0),
       previewDurationMs_(0.0f), previewPlayheadSample_(0), previewCursorVisible_(false) {
   sliceIndexVar_.AddObserver(*this);
@@ -57,7 +57,7 @@ void SampleSlicesView::Reset() {
   hadModal_ = false;
   playKeyHeld_ = false;
   previewActive_ = false;
-  previewNote_ = SampleInstrument::SliceNoteBase;
+  previewNote_ = SampleBaseInstrument::SliceNoteBase;
   previewStartMs_ = 0;
   previewStartSample_ = 0;
   previewEndSample_ = 0;
@@ -69,7 +69,7 @@ void SampleSlicesView::Reset() {
   sliceCountVar_.SetInt(4, false);
   graphField_.Reset();
   graphField_.SetShowBaseline(true);
-  graphField_.SetMarkerCount(1 + SampleInstrument::MaxSlices);
+  graphField_.SetMarkerCount(1 + SampleBaseInstrument::MaxSlices);
 }
 
 void SampleSlicesView::OnFocus() {
@@ -442,14 +442,14 @@ void SampleSlicesView::buildFieldLayout() {
 
   position.x_ = 12;
   position.y_ = 14;
-  intVarField_.emplace_back(position, sliceIndexVar_, ":%2d", 0, static_cast<int32_t>(SampleInstrument::MaxSlices) - 1,
-                            1, 4);
+  intVarField_.emplace_back(position, sliceIndexVar_, ":%2d", 0,
+                            static_cast<int32_t>(SampleBaseInstrument::MaxSlices) - 1, 1, 4);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
 
   position.x_ = 12;
   position.y_ = 18;
-  intVarField_.emplace_back(position, sliceCountVar_, ":%2d", 1, static_cast<int32_t>(SampleInstrument::MaxSlices), 1,
-                            4);
+  intVarField_.emplace_back(position, sliceCountVar_, ":%2d", 1, static_cast<int32_t>(SampleBaseInstrument::MaxSlices),
+                            1, 4);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
   // the maximum number of slices is a plain variable, the field tells when it is changed
   intVarField_.back().AddObserver(*this);
@@ -515,7 +515,7 @@ void SampleSlicesView::updateSliceMarkers() {
   }
 
   // update all markers
-  for (size_t i = 0; i < SampleInstrument::MaxSlices; ++i) {
+  for (size_t i = 0; i < SampleBaseInstrument::MaxSlices; ++i) {
     // no slice
     if (!instrument_->IsSliceDefined(i)) {
       graphField_.SetMarker(i, -1, false);
@@ -542,10 +542,10 @@ void SampleSlicesView::drawWaveform() {
   }
 
   // Set marker count before updating markers so resetMarkerCache() doesn't wipe them
-  graphField_.SetMarkerCount(SampleInstrument::MaxSlices + 1);
+  graphField_.SetMarkerCount(SampleBaseInstrument::MaxSlices + 1);
   updateSliceMarkers();
 
-  size_t playheadIndex = SampleInstrument::MaxSlices;
+  size_t playheadIndex = SampleBaseInstrument::MaxSlices;
   if (previewCursorVisible_) {
     graphField_.SetMarker(playheadIndex, previewPlayheadSample_, true);
   } else {
@@ -564,7 +564,7 @@ void SampleSlicesView::clearWaveformRegion() {
   ((AppWindow &)w_).SetDirty();
 }
 
-SampleInstrument *SampleSlicesView::currentInstrument() {
+SampleBaseInstrument *SampleSlicesView::currentInstrument() {
   if (!viewData_ || !viewData_->project_) {
     return nullptr;
   }
@@ -574,11 +574,7 @@ SampleInstrument *SampleSlicesView::currentInstrument() {
     return nullptr;
   }
 
-  I_Instrument *instr = bank->GetInstrument(viewData_->currentInstrumentID_);
-  if (!instr || instr->GetType() != IT_SAMPLE) {
-    return nullptr;
-  }
-  return static_cast<SampleInstrument *>(instr);
+  return AsSampleBased(bank->GetInstrument(viewData_->currentInstrumentID_));
 }
 
 void SampleSlicesView::updateSliceSelectionFromInstrument() {
@@ -591,8 +587,8 @@ void SampleSlicesView::updateSliceSelectionFromInstrument() {
   if (index < 0) {
     index = 0;
   }
-  if (index >= static_cast<int32_t>(SampleInstrument::MaxSlices)) {
-    index = static_cast<int32_t>(SampleInstrument::MaxSlices) - 1;
+  if (index >= static_cast<int32_t>(SampleBaseInstrument::MaxSlices)) {
+    index = static_cast<int32_t>(SampleBaseInstrument::MaxSlices) - 1;
   }
 
   size_t sliceIndex = static_cast<size_t>(index);
@@ -648,8 +644,8 @@ void SampleSlicesView::autoSliceEvenly() {
   if (count < 1) {
     return;
   }
-  if (count > static_cast<int32_t>(SampleInstrument::MaxSlices)) {
-    count = static_cast<int32_t>(SampleInstrument::MaxSlices);
+  if (count > static_cast<int32_t>(SampleBaseInstrument::MaxSlices)) {
+    count = static_cast<int32_t>(SampleBaseInstrument::MaxSlices);
   }
   instrument_->ClearSlices();
   if (count > 1) {
@@ -690,7 +686,8 @@ void SampleSlicesView::startSilenceSlice() {
     return;
   }
 
-  if (!silenceAction_.Begin(samples, sampleSize_, channels, static_cast<uint32_t>(rate), SampleInstrument::MaxSlices)) {
+  if (!silenceAction_.Begin(samples, sampleSize_, channels, static_cast<uint32_t>(rate),
+                            SampleBaseInstrument::MaxSlices)) {
     return;
   }
 
@@ -829,7 +826,7 @@ void SampleSlicesView::startPreview() {
     endSample = sampleSize_ - 1;
   }
 
-  uint8_t note = static_cast<uint8_t>(SampleInstrument::SliceNoteBase + sliceIndexVar_.GetInt());
+  uint8_t note = static_cast<uint8_t>(SampleBaseInstrument::SliceNoteBase + sliceIndexVar_.GetInt());
   if (instrument_ && !instrument_->HasSlicesForPlayback()) {
     // For samples  that have no stored slice points yet, triggering a
     // slice note in that state is interpreted as a pitched note, which makes
@@ -897,7 +894,7 @@ void SampleSlicesView::limitSliceCount() {
   }
 
   const int32_t count =
-      std::clamp<int32_t>(sliceCountVar_.GetInt(), 1, static_cast<int32_t>(SampleInstrument::MaxSlices));
+      std::clamp<int32_t>(sliceCountVar_.GetInt(), 1, static_cast<int32_t>(SampleBaseInstrument::MaxSlices));
   instrument_->ClearSlicesFrom(static_cast<size_t>(count));
 
   // the selected slice may be one of them, and the markers of the others are gone
@@ -966,7 +963,7 @@ uint32_t SampleSlicesView::sliceEndForIndex(size_t index, uint32_t start) const 
     return 0;
   }
   uint32_t end = sampleSize_ > 0 ? sampleSize_ - 1 : 0;
-  for (size_t i = index + 1; i < SampleInstrument::MaxSlices; ++i) {
+  for (size_t i = index + 1; i < SampleBaseInstrument::MaxSlices; ++i) {
     if (!instrument_->IsSliceDefined(i)) {
       continue;
     }
@@ -986,7 +983,7 @@ bool SampleSlicesView::hasInstrumentSample() const {
 int32_t SampleSlicesView::definedSliceCount() const {
   int32_t count = 0;
   if (instrument_) {
-    for (size_t i = 0; i < SampleInstrument::MaxSlices; ++i) {
+    for (size_t i = 0; i < SampleBaseInstrument::MaxSlices; ++i) {
       if (instrument_->IsSliceDefined(i)) {
         count++;
       }

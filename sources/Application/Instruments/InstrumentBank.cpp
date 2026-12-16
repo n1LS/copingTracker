@@ -11,7 +11,6 @@
 
 #include "InstrumentBank.h"
 #include "Application/Instruments/MidiInstrument.h"
-#include "Application/Instruments/SampleInstrument.h"
 #include "Application/Instruments/SamplePool.h"
 #include "Application/Model/Config.h"
 #include "Application/Persistency/PersistencyService.h"
@@ -21,6 +20,7 @@
 #include "DrumInstrument.h"
 #include "LSDJKitInstrument.h"
 #include "MidiInstrument.h"
+#include "RomplerInstrument.h"
 #include "StackInstrument.h"
 #include "System/io/Status.h"
 
@@ -56,7 +56,7 @@ I_Instrument *InstrumentBank::GetInstrument(int i) {
   return (i != NO_INSTRUMENT) ? instruments_[i] : nullptr;
 }
 
-// "instruments": [{"id": 3, "type": "sample", ...}] of the instruments that are not empty, the id and the type come
+// "instruments": [{"id": 3, "type": "rompler", ...}] of the instruments that are not empty, the id and the type come
 // first: the instrument is created from them before the rest is read
 void InstrumentBank::SaveContent(JsonWriter &writer) {
   writer.BeginArray(JSON_KEY_INSTRUMENTS);
@@ -88,12 +88,15 @@ void InstrumentBank::RestoreContent(JsonReader &reader) {
         return;
       }
       int id = -1;
-      InstrumentType instrType = IT_SAMPLE; // default if no type in the file
+      InstrumentType instrType = IT_ROMPLER; // default if no type in the file
+      // a type name this firmware does not know (e.g. the removed "sample" type): the slot stays empty and the
+      // members of the instrument are skipped
+      bool unknownType = false;
       I_Instrument *instr = nullptr;
 
       // the instrument is created when the first member that is not its id or type shows up
       auto createInstrument = [&]() {
-        if (instr || id < 0 || id >= MAX_INSTRUMENT_COUNT) {
+        if (instr || unknownType || id < 0 || id >= MAX_INSTRUMENT_COUNT) {
           return;
         }
         if (AssignInstrumentToSlot(instrType, id) != InstrumentAssignResult::Success) {
@@ -110,11 +113,16 @@ void InstrumentBank::RestoreContent(JsonReader &reader) {
         } else if (reader.KeyIs(JSON_KEY_TYPE)) {
           char type[16];
           reader.ReadString(type, sizeof(type));
+          unknownType = true;
           for (uint32_t t = 0; t < IT_LAST; t++) {
             if (!strcasecmp(type, InstrumentTypeNames[t].persistence)) {
               instrType = (InstrumentType)t;
+              unknownType = false;
               break;
             }
+          }
+          if (unknownType) {
+            Trace::Error("Unknown instrument type '%s' for instrument %d, skipped", type, id);
           }
         } else {
           createInstrument();
@@ -140,8 +148,8 @@ InstrumentAssignResult InstrumentBank::AssignInstrumentToSlot(InstrumentType typ
   I_Instrument *current = nullptr;
 
   switch (type) {
-    case IT_SAMPLE:
-      current = instrumentPool_.create<SampleInstrument>();
+    case IT_ROMPLER:
+      current = instrumentPool_.create<RomplerInstrument>();
       break;
     case IT_MIDI:
       current = instrumentPool_.create<MidiInstrument>();
@@ -185,8 +193,8 @@ void InstrumentBank::purgeInstrument(I_Instrument *instrument) {
   I_Instrument::ReleaseVoices(instrument);
 
   switch (instrument->GetType()) {
-    case IT_SAMPLE:
-      instrumentPool_.destroy(static_cast<SampleInstrument *>(instrument));
+    case IT_ROMPLER:
+      instrumentPool_.destroy(static_cast<RomplerInstrument *>(instrument));
       break;
     case IT_MIDI:
       instrumentPool_.destroy(static_cast<MidiInstrument *>(instrument));
@@ -292,9 +300,8 @@ uint32_t InstrumentBank::UsedInstrumentCount() const {
 void InstrumentBank::OnSampleRemoved(int removedIndex) {
   // Iterate through all instruments and update their sample references
   for (auto &instrument : instruments_) {
-    // Only need to check SampleInstrument types
-    if (instrument->GetType() == IT_SAMPLE) {
-      SampleInstrument *sampleInstr = static_cast<SampleInstrument *>(instrument);
+    // Only need to check the sample based types
+    if (SampleBaseInstrument *sampleInstr = AsSampleBased(instrument)) {
 
       // Get the current sample index from the instrument's variable
       Variable *vSample = sampleInstr->FindVariable(Token::SampleInstrumentSample);

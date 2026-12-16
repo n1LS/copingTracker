@@ -21,7 +21,7 @@
 #include "LSDJKitInstrument/LSDJKitInstrument.h"
 #include "MidiInstrument.h"
 #include "NoneInstrument.h"
-#include "SampleInstrument.h"
+#include "RomplerInstrument/RomplerInstrument.h"
 #include "StackInstrument/StackInstrument.h"
 
 #define NO_MORE_INSTRUMENT 0x100
@@ -60,7 +60,7 @@ public:
 
 private:
   etl::array<I_Instrument *, MAX_INSTRUMENT_COUNT> instruments_;
-  etl::variant_pool<MAX_INSTRUMENT_COUNT, SampleInstrument, MidiInstrument, ChiptuneInstrument, DrumInstrument,
+  etl::variant_pool<MAX_INSTRUMENT_COUNT, RomplerInstrument, MidiInstrument, ChiptuneInstrument, DrumInstrument,
                     StackInstrument, LSDJKitInstrument>
       instrumentPool_;
   NoneInstrument none_ = NoneInstrument();

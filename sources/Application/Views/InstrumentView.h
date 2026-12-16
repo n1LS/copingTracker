@@ -32,7 +32,7 @@
 #include "ViewData.h"
 #include <cstddef>
 
-class SampleInstrument;
+class SampleBaseInstrument;
 
 class InstrumentView : public FieldView, public I_Observer {
 public:
@@ -66,7 +66,7 @@ protected:
   void addIndexToLine(uint8_t index, uint8_t line, bool left = false);
   void warpToNext(int offset);
   void onInstrumentChange();
-  void fillSampleParameters();
+  void fillRomplerParameters();
   void fillMidiParameters();
   void fillChiptuneParameters();
   void fillDrumParameters();
@@ -83,7 +83,7 @@ protected:
   virtual void ConfirmedStop(Token source);
 
 private:
-  void updateSliceCount(SampleInstrument *instrument);
+  void updateSliceCount(SampleBaseInstrument *instrument);
 
   void onConfirmInstrumentTypeChange(View &view, ModalView &dialog);
   void onConfirmResetInstrument(View &view, ModalView &dialog);
@@ -118,9 +118,9 @@ private:
 
   // Variables for export confirmation dialog
   I_Instrument *pendingPurgeInstrument_ = nullptr;
-  SampleInstrument *pendingSampleChangeInstrument_ = nullptr;
+  SampleBaseInstrument *pendingSampleChangeInstrument_ = nullptr;
   int pendingSampleChangeNewIndex_ = -1;
-  SampleInstrument *pendingGMChangeInstrument_ = nullptr;
+  SampleBaseInstrument *pendingGMChangeInstrument_ = nullptr;
   int pendingGMChangeNewValue_ = -1; // NO_GM_INSTRUMENT
   I_Instrument *exportInstrument_ = nullptr;
   etl::string<MAX_INSTRUMENT_NAME_LENGTH> exportName_;

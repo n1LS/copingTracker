@@ -99,7 +99,7 @@ def _dummy_sample() -> RawSample:
 
 def _cents_to_fine_tune_units(cents: int) -> int:
     # 128 units span one semitone (100 cents), matching how the firmware's
-    # existing SampleInstrument fine-tune variable is interpreted.
+    # sample based instrument fine-tune variable is interpreted.
     return clamp(round(cents / 100.0 * 128), -128, 127)
 
 

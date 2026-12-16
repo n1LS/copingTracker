@@ -70,11 +70,8 @@ struct Token {
     InstrumentParameterCompRatio = 125,
     InstrumentParameterCompRelease = 126,
 
-    SampleInstrumentCrushVolume = 72,
-    SampleInstrumentCrush = 154,
     SampleInstrumentSample = 73,
     SampleInstrumentInterpolation = 75,
-    SampleInstrumentDownsample = 76,
     SampleInstrumentRootNote = 77,
     SampleInstrumentFineTune = 78,
     SampleInstrumentFilterCutOff = 155,
@@ -377,9 +374,6 @@ struct Token {
   ETL_ENUM_TYPE_16(VarMasterCompRelease, "mcomp-release")
   ETL_ENUM_TYPE_16(SampleInstrumentSample, "Sample")
   ETL_ENUM_TYPE_16(SampleInstrumentInterpolation, "Interpolation")
-  ETL_ENUM_TYPE_16(SampleInstrumentCrush, "Crush")
-  ETL_ENUM_TYPE_16(SampleInstrumentCrushVolume, "CrushDrive")
-  ETL_ENUM_TYPE_16(SampleInstrumentDownsample, "Downsample")
   ETL_ENUM_TYPE_16(SampleInstrumentRootNote, "RootNote")
   ETL_ENUM_TYPE_16(SampleInstrumentFineTune, "Finetune")
   ETL_ENUM_TYPE_16(SampleInstrumentFilterCutOff, "filter-cutoff")

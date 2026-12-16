@@ -331,7 +331,7 @@ void MidiInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
       SendControlChange(mchannel, (value & 0x7F00) >> 8, value);
       break;
 
-    // the low byte of the sample instrument's values is the target (0..255, 0x80 centre for pan), sent as 7 bit.
+    // the low byte of the rompler's values is the target (0..255, 0x80 centre for pan), sent as 7 bit.
     // the speed in the high byte is not sent, MIDI has no glide here
     case Token::InstrumentCommandPan:
       SendControlChange(mchannel, MidiCC::CC_PAN, (value & 0xFF) >> 1);
@@ -345,7 +345,7 @@ void MidiInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
       SendControlChange(mchannel, MidiCC::CC_FILTER_RESONANCE, (value & 0xFF) >> 1);
       break;
 
-    // cutoff in the high byte, resonance in the low byte (as the sample instrument), both sent at once
+    // cutoff in the high byte, resonance in the low byte (as the rompler), both sent at once
     case Token::InstrumentCommandLowPassFilter:
       SendControlChange(mchannel, MidiCC::CC_FILTER_CUTOFF, (value >> 8) >> 1);
       SendControlChange(mchannel, MidiCC::CC_FILTER_RESONANCE, (value & 0xFF) >> 1);
