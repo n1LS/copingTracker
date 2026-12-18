@@ -35,6 +35,17 @@ int GMBank::presetCount() {
   return kGMInstrumentCount;
 }
 
+int GMBank::categoryCount() {
+  return kGMCategoryCount;
+}
+
+const PresetCategory *GMBank::category(int index) {
+  if (index < 0 || index >= kGMCategoryCount) {
+    return nullptr;
+  }
+  return &presetCategories[index];
+}
+
 int GMBank::entryCount() {
   return kGMSampleEntryCount;
 }

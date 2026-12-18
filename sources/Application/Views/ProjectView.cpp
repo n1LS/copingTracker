@@ -440,8 +440,8 @@ void ProjectView::Update(Observable &, I_ObservableData *data) {
       }
     case Token::ActionNewProject:
       {
-        MessageBox *mb = MessageBox::Create(*this, "New Project", "Create a new project and", "   lose all changes?",
-                                            MBBF_YES_NO);
+        MessageBox *mb =
+            MessageBox::Create(*this, "New Project", "Create a new project and", "   lose all changes?", MBBF_YES_NO);
         DoModal(mb, ModalViewCallback::create<&CreateNewProjectCallback>());
         break;
       }

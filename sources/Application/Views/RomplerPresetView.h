@@ -30,6 +30,7 @@ public:
   void PrepareItemDrawing(int index, bool isSelected, Color *fg, Color *bg, char *buffer, size_t bufferSize) override;
   void DrawItem(int x, int y, int index, bool isSelected, Color fg, Color bg, const char *buffer) override;
   const char *GetEmptyStateMessage() const override;
+  bool IsRowSelectable(int index) const override;
 
   // ListView::Delegate
   void OnItemSelected(int index, int selectedTab = 0) override;
@@ -37,15 +38,25 @@ public:
   static void SetReturnView(ViewType type) {
     returnView_ = type;
   }
- 
+
 private:
   static void ConfirmCallback(View &v, ModalView &dialog);
+
+  // The list shows each category as a header row followed by its presets, with an empty row between categories
+  struct Row {
+    enum Kind { Header, Blank, Preset } kind;
+    int category;
+    int preset; // for Preset rows
+  };
+  static Row rowAt(int row);
+  static int rowForPreset(int preset);
 
   RomplerInstrument *currentInstrument();
   void applyPreset(int preset);
   void goBack();
 
   int pendingPreset_;
+  size_t rowCount_;
   static ViewType returnView_;
 };
 

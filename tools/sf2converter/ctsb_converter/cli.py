@@ -29,12 +29,14 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from . import audio, emit_cpp, optimize, sf2
+from .categories import CategoryDef, CategoryError, default_categories, load_categories
 from .model import (
     GMBankData,
     InstrumentDef,
     LoopMode,
     MELODIC_INSTRUMENT_COUNT,
     PERCUSSION_BANK,
+    PresetCategoryOut,
     PresetInfoOut,
     RawSample,
     ResolvedRegion,
@@ -77,6 +79,12 @@ def _parse_args(argv: List[str]) -> argparse.Namespace:
         "--minimal-gm",
         action="store_true",
         help="truncate every sample to its first 16 frames (32 bytes) to minimize output size",
+    )
+    parser.add_argument(
+        "--categories",
+        type=Path,
+        default=None,
+        help="JSON file grouping the presets into categories (default: <input> with a .json suffix, when it exists)",
     )
     return parser.parse_args(argv)
 
@@ -352,35 +360,41 @@ def _resolve_row(preset, instruments: List[InstrumentDef]) -> List[int]:
 
 
 def _build_preset_infos_and_lookup(
-    sf_presets: List[sf2.PresetDef], instruments: List[InstrumentDef]
-) -> Tuple[List[PresetInfoOut], List[List[int]]]:
-    melodic_by_program: Dict[int, sf2.PresetDef] = {}
-    percussion_presets: List[sf2.PresetDef] = []
-
+    sf_presets: List[sf2.PresetDef], instruments: List[InstrumentDef], categories: List[CategoryDef]
+) -> Tuple[List[PresetInfoOut], List[List[int]], List[PresetCategoryOut]]:
+    by_key: Dict[Tuple[int, int], sf2.PresetDef] = {}
     for preset in sf_presets:
-        if preset.bank == 0 and 0 <= preset.preset < MELODIC_INSTRUMENT_COUNT:
-            melodic_by_program.setdefault(preset.preset, preset)
-        elif preset.bank == PERCUSSION_BANK:
-            percussion_presets.append(preset)
+        if (preset.bank == 0 and 0 <= preset.preset < MELODIC_INSTRUMENT_COUNT) or preset.bank == PERCUSSION_BANK:
+            by_key.setdefault((preset.bank, preset.preset), preset)
 
     presets: List[PresetInfoOut] = []
     lookup: List[List[int]] = []
+    out_categories: List[PresetCategoryOut] = []
+    used = set()
 
-    for program in range(MELODIC_INSTRUMENT_COUNT):
-        preset = melodic_by_program.get(program)
-        if preset is not None:
-            presets.append(PresetInfoOut(preset.name, program, 0, program))
-            lookup.append(_resolve_row(preset, instruments))
-        else:
-            presets.append(PresetInfoOut("", program, 0, program))
-            lookup.append([_NO_SAMPLE_INDEX] * 128)
+    for category in categories:
+        first = len(presets)
+        for low, high in category.programs:
+            for program in range(low, high + 1):
+                key = (category.bank, program)
+                preset = by_key.get(key)
+                if preset is not None:
+                    if key in used:
+                        raise CategoryError(f"preset bank {key[0]} program {key[1]} is in more than one category")
+                    used.add(key)
+                    presets.append(PresetInfoOut(preset.name, len(presets), preset.bank, preset.preset))
+                    lookup.append(_resolve_row(preset, instruments))
+                elif category.bank == 0 and program < MELODIC_INSTRUMENT_COUNT:
+                    # missing melodic programs keep their slot
+                    presets.append(PresetInfoOut("", len(presets), 0, program))
+                    lookup.append([_NO_SAMPLE_INDEX] * 128)
+        out_categories.append(PresetCategoryOut(category.name, first, len(presets) - first))
 
-    for offset, preset in enumerate(percussion_presets):
-        instrument_index = MELODIC_INSTRUMENT_COUNT + offset
-        presets.append(PresetInfoOut(preset.name, instrument_index, PERCUSSION_BANK, preset.preset))
-        lookup.append(_resolve_row(preset, instruments))
+    uncovered = [f"'{p.name}' (bank {key[0]}, program {key[1]})" for key, p in sorted(by_key.items()) if key not in used]
+    if uncovered:
+        raise CategoryError("presets not covered by any category: " + ", ".join(uncovered))
 
-    return presets, lookup
+    return presets, lookup, out_categories
 
 
 def _build_pcm_blob_and_entries(samples: List[RawSample], warnings: Warnings = None) -> Tuple[bytes, List[SampleEntryOut]]:
@@ -441,7 +455,7 @@ def _empty_bank() -> GMBankData:
     return GMBankData(sample_entries=entries, pcm_data=pcm, lookup=[[0] * 128], presets=[], instrument_count=0)
 
 
-def convert(sf2_bytes: bytes, args: argparse.Namespace, warnings: Warnings, log: Logger) -> GMBankData:
+def convert(sf2_bytes: bytes, categories: List[CategoryDef], args: argparse.Namespace, warnings: Warnings, log: Logger) -> GMBankData:
     sf2_data = sf2.parse_sf2(sf2_bytes)
     log.log(f"parsed {len(sf2_data.presets)} preset(s), {len(sf2_data.instruments)} instrument(s), {len(sf2_data.samples)} sample(s)")
 
@@ -456,7 +470,7 @@ def convert(sf2_bytes: bytes, args: argparse.Namespace, warnings: Warnings, log:
     if args.include_unused:
         _add_orphan_variants(sf2_data, variants)
 
-    presets, lookup = _build_preset_infos_and_lookup(sf_presets, instruments)
+    presets, lookup, preset_categories = _build_preset_infos_and_lookup(sf_presets, instruments, categories)
 
     unique_samples, remap = optimize.deduplicate(variants.instances)
     lookup = _remap_lookup(lookup, remap)
@@ -475,6 +489,7 @@ def convert(sf2_bytes: bytes, args: argparse.Namespace, warnings: Warnings, log:
         lookup=lookup,
         presets=presets,
         instrument_count=instrument_count,
+        categories=preset_categories,
     )
 
 
@@ -489,7 +504,19 @@ def main(argv: List[str]) -> int:
     else:
         try:
             sf2_bytes = args.input.read_bytes()
-            bank = convert(sf2_bytes, args, warnings, log)
+            categories_path = args.categories or args.input.with_suffix(".json")
+            if categories_path.exists():
+                categories = load_categories(categories_path)
+            elif args.categories:
+                raise CategoryError(f"categories file '{categories_path}' does not exist")
+            else:
+                warnings.add(f"no categories file '{categories_path}'; using the default categories")
+                categories = default_categories()
+            bank = convert(sf2_bytes, categories, args, warnings, log)
+        except CategoryError as error:
+            warnings.emit()
+            print(f"error: {error}", file=sys.stderr)
+            return 1
         except ValueError as error:
             warnings.add(f"failed to parse '{args.input}': {error}; generating an empty GMBank_data.generated.h")
             bank = _empty_bank()

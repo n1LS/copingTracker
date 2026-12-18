@@ -24,7 +24,45 @@ static constexpr size_t PresetPageSize = SCREEN_HEIGHT - 4;
 ViewType RomplerPresetView::returnView_ = VT_ROMPLER_EDIT;
 
 RomplerPresetView::RomplerPresetView(GUIWindow &w, ViewData *viewData)
-    : ListView(w, viewData, this, this, PresetPageSize), pendingPreset_(NO_GM_INSTRUMENT) {
+    : ListView(w, viewData, this, this, PresetPageSize), pendingPreset_(NO_GM_INSTRUMENT), rowCount_(0) {
+  // per category: header + presets, and a blank row between two categories
+  for (int c = 0; c < GMBank::categoryCount(); c++) {
+    rowCount_ += GMBank::category(c)->count + 2;
+  }
+  if (rowCount_ > 0) {
+    rowCount_--;
+  }
+}
+
+RomplerPresetView::Row RomplerPresetView::rowAt(int row) {
+  int start = 0;
+  for (int c = 0; c < GMBank::categoryCount(); c++) {
+    const PresetCategory *category = GMBank::category(c);
+    const int offset = row - start;
+    if (offset == 0) {
+      return {Row::Header, c, -1};
+    }
+    if (offset <= category->count) {
+      return {Row::Preset, c, category->first + offset - 1};
+    }
+    if (offset == category->count + 1) {
+      return {Row::Blank, c, -1};
+    }
+    start += category->count + 2;
+  }
+  return {Row::Blank, -1, -1};
+}
+
+int RomplerPresetView::rowForPreset(int preset) {
+  int start = 0;
+  for (int c = 0; c < GMBank::categoryCount(); c++) {
+    const PresetCategory *category = GMBank::category(c);
+    if (preset >= category->first && preset < category->first + category->count) {
+      return start + 1 + (preset - category->first);
+    }
+    start += category->count + 2;
+  }
+  return -1;
 }
 
 RomplerPresetView::~RomplerPresetView() {
@@ -43,11 +81,10 @@ void RomplerPresetView::OnFocus() {
   pendingPreset_ = NO_GM_INSTRUMENT;
   topIndex_ = 0;
   currentIndex_ = 0;
-  // the list starts on the preset the instrument plays
+  // the list starts on the preset the instrument plays, else on the first selectable row
   RomplerInstrument *instrument = currentInstrument();
-  if (instrument) {
-    SetCurrentIndex(static_cast<size_t>(std::max(0, instrument->GetPreset())));
-  }
+  const int row = instrument ? rowForPreset(instrument->GetPreset()) : -1;
+  SetCurrentIndex(static_cast<size_t>(std::max(0, row)));
   isDirty_ = true;
 }
 
@@ -74,13 +111,23 @@ void RomplerPresetView::goBack() {
  ******************************************************************************/
 
 size_t RomplerPresetView::GetItemCount() const {
-  return static_cast<size_t>(std::max(0, GMBank::presetCount()));
+  return rowCount_;
 }
 
 void RomplerPresetView::PrepareItemDrawing(int index, bool isSelected, Color *fg, Color *bg, char *buffer,
                                            size_t bufferSize) {
   *fg = Theme::View::Selection::fg(isSelected);
   *bg = Theme::View::Selection::bg(isSelected);
+
+  const Row r = rowAt(index);
+  if (r.kind != Row::Preset) {
+    *fg = Theme::View::legend;
+    *bg = Theme::View::Selection::bg(false);
+    npf_snprintf(buffer, bufferSize, "%-*.*s", LIST_VIEW_LINE_LENGTH, LIST_VIEW_LINE_LENGTH,
+                 r.kind == Row::Header ? GMBank::category(r.category)->name : "");
+    return;
+  }
+  index = r.preset;
 
   // the presets that only play read-only are marked with a lock
   const bool readOnly = RomplerInstrument::PresetRunCount(index) > RomplerInstrument::SlotCount;
@@ -97,6 +144,10 @@ void RomplerPresetView::DrawItem(int x, int y, int index, bool isSelected, Color
   DrawString(x, y, buffer);
 }
 
+bool RomplerPresetView::IsRowSelectable(int index) const {
+  return rowAt(index).kind == Row::Preset;
+}
+
 const char *RomplerPresetView::GetEmptyStateMessage() const {
   return "No presets installed";
 }
@@ -108,14 +159,15 @@ const char *RomplerPresetView::GetEmptyStateMessage() const {
 void RomplerPresetView::OnItemSelected(int index, int selectedTab) {
   (void)selectedTab;
   RomplerInstrument *instrument = currentInstrument();
-  if (!instrument || index < 0) {
+  const Row r = rowAt(index);
+  if (!instrument || index < 0 || r.kind != Row::Preset) {
     return;
   }
+  index = r.preset;
   // what the instrument has goes, ask first unless it is new
   if (instrument->HasData()) {
     pendingPreset_ = index;
-    MessageBox *mb =
-        MessageBox::Create(*this, "Preset", "All samples will be", "overridden, continue?", MBBF_YES_NO);
+    MessageBox *mb = MessageBox::Create(*this, "Preset", "All samples will be", "overridden, continue?", MBBF_YES_NO);
     DoModal(mb, ModalViewCallback::create<&RomplerPresetView::ConfirmCallback>());
     return;
   }

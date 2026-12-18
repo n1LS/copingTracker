@@ -54,9 +54,9 @@ RomplerSlotField::RomplerSlotField(const GUIPoint &position, Variable &slot) : U
 void RomplerSlotField::Draw(GUIWindow &w, int offset) {
   GUIPoint position = GetPosition();
   position.y_ += offset;
-  
+
   const int active = slot_.GetInt();
-  
+
   for (uint8_t i = 0; i < RomplerInstrument::SlotCount; i++) {
     const bool used = instrument_ && instrument_->IsSlotUsed(i);
     if (i == active) {
@@ -116,7 +116,7 @@ void RomplerNoteField::Draw(GUIWindow &w, int offset) {
     UINoteVarField::Draw(w, offset);
     return;
   }
-  
+
   GUIPoint position = GetPosition();
   position.y_ += offset;
   char buffer[MAX_FIELD_WIDTH + 1];
@@ -552,8 +552,7 @@ void RomplerEditView::onLoad() {
   }
   // a read-only preset goes when a sample is loaded
   if (instrument_->IsReadOnly()) {
-    MessageBox *mb =
-        MessageBox::Create(*this, "Load", "All samples will be", "overridden, continue?", MBBF_YES_NO);
+    MessageBox *mb = MessageBox::Create(*this, "Load", "All samples will be", "overridden, continue?", MBBF_YES_NO);
     showModal(mb, ModalViewCallback::create<&RomplerEditView::LoadConfirmCallback>());
     return;
   }
@@ -815,7 +814,8 @@ void RomplerEditView::drawLabels() {
   SetColor(Theme::View::fg);
   if (instrument_ && instrument_->IsReadOnly()) {
     // the preset is played as it is, the slots can't be edited
-    npf_snprintf(buffer, sizeof(buffer), "Preset " char_symbol_lock_s " %-18.18s", GMBank::nameForPreset(instrument_->GetPreset()));
+    npf_snprintf(buffer, sizeof(buffer), "Preset " char_symbol_lock_s " %-18.18s",
+                 GMBank::nameForPreset(instrument_->GetPreset()));
   } else {
     if (instrument_) {
       instrument_->SlotSampleName(activeSlot(), name, sizeof(name));
@@ -828,7 +828,7 @@ void RomplerEditView::drawLabels() {
   DrawString(LeftColumn, FirstFieldRow + 4, "Volume");
 
   SetColor(Theme::View::inactive);
-  DrawString(22, LegendRow,"Zoom " char_button_edit_s "+" char_button_up_s "/" char_button_down_s);
+  DrawString(22, LegendRow, "Zoom " char_button_edit_s "+" char_button_up_s "/" char_button_down_s);
 }
 
 void RomplerEditView::DrawView() {

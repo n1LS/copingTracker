@@ -1,0 +1,21 @@
+{
+  "categories": [
+    { "name": "Piano", "bank": 0, "programs": [[0, 7]] },
+    { "name": "Chromatic Percussion", "bank": 0, "programs": [[8, 15]] },
+    { "name": "Organ", "bank": 0, "programs": [[16, 23]] },
+    { "name": "Guitar", "bank": 0, "programs": [[24, 31]] },
+    { "name": "Bass", "bank": 0, "programs": [[32, 39]] },
+    { "name": "Strings", "bank": 0, "programs": [[40, 47]] },
+    { "name": "Ensemble", "bank": 0, "programs": [[48, 55]] },
+    { "name": "Brass", "bank": 0, "programs": [[56, 63]] },
+    { "name": "Reed", "bank": 0, "programs": [[64, 71]] },
+    { "name": "Pipe", "bank": 0, "programs": [[72, 79]] },
+    { "name": "Synth Lead", "bank": 0, "programs": [[80, 87]] },
+    { "name": "Synth Pad", "bank": 0, "programs": [[88, 95]] },
+    { "name": "Synth Effects", "bank": 0, "programs": [[96, 103]] },
+    { "name": "Ethnic", "bank": 0, "programs": [[104, 111]] },
+    { "name": "Percussive", "bank": 0, "programs": [[112, 119]] },
+    { "name": "Sound Effects", "bank": 0, "programs": [[120, 127]] },    
+    { "name": "Drum Sets", "bank": 128, "programs": [[0, 127]] }
+  ]
+}
