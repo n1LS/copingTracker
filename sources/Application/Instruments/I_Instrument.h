@@ -78,7 +78,7 @@ typedef struct InstrumentTypeName {
 
 // in the order of InstrumentType: the tables are indexed by it
 static const InstrumentTypeName InstrumentTypeNames[IT_LAST] = {
-    {.full = "--", .compact = "--", .graphical = gchar_instrument_name_none, .persistence = "none"},
+    {.full = "-", .compact = "----", .graphical = gchar_instrument_name_none, .persistence = "none"},
     {.full = "Rompler", .compact = "Romp", .graphical = gchar_instrument_name_rmpl, .persistence = "rompler"},
     {.full = "Chiptune", .compact = "Chip", .graphical = gchar_instrument_name_chip, .persistence = "chiptune"},
     {.full = "Slicer", .compact = "Slcr", .graphical = gchar_instrument_name_slcr, .persistence = "slicer"},

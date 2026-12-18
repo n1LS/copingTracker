@@ -36,6 +36,7 @@ public:
   void Reset();
 
 protected:
+  void DrawItemCustom(int x, int y, int index, bool isSelected, Color fg, Color bg, const char *buffer) override;
   void PrepareItemDrawing(int index, bool isSelected, Color *fg, Color *bg, char *buffer, size_t bufferSize) override;
   // Called after directory setup completes
   void OnDirectorySetup() override;

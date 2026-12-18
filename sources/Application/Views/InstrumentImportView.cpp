@@ -94,13 +94,11 @@ void InstrumentImportView::PrepareItemDrawing(int index, bool isSelected, Color 
   char temp[PFILENAME_SIZE];
   GetFileName(index, temp, PFILENAME_SIZE);
 
-  // Copy to buffer first, then trim the file extension for display
-  strncpy(buffer, temp, SCREEN_WIDTH);
-  buffer[SCREEN_WIDTH - 1] = '\0';
-  size_t len = strlen(buffer);
-  size_t extLen = strlen(INSTRUMENT_FILE_EXTENSION);
-  if (len > extLen) {
-    buffer[len - extLen] = '\0';
+  // the file extension is not shown (the list only holds instrument files)
+  size_t nameLen = strlen(temp);
+  const size_t extLen = strlen(INSTRUMENT_FILE_EXTENSION);
+  if (nameLen > extLen && strcmp(temp + nameLen - extLen, INSTRUMENT_FILE_EXTENSION) == 0) {
+    temp[nameLen - extLen] = '\0';
   }
 
   // Set colors based on selection
@@ -134,13 +132,31 @@ void InstrumentImportView::PrepareItemDrawing(int index, bool isSelected, Color 
     // Get the instrument type for this file with bounds check
     InstrumentType type = instrumentTypeList_[index];
     if (type >= IT_NONE && type < IT_LAST) {
-      strncpy(typePrefix, InstrumentTypeNames[type].compact, 4);
+      strncpy(typePrefix, InstrumentTypeNames[type].graphical, 4);
       typePrefix[4] = '\0';
     }
   }
 
   // Draw the item with symbol, filename, and type prefix
-  npf_snprintf(buffer, SCREEN_WIDTH, "%c %-*s %s", symbol, SCREEN_WIDTH - 10, temp, typePrefix);
+  // the name is cut so the row never reaches the right border / scrollbar columns
+  const int nameWidth = SCREEN_WIDTH - 10;
+  npf_snprintf(buffer, SCREEN_WIDTH, "%c %-*.*s %-4.4s", symbol, nameWidth, nameWidth, temp, typePrefix);
+}
+
+void InstrumentImportView::DrawItemCustom(int x, int y, int index, bool isSelected, Color fg, Color bg,
+                                          const char *buffer) {
+  // the base class DrawItemCustom draws the plain row (FileListView::DrawItem is final and calls this method, so it
+  // must not be called from here: that recurses until the stack is gone)
+  FileListView::DrawItemCustom(x, y, index, isSelected, fg, bg, buffer);
+
+  // the type is drawn again in the graphic font over its 4 text cells at the end of the row
+  const size_t typeCells = 4;
+  const size_t len = strlen(buffer);
+  if (len < typeCells) {
+    return;
+  }
+  const size_t typeStart = len - typeCells;
+  DrawString(x + (int)typeStart, y, buffer + typeStart, fGraphic);
 }
 
 void InstrumentImportView::OnFileSelected(const char *filename) {
@@ -269,6 +285,7 @@ void InstrumentImportView::importInstrument(const char *name) {
 
     // Show success message and return to instrument view
     ToastView::GetInstance()->Show("Import successful.", &ttSuccess, ToastDuration::regular);
+    Navigate(VT_INSTRUMENT, vtCollapse);
   } else {
     MessageBox *mb = MessageBox::Create(*this, "Import", "Import failed", MBBF_OK);
     DoModal(mb);
