@@ -265,6 +265,9 @@ void I_Instrument::ProcessCompressor(int channel, fixed *buffer, int size) {
 void I_Instrument::SaveContent(JsonWriter &writer) {
   writer.String(JSON_KEY_TYPE, InstrumentTypeNames[GetType()].persistence);
   writer.String(JSON_KEY_VERSION, PRODUCT_VERSION);
+  if (PersistenceFormat() > 0) {
+    writer.Int(JSON_KEY_FORMAT, PersistenceFormat());
+  }
 
   // Save the instrument name as its not stored in the Variables
   if (!name_.empty()) {
@@ -299,6 +302,12 @@ bool I_Instrument::RestoreKey(JsonReader &reader) {
     return true;
   }
 
+  // the layout is told apart by the instrument bank before the instrument is created, nothing to do with it here
+  if (reader.KeyIs(JSON_KEY_FORMAT)) {
+    reader.ReadInt();
+    return true;
+  }
+
   if (reader.KeyIs(JSON_KEY_NAME)) {
     char text[MAX_VARIABLE_STRING_LENGTH + 1];
     reader.ReadString(text, sizeof(text));
@@ -324,7 +333,7 @@ bool I_Instrument::RestoreKey(JsonReader &reader) {
       }
       if (found) {
         ReadVariableJson(reader, *found);
-      } else {
+      } else if (!RestoreUnknownVariable(reader)) {
         Trace::Error("Parameter '%s' not found in instrument", reader.Key());
         reader.Skip();
       }

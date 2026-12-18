@@ -18,7 +18,7 @@
 #include "Application/Instruments/Equalizer.h"
 #include "Application/Instruments/I_Instrument.h"
 #include "Application/Instruments/LSDJKitInstrument/LSDJKitEnums.h"
-#include "Application/Instruments/SampleBaseInstrument.h"
+#include "Application/Instruments/SampledInstrument.h"
 #include "Application/Instruments/StackInstrument/StackEnums.h"
 #include "Config.h"
 #include "Foundation/Variables/Variable.h"
@@ -28,8 +28,8 @@
 
 namespace {
 
-// The raw values of the Tokens go up to 261 (Token::VarColorComponent), see Types.h
-constexpr size_t kTokenCount = 262;
+// The raw values of the Tokens go up to 280 (Token::RomplerInstrumentTranspose), see Types.h
+constexpr size_t kTokenCount = 281;
 
 // The values are stored as the ValueType the Variable reads them with, so float bit patterns are kept as is.
 constexpr ValueType intValue(int value) {
@@ -91,6 +91,7 @@ struct DefaultTable {
     set(Token::SampleInstrumentGMInstrument, intValue(NO_GM_INSTRUMENT));
     set(Token::SampleInstrumentSlicePoints, intValue(0));
     set(Token::SampleInstrumentMaxSlices, intValue(4)); // SampleSlicesView
+    set(Token::RomplerInstrumentTranspose, intValue(0));
 
     // Midi instrument
     set(Token::MidiInstrumentChannel, intValue(0));

@@ -6,20 +6,16 @@
  * This file is part of the copingTracker firmware
  */
 
-#ifndef _SAMPLE_BASE_INSTRUMENT_H_
-#define _SAMPLE_BASE_INSTRUMENT_H_
+#pragma once
 
-#include "Application/Model/Song.h"
-#include "Application/Persistency/PersistenceConstants.h"
+#include "Application/Instruments/GMBank.h"
+#include "Application/Instruments/SampleVariable.h"
+#include "Application/Instruments/SampledInstrument.h"
+#include "Application/Instruments/SoundSource.h"
 #include "Externals/etl/include/etl/array.h"
 #include "Foundation/Observable.h"
-#include "Foundation/Types/Types.h"
 #include "Foundation/Variables/WatchedVariable.h"
-#include "GMBank.h"
-#include "GMBankSource.h"
-#include "I_Instrument.h"
-#include "SampleVariable.h"
-#include "SoundSource.h"
+#include <cstdint>
 
 // Bits/values packed into SampleEntry::flags. The low nibble stores the raw
 // SampleInstrumentLoopMode value so that loop/one-shot state can round-trip
@@ -28,19 +24,14 @@ enum SampleEntryFlags : uint16_t {
   SEF_LOOP_MODE_MASK = 0x000F,
 };
 
-enum SampleInstrumentLoopMode { SILM_ONESHOT = 0, SILM_LOOP, SILM_LOOP_PINGPONG, SILM_OSC, SILM_LOOPSYNC, SILM_LAST };
+class SlicerInstrument;
 
-#define NO_SAMPLE (-1)
-#define NO_GM_INSTRUMENT (-1)
-
-class SampleBaseInstrument;
-
-// Hooks the slice points of a sample based instrument into the variable handling. The slice points are an array and
-// not a value a Variable can hold, so this variable has no value of its own. It makes the generic variable code
-// (reset, "is modified", clone) cover the slice points, and it is not persisted, the instrument saves them as "slices".
+// Hooks the slice points of the slicer into the variable handling. The slice points are an array and not a value a
+// Variable can hold, so this variable has no value of its own. It makes the generic variable code (reset,
+// "is modified", clone) cover the slice points, and it is not persisted, the instrument saves them as "slices".
 class SlicePointsVariable : public Variable {
 public:
-  explicit SlicePointsVariable(SampleBaseInstrument &instrument);
+  explicit SlicePointsVariable(SlicerInstrument &instrument);
   virtual void CopyFrom(Variable &other) override;
   virtual void Reset() override;
   virtual bool IsModified() override;
@@ -49,39 +40,45 @@ public:
   }
 
 private:
-  SampleBaseInstrument &instrument_;
+  SlicerInstrument &instrument_;
 };
 
-// What the instrument types that play samples (Rompler) share: the sample source (sample pool or GM bank),
-// the sample variables, the slice points, the table state and the persistence. The playback (voice, Start, Render,
-// commands) is up to the derived class.
-class SampleBaseInstrument : public I_Instrument, public I_Observer {
+// One sample of the sample pool, played whole or cut into up to 16 slices that are played by the notes from
+// SliceNoteBase on. The playback comes from SampledInstrument.
+class SlicerInstrument : public SampledInstrument, public I_Observer {
   friend class SlicePointsVariable;
 
 public:
-  // the list lives in the derived class, which adds the variables to it
-  SampleBaseInstrument(etl::ivector<Variable *> *list);
-  virtual ~SampleBaseInstrument();
+  SlicerInstrument();
+  virtual ~SlicerInstrument();
+
+  virtual InstrumentType GetType() override {
+    return IT_SLICER;
+  }
+
+  etl::ivector<Variable *> *Variables() override {
+    return &variables_;
+  }
 
   // I_Instrument implementation
-  virtual bool Init();
-  virtual bool IsInitialized();
-  virtual bool IsEmpty();
-  virtual int GetTable();
-  virtual bool GetTableAutomation();
-  virtual bool HasTableState() {
-    return true;
-  }
-  virtual void GetTableState(TableSaveState &state);
-  virtual void SetTableState(TableSaveState &state);
+  virtual bool Init() override;
+  virtual bool IsInitialized() override;
+  virtual bool IsEmpty() override;
+  virtual bool IsTransposable() override;
+  virtual void Purge() override;
 
   void noteDisplay(uint8_t note, char (&out)[4]) override;
   void noteDisplayCondensed(uint8_t note, char (&line1)[3], char (&line2)[3]) override;
 
-  bool IsMulti();
+  virtual etl::string<MAX_INSTRUMENT_NAME_LENGTH> GetDisplayName() override;
+  etl::string<MAX_INSTRUMENT_FILENAME_LENGTH> GetSampleFileName();
 
-  // Engine playback  start callback
-  virtual void OnStart();
+  virtual void SaveContent(JsonWriter &writer) override;
+  virtual bool RestoreKey(JsonReader &reader) override;
+
+  // SampledInstrument
+  virtual bool UsesSample(int index) override;
+  virtual void OnSampleRemoved(int removedIndex) override;
 
   static constexpr size_t MaxSlices = 16;
   static constexpr unsigned char SliceNoteBase = 48;
@@ -98,29 +95,24 @@ public:
   bool GetSliceNoteRange(uint8_t &first, uint8_t &last) const;
 
   // I_Observer
-  virtual void Update(Observable &o, I_ObservableData *d);
-  // Additional
+  virtual void Update(Observable &o, I_ObservableData *d) override;
+
   void AssignSample(int i);
   int GetSampleIndex();
-  int GetVolume();
-  void SetVolume(int);
   int GetSampleSize(int channel = -1);
   float GetLengthInSec();
 
-  virtual etl::string<MAX_INSTRUMENT_NAME_LENGTH> GetUserSetName();
-  virtual etl::string<MAX_INSTRUMENT_NAME_LENGTH> GetDisplayName() override;
-  virtual etl::string<MAX_INSTRUMENT_FILENAME_LENGTH> GetSampleFileName();
-
-  virtual void SaveContent(JsonWriter &writer) override;
-  virtual bool RestoreKey(JsonReader &reader) override;
-  void Purge();
-
-  virtual bool IsTransposable() override;
-
 protected:
-  // the note the voice of a channel plays, a multi sample source has a size per note
-  virtual int ChannelNote(int channel) = 0;
+  virtual bool hasSource() override {
+    return source_ != nullptr;
+  }
+  virtual bool resolveZone(uint8_t note, sampled_zone_t &zone) override;
+  virtual void prepareStart() override;
+  virtual int interpolation() override {
+    return interpolation_.GetInt();
+  }
 
+private:
   void updateInstrumentData(bool search);
 
   // Common playback-relevant state initialization, shared by the WAV import
@@ -139,10 +131,7 @@ protected:
   void clampSlicePoints(uint32_t sampleSize);
 
   SoundSource *source_;
-
-  bool running_;
   bool dirty_;
-  TableSaveState tableState_;
 
   SampleVariable sample_;
   Variable interpolation_;
@@ -156,16 +145,8 @@ protected:
   Variable decay_;
   Variable sustain_;
   Variable release_;
-  // GM bank instrument index (0..kGMInstrumentCount-1), NO_GM_INSTRUMENT
-  // (-1) when this instrument isn't playing from the GM bank. Only
-  // meaningful while sample_ == NO_SAMPLE; see updateInstrumentData().
-  Variable gmInstrument_;
   // a clone copies it after the sample, which clamps the slice points: keep it after the sample in the list
   SlicePointsVariable slicePointsVar_;
-  // Adapts the flash-resident GM bank PCM data to the SoundSource interface
-  // (see GMBankSource.h). Used as source_ instead of a SamplePool-backed
-  // source when gmInstrument_ selects a GM patch.
-  GMBankSource gmBankSource_;
   // TODO (democloid): evaluate if this should be in DTCMRAM
   etl::array<uint32_t, MaxSlices> slicePoints_;
 
@@ -176,11 +157,13 @@ protected:
   // this initialization path.
   const int16_t *sampleData_;
   uint32_t sampleLength_;
+
+  // base variables (5) + sample, interpolation, root note, fine tune, start, loop mode, loop start, end,
+  // slice points, attack, decay, sustain, release
+  etl::vector<Variable *, 18> variables_;
 };
 
-// the instrument as a sample based one, nullptr for the other types
-static inline SampleBaseInstrument *AsSampleBased(I_Instrument *instrument) {
-  return (instrument && IsSampleBasedType(instrument->GetType())) ? static_cast<SampleBaseInstrument *>(instrument)
-                                                                  : nullptr;
+// the instrument as a slicer, nullptr for the other types
+static inline SlicerInstrument *AsSlicer(I_Instrument *instrument) {
+  return (instrument && instrument->GetType() == IT_SLICER) ? static_cast<SlicerInstrument *>(instrument) : nullptr;
 }
-#endif

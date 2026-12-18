@@ -102,13 +102,15 @@ template <typename T> static void destructPooledView(void *object) {
 
 // `parent`s are the views that stay open underneath the view while it is open (the ones it returns to with its state)
 template <typename T>
-static constexpr ViewPoolEntry poolEntry(ViewType type, ViewType parent0 = VT_BOOT, ViewType parent1 = VT_BOOT) {
-  return {type,
-          static_cast<uint8_t>((parent0 != VT_BOOT ? 1 : 0) + (parent1 != VT_BOOT ? 1 : 0)),
-          {parent0, parent1},
-          ViewPool::RoundUp(sizeof(T)),
-          &constructPooledView<T>,
-          &destructPooledView<T>};
+static constexpr ViewPoolEntry poolEntry(ViewType type, ViewType parent0 = VT_BOOT, ViewType parent1 = VT_BOOT,
+                                         ViewType parent2 = VT_BOOT) {
+  return {
+      type,
+      static_cast<uint8_t>((parent0 != VT_BOOT ? 1 : 0) + (parent1 != VT_BOOT ? 1 : 0) + (parent2 != VT_BOOT ? 1 : 0)),
+      {parent0, parent1, parent2},
+      ViewPool::RoundUp(sizeof(T)),
+      &constructPooledView<T>,
+      &destructPooledView<T>};
 }
 
 // Only the views for editing the song (song, chain, phrase, piano roll, table, instrument) and the boot view are
@@ -123,9 +125,11 @@ static constexpr ViewPoolEntry viewPoolTable[] = {
     poolEntry<ProjectView>(VT_PROJECT),
     poolEntry<MasterView>(VT_MASTER, VT_PROJECT),
     poolEntry<SelectProjectView>(VT_SELECTPROJECT, VT_PROJECT),
-    poolEntry<SampleImportView>(VT_IMPORT, VT_PROJECT),
-    poolEntry<SampleEditorView>(VT_SAMPLE_EDITOR, VT_IMPORT, VT_SAMPLE_SLICES),
+    poolEntry<SampleImportView>(VT_IMPORT, VT_PROJECT, VT_ROMPLER_EDIT),
+    poolEntry<SampleEditorView>(VT_SAMPLE_EDITOR, VT_IMPORT, VT_SAMPLE_SLICES, VT_ROMPLER_EDIT),
     poolEntry<SampleSlicesView>(VT_SAMPLE_SLICES),
+    poolEntry<RomplerEditView>(VT_ROMPLER_EDIT),
+    poolEntry<RomplerPresetView>(VT_ROMPLER_PRESET, VT_ROMPLER_EDIT),
     poolEntry<InstrumentImportView>(VT_INSTRUMENT_IMPORT),
     poolEntry<ModulationView>(VT_MODULATION),
     poolEntry<MixerView>(VT_MIXER),

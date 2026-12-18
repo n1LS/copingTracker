@@ -16,7 +16,7 @@
 // One view that lives in the pool. `parents` are the views that stay open underneath it (a view the user came from and
 // returns to, with its state). VT_BOOT is the "none" marker: it is never pooled and never a parent.
 struct ViewPoolEntry {
-  static constexpr uint8_t kMaxParents = 2;
+  static constexpr uint8_t kMaxParents = 3;
   ViewType type;
   uint8_t parentCount;
   ViewType parents[kMaxParents];

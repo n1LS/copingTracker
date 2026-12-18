@@ -73,7 +73,7 @@ int UIField::DrawLabeledField(GUIWindow &w, GUIPoint position, char *buffer, int
     buffer[colonIndex] = 0;
 
     w.SetColor(active_ ? labelColor_ : inactiveLabelColor_);
-    w.DrawString(position.x_, position.y_, buffer);
+    w.DrawString(position.x_, position.y_, buffer, font_);
 
     position.x_ += colonIndex + 1;
     buffer += colonIndex + 1;
@@ -87,7 +87,7 @@ int UIField::DrawLabeledField(GUIWindow &w, GUIPoint position, char *buffer, int
     w.SetColor(fieldConfig_.activeColor);
 
     // draw value
-    w.DrawString(position.x_, position.y_, buffer);
+    w.DrawString(position.x_, position.y_, buffer, font_);
 
     // overdraw the subselection
     for (int c = 0; c < subSelectionLength; c++) {
@@ -102,7 +102,7 @@ int UIField::DrawLabeledField(GUIWindow &w, GUIPoint position, char *buffer, int
 
     w.SetColor(active_ ? fieldConfig_.color : fieldConfig_.inactiveColor);
     w.SetBackgroundColor(fieldConfig_.backgroundColor);
-    w.DrawString(position.x_, position.y_, buffer);
+    w.DrawString(position.x_, position.y_, buffer, font_);
   }
 
   // draw field ends (rounded buttons when focused, square blocks when unfocused)

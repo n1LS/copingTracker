@@ -135,6 +135,17 @@ struct Theme {
     };
   };
 
+  // the sample slots of the Rompler
+  struct SlotSelector {
+    SWITCHABLE(fg, WHITE, BLACK)
+    SWITCHABLE(bg, LIGHT_GRAY, GRAY)
+    // the slot that is edited, and the same while the slot selector has the focus
+    FIXED(activeFg, BLACK)
+    FIXED(activeBg, LIGHT_YELLOW)
+    FIXED(focusFg, LIGHT_RED)
+    FIXED(focusBg, WHITE)
+  };
+
   struct FileList {
     FIXED(directory, LIGHT_YELLOW)
     FIXED(file, Theme::View::fg)

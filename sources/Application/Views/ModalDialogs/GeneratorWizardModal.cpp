@@ -99,17 +99,18 @@ InstrumentType GeneratorWizardModal::instrumentType() const {
       return IT_DRUM;
     case DrumGenerator::Target::LSDJKit:
       return IT_LSDJKIT;
-    default: // sliced sample and GM set are both rompler instruments
+    case DrumGenerator::Target::SlicedSample:
+      return IT_SLICER;
+    default: // GM set
       return IT_ROMPLER;
   }
 }
 
-// Rompler instruments are told apart by their setup: sliced ones have slices
-// to play back, GM set ones have a GM instrument selected.
+// Sliced sample targets are Slicers that have slices to play back, GM set targets are Romplers that play a GM preset
 bool GeneratorWizardModal::matchesTarget(I_Instrument *instrument) const {
   if (type_ == GT_BASSLINE) {
     return instrument->GetType() == IT_CHIPTUNE || instrument->GetType() == IT_STACK ||
-           instrument->GetType() == IT_ROMPLER;
+           instrument->GetType() == IT_ROMPLER || instrument->GetType() == IT_SLICER;
   }
   if (instrument->GetType() != instrumentType()) {
     return false;
@@ -117,11 +118,10 @@ bool GeneratorWizardModal::matchesTarget(I_Instrument *instrument) const {
 
   const auto target = static_cast<DrumGenerator::Target>(target_);
   if (target == DrumGenerator::Target::SlicedSample) {
-    return static_cast<SampleBaseInstrument *>(instrument)->HasSlicesForPlayback();
+    return static_cast<SlicerInstrument *>(instrument)->HasSlicesForPlayback();
   }
   if (target == DrumGenerator::Target::SampleGMSet) {
-    Variable *gm = instrument->FindVariable(Token::SampleInstrumentGMInstrument);
-    return gm && gm->GetInt() != NO_GM_INSTRUMENT;
+    return static_cast<RomplerInstrument *>(instrument)->GetPreset() != NO_GM_INSTRUMENT;
   }
   return true;
 }

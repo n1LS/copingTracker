@@ -217,7 +217,7 @@ void SelectProjectView::LoadSelectedProject() {
     return;
   }
 
-  MessageBox *mb = MessageBox::Create(*this, "Load", "Discard changes and", "load project?", MBBF_YES | MBBF_NO);
+  MessageBox *mb = MessageBox::Create(*this, "Load", "Discard changes and", "load project?", MBBF_YES_NO);
   DoModal(mb, ModalViewCallback::create<&LoadProjectCallback>());
 }
 

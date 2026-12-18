@@ -21,6 +21,7 @@
 #include "LSDJKitInstrument.h"
 #include "MidiInstrument.h"
 #include "RomplerInstrument.h"
+#include "SlicerInstrument.h"
 #include "StackInstrument.h"
 #include "System/io/Status.h"
 
@@ -92,12 +93,22 @@ void InstrumentBank::RestoreContent(JsonReader &reader) {
       // a type name this firmware does not know (e.g. the removed "sample" type): the slot stays empty and the
       // members of the instrument are skipped
       bool unknownType = false;
+      // the layout of the type ("format", see I_Instrument::PersistenceFormat), 0 when the file has none
+      int format = 0;
+      // a "rompler" without a format is one from before the Slicer / Rompler split
+      bool legacyRompler = false;
       I_Instrument *instr = nullptr;
 
-      // the instrument is created when the first member that is not its id or type shows up
+      // the instrument is created when the first member that is not its id, type, version or format shows up
       auto createInstrument = [&]() {
         if (instr || unknownType || id < 0 || id >= MAX_INSTRUMENT_COUNT) {
           return;
+        }
+        // Before the split the Rompler was one sample with slices or a GM instrument. It is restored as a Slicer,
+        // one that played a GM instrument is turned into a Rompler afterwards (convertLegacyGMInstrument)
+        legacyRompler = (instrType == IT_ROMPLER && format < 2);
+        if (legacyRompler) {
+          instrType = IT_SLICER;
         }
         if (AssignInstrumentToSlot(instrType, id) != InstrumentAssignResult::Success) {
           Trace::Error("Failed to allocate instrument type:%d", instrType);
@@ -124,6 +135,13 @@ void InstrumentBank::RestoreContent(JsonReader &reader) {
           if (unknownType) {
             Trace::Error("Unknown instrument type '%s' for instrument %d, skipped", type, id);
           }
+        } else if (!instr && reader.KeyIs(JSON_KEY_VERSION)) {
+          // written right after the type, the format may follow it: the instrument is not created yet
+          char version[32];
+          reader.ReadString(version, sizeof(version));
+          Trace::Log("InstrumentBank", "Instrument %d version: %s", id, version);
+        } else if (!instr && reader.KeyIs(JSON_KEY_FORMAT)) {
+          format = reader.ReadInt();
         } else {
           createInstrument();
           if (!instr || !instr->RestoreKey(reader)) {
@@ -134,6 +152,9 @@ void InstrumentBank::RestoreContent(JsonReader &reader) {
       createInstrument();
       if (instr) {
         instr->RestoreFinished();
+        if (legacyRompler) {
+          convertLegacyGMInstrument(static_cast<uint8_t>(id));
+        }
       }
     }
   }
@@ -150,6 +171,9 @@ InstrumentAssignResult InstrumentBank::AssignInstrumentToSlot(InstrumentType typ
   switch (type) {
     case IT_ROMPLER:
       current = instrumentPool_.create<RomplerInstrument>();
+      break;
+    case IT_SLICER:
+      current = instrumentPool_.create<SlicerInstrument>();
       break;
     case IT_MIDI:
       current = instrumentPool_.create<MidiInstrument>();
@@ -195,6 +219,9 @@ void InstrumentBank::purgeInstrument(I_Instrument *instrument) {
   switch (instrument->GetType()) {
     case IT_ROMPLER:
       instrumentPool_.destroy(static_cast<RomplerInstrument *>(instrument));
+      break;
+    case IT_SLICER:
+      instrumentPool_.destroy(static_cast<SlicerInstrument *>(instrument));
       break;
     case IT_MIDI:
       instrumentPool_.destroy(static_cast<MidiInstrument *>(instrument));
@@ -301,28 +328,57 @@ void InstrumentBank::OnSampleRemoved(int removedIndex) {
   // Iterate through all instruments and update their sample references
   for (auto &instrument : instruments_) {
     // Only need to check the sample based types
-    if (SampleBaseInstrument *sampleInstr = AsSampleBased(instrument)) {
-
-      // Get the current sample index from the instrument's variable
-      Variable *vSample = sampleInstr->FindVariable(Token::SampleInstrumentSample);
-      if (vSample) {
-        int currentSampleIndex = vSample->GetInt();
-
-        if (currentSampleIndex == removedIndex) {
-          // This instrument was using the removed sample - set to NO_SAMPLE
-          vSample->SetInt(NO_SAMPLE);
-          Trace::Log("InstrumentBank", "Instrument %p sample cleared (was using removed sample %d)", sampleInstr,
-                     removedIndex);
-        } else if (currentSampleIndex > removedIndex) {
-          // This instrument was using a sample that shifted - decrement index
-          vSample->SetInt(currentSampleIndex - 1);
-          Trace::Log("InstrumentBank", "Instrument %p sample index updated from %d to %d", sampleInstr,
-                     currentSampleIndex, currentSampleIndex - 1);
-        }
-        // If currentSampleIndex < removedIndex, no change needed
-      }
+    if (SampledInstrument *sampleInstr = AsSampleBased(instrument)) {
+      sampleInstr->OnSampleRemoved(removedIndex);
     }
   }
+}
+
+void InstrumentBank::convertLegacyGMInstrument(uint8_t id) {
+  SampledInstrument *legacy = AsSampleBased(instruments_[id]);
+  if (!legacy || legacy->LegacyGMInstrument() == NO_GM_INSTRUMENT) {
+    return;
+  }
+  const int preset = legacy->LegacyGMInstrument();
+
+  // what the instrument types share: the name, the base variables and the effects
+  const etl::string<MAX_INSTRUMENT_NAME_LENGTH> name = legacy->GetUserSetName();
+  static constexpr Token baseTokens[] = {Token::InstrumentParameterVolume, Token::InstrumentParameterPan,
+                                         Token::InstrumentParameterTable, Token::InstrumentParameterTableAutomation,
+                                         Token::InstrumentParameterOutput};
+  int baseValues[sizeof(baseTokens) / sizeof(baseTokens[0])];
+  for (size_t i = 0; i < sizeof(baseTokens) / sizeof(baseTokens[0]); i++) {
+    Variable *v = legacy->FindVariable(baseTokens[i]);
+    baseValues[i] = v ? v->GetInt() : 0;
+  }
+  uint8_t effects[sizeof(I_Instrument::EffectParameterTokens) / sizeof(I_Instrument::EffectParameterTokens[0])];
+  for (size_t i = 0; i < sizeof(effects); i++) {
+    effects[i] = *legacy->EffectParameter(I_Instrument::EffectParameterTokens[i]);
+  }
+
+  purgeInstrument(legacy);
+  instruments_[id] = &none_;
+  if (AssignInstrumentToSlot(IT_ROMPLER, id) != InstrumentAssignResult::Success) {
+    Trace::Error("Failed to convert instrument %d to a Rompler", id);
+    return;
+  }
+
+  RomplerInstrument *rompler = AsRompler(instruments_[id]);
+  if (!name.empty()) {
+    rompler->SetName(name.c_str());
+  }
+  for (size_t i = 0; i < sizeof(baseTokens) / sizeof(baseTokens[0]); i++) {
+    if (Variable *v = rompler->FindVariable(baseTokens[i])) {
+      v->SetInt(baseValues[i]);
+    }
+  }
+  for (size_t i = 0; i < sizeof(effects); i++) {
+    *rompler->EffectParameter(I_Instrument::EffectParameterTokens[i]) = effects[i];
+  }
+  rompler->ApplyPreset(preset, true);
+  rompler->RestoreFinished();
+  Trace::Log("InstrumentBank", "Instrument %d: legacy GM rompler loaded as a read-only Rompler of preset %d", id,
+             preset);
 }
 
 NoneInstrument *InstrumentBank::noneInstrument() {

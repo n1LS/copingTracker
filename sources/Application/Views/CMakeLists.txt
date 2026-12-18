@@ -27,6 +27,8 @@ add_library(application_views
   ModulationView.cpp
   SampleEditorView.cpp
   SampleSlicesView.cpp
+  RomplerEditView.cpp
+  RomplerPresetView.cpp
 )
 
 target_link_libraries(application_views PUBLIC

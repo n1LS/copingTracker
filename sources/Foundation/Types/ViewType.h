@@ -35,6 +35,8 @@ enum ViewType {
   VT_SAMPLE_SLICES,     // Sample slice editor
   VT_MODULATION,        // Instrument modulation & routing
   VT_MASTER,            // Master out effects
+  VT_ROMPLER_EDIT,      // Rompler sample slots
+  VT_ROMPLER_PRESET,    // Rompler preset list
 };
 
 #endif

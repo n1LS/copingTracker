@@ -193,6 +193,20 @@ struct Token {
     ActionSampleNormalize = 259,
     SampleInstrumentSlicePoints = 260, // hook variable for the slice points, not persisted
     VarColorComponent = 261,           // scratch variable of the theme editor, not persisted
+
+    // Rompler: the hook variable for the sample slots (not persisted, the instrument saves them as "slots") and the
+    // scratch variables and actions of its sample editing view
+    RomplerInstrumentSlots = 270,
+    ActionShowRomplerEdit = 271,
+    ActionRomplerLoad = 272,
+    ActionRomplerClear = 273,
+    ActionRomplerPreset = 274,
+    VarRomplerSlot = 275,
+    VarRomplerNoteLow = 276,
+    VarRomplerNoteHigh = 277,
+    VarRomplerVolume = 278,
+    VarRomplerPreset = 279,
+    RomplerInstrumentTranspose = 280,
     VarImportResampler = 185,
     VarConfigCommandPicker = 190,
 
@@ -390,6 +404,13 @@ struct Token {
   ETL_ENUM_TYPE_16(SampleInstrumentDecay, "decay")
   ETL_ENUM_TYPE_16(SampleInstrumentSustain, "sustain")
   ETL_ENUM_TYPE_16(SampleInstrumentRelease, "release")
+  ETL_ENUM_TYPE_16(RomplerInstrumentSlots, "rompler-slots")
+  ETL_ENUM_TYPE_16(VarRomplerSlot, "slot")
+  ETL_ENUM_TYPE_16(VarRomplerNoteLow, "note-low")
+  ETL_ENUM_TYPE_16(VarRomplerNoteHigh, "note-high")
+  ETL_ENUM_TYPE_16(VarRomplerVolume, "slot-volume")
+  ETL_ENUM_TYPE_16(VarRomplerPreset, "gm-preset")
+  ETL_ENUM_TYPE_16(RomplerInstrumentTranspose, "transpose")
 
   ETL_ENUM_TYPE_16(MidiInstrumentChannel, "channel")
 

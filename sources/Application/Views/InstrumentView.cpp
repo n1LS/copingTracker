@@ -10,13 +10,15 @@
  */
 
 #include "InstrumentView.h"
-#include "Application/Instruments/GMBank_data.generated.h"
+#include "Application/Instruments/GMBank.h"
 #include "Application/Instruments/MidiInstrument.h"
 #include "Application/Instruments/RomplerInstrument/RomplerInstrument.h"
 #include "Application/Instruments/SamplePool.h"
+#include "Application/Instruments/SlicerInstrument/SlicerInstrument.h"
 #include "Application/Instruments/StackInstrument/StackInstrument.h"
 #include "Application/Model/Config.h"
 #include "Application/Utils/ContextLegend.generated.h"
+#include "Application/Views/RomplerPresetView.h"
 #include "Application/Views/SampleEditorView.h"
 #include "Application/Views/SampleImportView.h"
 #include "BaseClasses/UIHexVarField.h"
@@ -27,7 +29,6 @@
 #include "Foundation/Constants/SpecialCharacters.h"
 #include "ModalDialogs/MessageBox.h"
 #include "System/System/System.h"
-#include <Application/Utils/stringutils.h>
 #include <cstdint>
 #include <etl/format_spec.h>
 #include <etl/to_string.h>
@@ -39,14 +40,15 @@
 static constexpr InstrumentType kMaxSelectableInstrumentType = static_cast<InstrumentType>(IT_LAST - 1);
 
 InstrumentView::InstrumentView(GUIWindow &w, ViewData *data)
-    : FieldView(w, data), instrumentType_(Token::VarInstrumentType, LongInstrumentNames, IT_LAST, 0),
+    : FieldView(w, data), instrumentType_(Token::VarInstrumentType, GraphicInstrumentNames, IT_LAST, 0),
       lastSampleIndex_(-1), suppressSampleChangeWarning_(false) {
   project_ = data->project_;
 
   GUIPoint position = GUIPoint(0, 2);
-  typeVarField_.emplace_back("Type", position, *&instrumentType_, LongInstrumentNames, IT_LAST);
+  typeVarField_.emplace_back("Type", position, *&instrumentType_, GraphicInstrumentNames, IT_LAST);
   fieldList_.insert(fieldList_.end(), &typeVarField_.back());
   typeVarField_.back().AddObserver(*this);
+  typeVarField_.back().SetFont(fGraphic);
   typeVarField_.back().SetBackgroundColor(Theme::View::inactive);
   lastFocus_ = &typeVarField_.back();
   position.x_ += 5;
@@ -91,18 +93,16 @@ InstrumentView::~InstrumentView() {
 void InstrumentView::Reset() {
   lastSampleIndex_ = -1;
   suppressSampleChangeWarning_ = false;
-  lastGMInstrument_ = NO_GM_INSTRUMENT;
-  suppressGMChangeWarning_ = false;
   exportInstrument_ = nullptr;
   exportName_.clear();
   lastFocus_ = &typeVarField_.back();
   instrumentType_.SetInt(0, false);
 }
 
-void InstrumentView::updateSliceCount(SampleBaseInstrument *instrument) {
+void InstrumentView::updateSliceCount(SlicerInstrument *instrument) {
   sliceCount_ = 0;
   if (instrument) {
-    for (size_t i = 0; i < SampleBaseInstrument::MaxSlices; ++i) {
+    for (size_t i = 0; i < SlicerInstrument::MaxSlices; ++i) {
       if (instrument->IsSliceDefined(i)) {
         sliceCount_++;
       }
@@ -123,26 +123,6 @@ void InstrumentView::addNameTextField(I_Instrument *instr, const GUIPoint &posit
   nameTextField_.back().SetFieldConfiguration(panelFieldConfiguration);
   nameTextField_.back().SetBackgroundColor(Theme::View::inactive);
   fieldList_.insert(fieldList_.end(), &nameTextField_.back());
-}
-
-void InstrumentView::setSampleState() {
-  I_Instrument *instr = getInstrument();
-  Variable *gmVar = instr ? instr->FindVariable(Token::SampleInstrumentGMInstrument) : nullptr;
-  if (!gmVar) {
-    return;
-  }
-
-  const bool gmActive = gmVar->GetInt() != NO_GM_INSTRUMENT;
-  UIField *sampleFields[] = {sampleInputField_, loopField_, offsetField_, fromField_, toField_};
-
-  if (gmInputField_) {
-    gmInputField_->SetActive(gmActive);
-  }
-  for (UIField *field : sampleFields) {
-    if (field) {
-      field->SetActive(!gmActive);
-    }
-  }
 }
 
 I_Instrument *InstrumentView::getInstrument() {
@@ -273,10 +253,8 @@ void InstrumentView::refreshInstrumentFields() {
   nameTextField_.clear();
   nameVariables_.clear();
   lastSampleIndex_ = -1;
-  lastGMInstrument_ = NO_GM_INSTRUMENT;
 
   sampleInputField_ = nullptr;
-  gmInputField_ = nullptr;
   loopField_ = nullptr;
   offsetField_ = nullptr;
   fromField_ = nullptr;
@@ -318,6 +296,9 @@ void InstrumentView::refreshInstrumentFields() {
       break;
     case IT_ROMPLER:
       fillRomplerParameters();
+      break;
+    case IT_SLICER:
+      fillSlicerParameters();
       break;
     case IT_CHIPTUNE:
       fillChiptuneParameters();
@@ -369,6 +350,7 @@ void InstrumentView::fillNoneParameters() {
 #include "InstrumentView_LSDJKit.ipp"
 #include "InstrumentView_MIDI.ipp"
 #include "InstrumentView_Rompler.ipp"
+#include "InstrumentView_Slicer.ipp"
 #include "InstrumentView_Stack.ipp"
 
 void InstrumentView::warpToNext(int offset) {
@@ -474,13 +456,13 @@ void InstrumentView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
     if (GetFocus() == *fieldList_.begin()) {
       bool instrumentModified = checkInstrumentModified();
       if (instrumentModified) {
-        MessageBox *mb = MessageBox::Create(*this, "Reset", "Reset all settings?", MBBF_YES | MBBF_NO);
+        MessageBox *mb = MessageBox::Create(*this, "Reset", "Reset all settings?", MBBF_YES_NO);
         pendingPurgeInstrument_ = instr;
         DoModal(mb, ModalViewCallback::create<InstrumentView, &InstrumentView::onConfirmResetInstrument>(*this));
       }
       return;
     }
-    if (SampleBaseInstrument *instrument = AsSampleBased(instr)) {
+    if (SlicerInstrument *instrument = AsSlicer(instr)) {
       // fields without a variable (actions, labels) return nullptr here
       UIField *focus = GetFocus();
       Variable *var = focus ? focus->GetVariable() : nullptr;
@@ -518,7 +500,7 @@ void InstrumentView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
 
     if (var) {
       // Only allow sample import when the sample field is selected
-      if (IsSampleBasedType(getInstrument()->GetType()) && var->GetToken() == Token::SampleInstrumentSample) {
+      if (getInstrument()->GetType() == IT_SLICER && var->GetToken() == Token::SampleInstrumentSample) {
 
         if (viewMode_ == VM_NEW) {
           viewMode_ = VM_NORMAL; // clear the "enter double tap" state
@@ -647,8 +629,10 @@ void InstrumentView::DrawView() {
       DrawViewLSDJKit();
     } else if (type == IT_STACK) {
       DrawViewStack();
-    } else if (IsSampleBasedType(type)) {
+    } else if (type == IT_SLICER) {
       DrawViewSample();
+    } else if (type == IT_ROMPLER) {
+      DrawViewRompler();
     } else if (type == IT_MIDI) {
       DrawViewMIDI();
     } else if (type == IT_NONE) {
@@ -683,7 +667,7 @@ void InstrumentView::OnFocus() {
                viewData_->lastImportedSampleIndex);
 
     I_Instrument *instr = getInstrument();
-    if (SampleBaseInstrument *sampleInstr = AsSampleBased(instr)) {
+    if (SlicerInstrument *sampleInstr = AsSlicer(instr)) {
       sampleInstr->AssignSample(viewData_->lastImportedSampleIndex);
       isDirty_ = true;
     }
@@ -772,52 +756,10 @@ void InstrumentView::Update(Observable &o, I_ObservableData *data) {
       // Switch to the InstrumentImportView
       Navigate(VT_INSTRUMENT_IMPORT, vtRevealFromCenter);
       break;
-    case Token::SampleInstrumentGMInstrument:
-      {
-        I_Instrument *instr = getInstrument();
-        Variable *gmVar = instr->FindVariable(Token::SampleInstrumentGMInstrument);
-        int newGM = gmVar->GetInt();
-
-        if (suppressGMChangeWarning_) {
-          // the value was just reverted after the user declined, nothing else to do
-          suppressGMChangeWarning_ = false;
-          setSampleState();
-          isDirty_ = true;
-          break;
-        }
-
-        // changing the GM instrument clears the sample. Warn first if that
-        // sample has slices, which would be lost with it
-        Variable *sampleVar = instr->FindVariable(Token::SampleInstrumentSample);
-        if (newGM != NO_GM_INSTRUMENT && sampleVar && sampleVar->GetInt() != NO_SAMPLE &&
-            IsSampleBasedType(instr->GetType())) {
-          SampleBaseInstrument *sampleInstr = static_cast<SampleBaseInstrument *>(instr);
-          if (sampleInstr->HasSlicesForWarning()) {
-            MessageBox *mb =
-                MessageBox::Create(*this, "GM Instrument", "Change instrument &", "clear slices?", MBBF_YES | MBBF_NO);
-            pendingGMChangeInstrument_ = sampleInstr;
-            pendingGMChangeNewValue_ = newGM;
-            DoModal(mb, ModalViewCallback::create<InstrumentView, &InstrumentView::onConfirmGMInstrumentChange>(*this));
-            break;
-          }
-        }
-
-        if (sampleVar) {
-          sampleVar->SetInt(-1);
-        }
-
-        lastSampleIndex_ = NO_SAMPLE;
-        lastGMInstrument_ = newGM;
-        setSampleState();
-
-        scrollStartTime_ = System::GetInstance()->Millis();
-        isDirty_ = true;
-        break;
-      }
     case Token::SampleInstrumentSample:
       {
         I_Instrument *instr = getInstrument();
-        SampleBaseInstrument *sampleInstr = AsSampleBased(instr);
+        SlicerInstrument *sampleInstr = AsSlicer(instr);
         if (!sampleInstr) {
           break;
         }
@@ -834,22 +776,13 @@ void InstrumentView::Update(Observable &o, I_ObservableData *data) {
           // the value was just reverted after the user declined
           suppressSampleChangeWarning_ = false;
           lastSampleIndex_ = newIndex;
-          setSampleState();
           break;
         }
 
-        // nothing changed (e.g. the same sample was picked again), so leave the
-        // GM instrument alone
+        // nothing changed (e.g. the same sample was picked again)
         if (newIndex == lastSampleIndex_) {
           break;
         }
-
-        // an actual change of sample clears the GM instrument
-        Variable *gmVar = instr->FindVariable(Token::SampleInstrumentGMInstrument);
-        if (gmVar) {
-          gmVar->SetInt(NO_GM_INSTRUMENT);
-        }
-        setSampleState();
 
         if (!sampleInstr->HasSlicesForWarning()) {
           sampleInstr->ClearSlices();
@@ -859,7 +792,7 @@ void InstrumentView::Update(Observable &o, I_ObservableData *data) {
           break;
         }
 
-        MessageBox *mb = MessageBox::Create(*this, "Sample", "Change sample &", "clear slices?", MBBF_YES | MBBF_NO);
+        MessageBox *mb = MessageBox::Create(*this, "Sample", "Change sample &", "clear slices?", MBBF_YES_NO);
         pendingSampleChangeInstrument_ = sampleInstr;
         pendingSampleChangeNewIndex_ = newIndex;
         DoModal(mb, ModalViewCallback::create<InstrumentView, &InstrumentView::onConfirmSampleChange>(*this));
@@ -867,7 +800,7 @@ void InstrumentView::Update(Observable &o, I_ObservableData *data) {
       }
     case Token::ActionShowSampleSlices:
       {
-        SampleBaseInstrument *sampleInstr = AsSampleBased(getInstrument());
+        SlicerInstrument *sampleInstr = AsSlicer(getInstrument());
         if (!sampleInstr) {
           break;
         }
@@ -879,6 +812,17 @@ void InstrumentView::Update(Observable &o, I_ObservableData *data) {
         Navigate(VT_SAMPLE_SLICES, vtRevealFromCenter);
         break;
       }
+    case Token::ActionShowRomplerEdit:
+      if (AsRompler(getInstrument())) {
+        Navigate(VT_ROMPLER_EDIT, vtRevealFromCenter);
+      }
+      break;
+    case Token::ActionRomplerPreset:
+      if (AsRompler(getInstrument())) {
+        RomplerPresetView::SetReturnView(VT_INSTRUMENT);
+        Navigate(VT_ROMPLER_PRESET, vtRevealFromCenter);
+      }
+      break;
     case Token::MidiInstrumentProgram:
       {
         // When program value changes, send a MIDI Program Change message during
@@ -991,7 +935,7 @@ void InstrumentView::handleInstrumentExport() {
     if (result == PERSIST_EXISTS) {
       // File already exists, ask user if they want to override it
       etl::string<64> confirmMsg = "Overwrite existing file?";
-      MessageBox *mb = MessageBox::Create(*this, "Export", confirmMsg.c_str(), name.c_str(), MBBF_YES | MBBF_NO);
+      MessageBox *mb = MessageBox::Create(*this, "Export", confirmMsg.c_str(), name.c_str(), MBBF_YES_NO);
 
       exportInstrument_ = instrument;
       exportName_ = name;
@@ -1028,7 +972,7 @@ void InstrumentView::onConfirmResetInstrument(View &, ModalView &dialog) {
 }
 
 void InstrumentView::onConfirmSampleChange(View &, ModalView &dialog) {
-  SampleBaseInstrument *sampleInstr = pendingSampleChangeInstrument_;
+  SlicerInstrument *sampleInstr = pendingSampleChangeInstrument_;
 
   if (!sampleInstr) {
     return;
@@ -1049,39 +993,6 @@ void InstrumentView::onConfirmSampleChange(View &, ModalView &dialog) {
   suppressSampleChangeWarning_ = true;
   if (Variable *sampleVar = sampleInstr->FindVariable(Token::SampleInstrumentSample)) {
     sampleVar->SetInt(lastSampleIndex_);
-  }
-  isDirty_ = true;
-}
-
-void InstrumentView::onConfirmGMInstrumentChange(View &, ModalView &dialog) {
-  SampleBaseInstrument *sampleInstr = pendingGMChangeInstrument_;
-
-  if (!sampleInstr) {
-    return;
-  }
-
-  int newGM = pendingGMChangeNewValue_;
-  pendingGMChangeInstrument_ = nullptr;
-  pendingGMChangeNewValue_ = NO_GM_INSTRUMENT;
-
-  if (dialog.GetReturnCode() == MBL_YES) {
-    // same outcome as an unwarned change: the sample goes, and its slices with it
-    if (Variable *sampleVar = sampleInstr->FindVariable(Token::SampleInstrumentSample)) {
-      sampleVar->SetInt(-1);
-    }
-    sampleInstr->ClearSlices();
-    lastSampleIndex_ = NO_SAMPLE;
-    lastGMInstrument_ = newGM;
-    setSampleState();
-    updateSliceCount(sampleInstr);
-    scrollStartTime_ = System::GetInstance()->Millis();
-    isDirty_ = true;
-    return;
-  }
-
-  suppressGMChangeWarning_ = true;
-  if (Variable *gmVar = sampleInstr->FindVariable(Token::SampleInstrumentGMInstrument)) {
-    gmVar->SetInt(lastGMInstrument_);
   }
   isDirty_ = true;
 }
@@ -1123,7 +1034,7 @@ void InstrumentView::changeInstrumentType() {
   bool instrumentModified = checkInstrumentModified();
   if (instrumentModified) {
     MessageBox *mb =
-        MessageBox::Create(*this, "Instrument", "Change the instrument and", "lose the settings?", MBBF_YES | MBBF_NO);
+        MessageBox::Create(*this, "Instrument", "Change the instrument and", "lose the settings?", MBBF_YES_NO);
     DoModal(mb, ModalViewCallback::create<InstrumentView, &InstrumentView::onConfirmInstrumentTypeChange>(*this));
   } else {
     // Apply the proposed type change immediately if not modified
@@ -1164,15 +1075,6 @@ void InstrumentView::SetFocus(UIField *field) {
 void InstrumentView::AnimationUpdate() {
   // First call the parent class implementation to draw the battery gauge
   ScreenView::AnimationUpdate();
-
-  I_Instrument *instr = getInstrument();
-  if (instr) {
-    InstrumentType type = instr->GetType();
-
-    if (IsSampleBasedType(type)) {
-      AnimationUpdateSample();
-    }
-  }
 }
 
 void InstrumentView::AddVolumeRow(int y) {

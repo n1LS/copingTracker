@@ -124,5 +124,8 @@ public:
   // Track last imported sample index for auto-assignment
   int lastImportedSampleIndex = -1;
   bool shouldAssignImportedSample = false;
+
+  // Rompler: the preset list loaded a preset, the editor starts on the first slot
+  bool romplerPresetApplied = false;
 };
 #endif

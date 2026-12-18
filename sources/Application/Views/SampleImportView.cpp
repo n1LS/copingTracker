@@ -11,8 +11,8 @@
 
 #include "SampleImportView.h"
 #include "Application/Audio/AudioFileStreamer.h"
-#include "Application/Instruments/SampleBaseInstrument.h"
 #include "Application/Instruments/SamplePool.h"
+#include "Application/Instruments/SampledInstrument.h"
 #include "Application/Persistency/PersistenceConstants.h"
 #include "Application/Utils/char.h"
 #include "Application/Views/ModalDialogs/MessageBox.h"
@@ -96,14 +96,14 @@ void SampleImportView::OnFocus() {
   if (shouldShowProjectPool) {
     inProjectSampleDir_ = true;
 
-    // Set back navigation to return to ProjectView
-    SetBackNavigationTarget(VT_PROJECT);
+    // Set back navigation to return to ProjectView (or the Rompler's samples it was opened from)
+    SetBackNavigationTarget(sourceViewType_ == VT_ROMPLER_EDIT ? VT_ROMPLER_EDIT : VT_PROJECT);
 
     chdirToSource(true);
   } else {
     // Not in project pool mode - ensure we're in the general library
-    // Set back navigation to return to InstrumentView
-    SetBackNavigationTarget(VT_INSTRUMENT);
+    // Set back navigation to return to InstrumentView (or the Rompler's samples it was opened from)
+    SetBackNavigationTarget(sourceViewType_ == VT_ROMPLER_EDIT ? VT_ROMPLER_EDIT : VT_INSTRUMENT);
 
     chdirToSource(false);
   }
@@ -250,7 +250,7 @@ void SampleImportView::DrawView() {
 }
 
 bool SampleImportView::poolLoadAvailable() const {
-  return sourceViewType_ == VT_INSTRUMENT;
+  return sourceViewType_ == VT_INSTRUMENT || sourceViewType_ == VT_ROMPLER_EDIT;
 }
 
 void SampleImportView::applyTabsForMode() {
@@ -494,7 +494,7 @@ void SampleImportView::remove() {
   // Show confirmation dialog
   etl::string<32> confirmMsg = "Delete ";
   confirmMsg += name;
-  MessageBox *mb = MessageBox::Create(*this, "Delete", confirmMsg.c_str(), "Confirm deletion?", MBBF_YES | MBBF_NO);
+  MessageBox *mb = MessageBox::Create(*this, "Delete", confirmMsg.c_str(), "Confirm deletion?", MBBF_YES_NO);
   DoModal(mb, ModalViewCallback::create<&RemoveSampleCallback>());
 }
 

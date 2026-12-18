@@ -6,237 +6,69 @@
  * This file is part of the copingTracker firmware
  */
 
-#include "GMBank.h"
-
-// the sample page: DrawViewSample() draws the slice count and the GM name next to the fields
+// the Rompler page: only the settings of the instrument, the samples are edited on the RomplerEditView.
+// DrawViewRompler() draws the preset and which slots are used next to the fields
 void InstrumentView::fillRomplerParameters() {
-  int i = viewData_->currentInstrumentID_;
-  InstrumentBank *bank = viewData_->project_->GetInstrumentBank();
-  I_Instrument *instr = bank->GetInstrument(i);
-  RomplerInstrument *instrument = (RomplerInstrument *)instr;
-  lastSampleIndex_ = instrument->GetSampleIndex();
-  // slices are edited on another view, so recount whenever the page is rebuilt
-  updateSliceCount(instrument);
-
-  GUIPoint position = GUIPoint(1, 6);
-  
-  SamplePool *sp = SamplePool::GetInstance();
-  Variable *v;
-
-  // offset y to account for instrument type and export/import fields
-  v = instrument->FindVariable(Token::SampleInstrumentGMInstrument);
-  intVarOffField_.emplace_back(position, *v, "GM Instr:%03d", 0, kGMInstrumentCount - 1, 1, 0x10);
-  intVarOffField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  intVarOffField_.back().SetLabelColors(Theme::SemanticColors::sample(true), Theme::SemanticColors::sample(false));
-  gmInputField_ = &intVarOffField_.back();
-  lastGMInstrument_ = v->GetInt();
-  fieldList_.insert(fieldList_.end(), &intVarOffField_.back());
-  addIndexToLine(4, position.y_);
-
-  position.y_++;
-  v = instrument->FindVariable(Token::SampleInstrumentSample);
-  intVarField_.emplace_back(position, *v, "Sample  :%-19.19s", 0, sp->GetNameListSize() - 1, 1, 0x10);
-  intVarField_.back().SetLabelColors(Theme::SemanticColors::sample(true), Theme::SemanticColors::sample(false));
-  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  sampleInputField_ = &intVarField_.back();
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(5, position.y_);
-
-  position.y_++;
-  position.x_ = 23;
-  GUIPoint actionPos = position;
-  sampleActionField_.emplace_back("Adjust", Token::ActionShowSampleSlices, actionPos);
+  sampleActionField_.emplace_back("Edit", Token::ActionShowRomplerEdit, GUIPoint(26, 6));
   fieldList_.insert(fieldList_.end(), &sampleActionField_.back());
   sampleActionField_.back().AddObserver(*this);
 
-  // row loop mode / From
-  
-  position.y_++;
-  position.x_ = 1;
-  v = instrument->FindVariable(Token::SampleInstrumentLoopMode);
-  intVarField_.emplace_back(position, *v, "Loop:%-7.7s", 0, SILM_LAST - 1, 1, 1);
-  loopField_ = &intVarField_.back();
-  intVarField_.back().SetLabelColors(Theme::SemanticColors::sample(true), Theme::SemanticColors::sample(false));
-  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(6, position.y_, true);
+  sampleActionField_.emplace_back("Preset", Token::ActionRomplerPreset, GUIPoint(24, 7));
+  fieldList_.insert(fieldList_.end(), &sampleActionField_.back());
+  sampleActionField_.back().AddObserver(*this);
 
-  position.x_ = 17;
-  v = instrument->FindVariable(Token::SampleInstrumentLoopStart);
-  hexVarField_.emplace_back(position, *v, 7, "From:%7.7X", 0, instrument->GetSampleSize() - 1, 16);
-  fromField_ = &hexVarField_.back();
-  hexVarField_.back().SetLabelColors(Theme::SemanticColors::sample(true), Theme::SemanticColors::sample(false));
-  hexVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &hexVarField_.back());
-
-  // offs / to
-
-  position.y_++;
-  position.x_ = 1;
-  v = instrument->FindVariable(Token::SampleInstrumentStart);
-  hexVarField_.emplace_back(position, *v, 7, "Offs:%7.7X", 0, instrument->GetSampleSize() - 1, 16);
-  offsetField_ = &hexVarField_.back();
-  hexVarField_.back().SetLabelColors(Theme::SemanticColors::sample(true), Theme::SemanticColors::sample(false));
-  hexVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &hexVarField_.back());
-
-  position.x_ = 17;
-  v = instrument->FindVariable(Token::SampleInstrumentEnd);
-  hexVarField_.emplace_back(position, *v, 7, "To  :%7.7X", 0, instrument->GetSampleSize() - 1, 16);
-  toField_ = &hexVarField_.back();
-  hexVarField_.back().SetLabelColors(Theme::SemanticColors::sample(true), Theme::SemanticColors::sample(false));
-  hexVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &hexVarField_.back());
-
-  setSampleState();
-  
-  // Root Note / Detune
-  
-  position.y_++;
-  position.x_ = 1;
-  addTitleLabel("Pitch", position.y_);
-
-  position.y_++;
-  v = instrument->FindVariable(Token::SampleInstrumentRootNote);
-  noteVarField_.emplace_back(position, *v, "RootNote:%-3.3s", 0, 0x7F, 1, 0x0C);
-  noteVarField_.back().SetLabelColor(Theme::SemanticColors::pitch);
-  noteVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &noteVarField_.back());
-  addIndexToLine(7, position.y_, true);
-
-  position.x_ = 17;
-  v = instrument->FindVariable(Token::SampleInstrumentFineTune);
-  intVarField_.emplace_back(position, *v, "Detune  : %2.2X", 0, 255, 1, 0x10); // TODO signed int
+  // the pitch of the whole instrument, the same field as the chiptune's
+  addTitleLabel("Pitch", 18);
+  Variable *transpose = getInstrument()->FindVariable(Token::RomplerInstrumentTranspose);
+  intVarField_.emplace_back(GUIPoint(1, 19), *transpose, "Transpos:%+03d", -24, 24, 1, 12);
   intVarField_.back().SetLabelColor(Theme::SemanticColors::pitch);
   intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
   fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(8, position.y_);
-
-  position.y_++;
-  position.x_ = 1;
-  v = instrument->FindVariable(Token::SampleInstrumentInterpolation);
-  intVarField_.emplace_back(position, *v, "Interpol:%-3.3s", 0, 1, 1, 1);
-  intVarField_.back().SetLabelColor(Theme::SemanticColors::pitch);
-  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(9, position.y_, true);
-
-  // --------------------------------------------------------------------------
-
-  position.y_++;
-  addTitleLabel("Volume", position.y_);
-
-  position.y_++;
-  position.x_ = 1;
-  v = instrument->FindVariable(Token::SampleInstrumentAttack);
-  intVarField_.emplace_back(position, *v, "Attack  : %2.2X", 0, 0xFF, 1, 0x10);
-  intVarField_.back().SetLabelColor(Theme::SemanticColors::volume);
-  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(10, position.y_, true);
-
-  position.x_ = 17;
-  v = instrument->FindVariable(Token::SampleInstrumentSustain);
-  intVarField_.emplace_back(position, *v, "Sustain : %2.2X", 0, 0xFF, 1, 0x10);
-  intVarField_.back().SetLabelColor(Theme::SemanticColors::volume);
-  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(11, position.y_);
-
-  position.y_++;
-  position.x_ = 1;
-  v = instrument->FindVariable(Token::SampleInstrumentDecay);
-  intVarField_.emplace_back(position, *v, "Decay   : %2.2X", 0, 0xFF, 1, 0x10);
-  intVarField_.back().SetLabelColor(Theme::SemanticColors::volume);
-  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(12, position.y_, true);
-
-  position.x_ = 17;
-  v = instrument->FindVariable(Token::SampleInstrumentRelease);
-  intVarField_.emplace_back(position, *v, "Release : %2.2X", 0, 0xFF, 1, 0x10);
-  intVarField_.back().SetLabelColor(Theme::SemanticColors::volume);
-  intVarField_.back().SetFieldConfiguration(instrumentFieldConfiguration);
-  fieldList_.insert(fieldList_.end(), &intVarField_.back());
-  addIndexToLine(13, position.y_);
+  addIndexToLine(4, 19, true);
 
   // row Table / Automate
 
+  addTitleLabel("Volume", 20);
   AddTableRow();
 
   addTitleLabel("Automation", 22);
   AddVolumeRow();
 }
 
-
-void InstrumentView::DrawViewSample() {
-  // slice count
-
-  SetBackgroundColor(Theme::View::bg);
-  SetColor(Theme::SemanticColors::sample(sampleInputField_->IsActive()));
-  DrawString(1, 8, "Slices"); 
-
-  // draw borders first
-  SetColor(Theme::InstrumentInput::bg(false));
-  DrawChar(9, 8, CHAR(char_block_left_s));
-  DrawChar(13, 8, CHAR(char_block_right_s));
-
-  // content 
-  SetBackgroundColor(Theme::InstrumentInput::bg(false));
-  SetColor(Theme::InstrumentInput::placeholder);
-  
-  if (sliceCount_ <= 1) {
-    DrawString(10, 8, "off");
-  } else {
-    char label[4]; // 3 characters + terminator
-    npf_snprintf(label, sizeof(label), " %2d", static_cast<int>(sliceCount_));
-    DrawString(10, 8, label);
+void InstrumentView::DrawViewRompler() {
+  RomplerInstrument *instrument = AsRompler(getInstrument());
+  if (!instrument) {
+    return;
   }
 
-  DrawViewSample_GMInstrument();
-}
+  SetBackgroundColor(Theme::View::bg);
+  SetColor(Theme::SemanticColors::sample(true));
+  DrawString(1, 6, "Samples");
 
-void InstrumentView::DrawViewSample_GMInstrument() {
-  int i = viewData_->currentInstrumentID_;
-  InstrumentBank *bank = viewData_->project_->GetInstrumentBank();
-  I_Instrument *instr = bank->GetInstrument(i);
-  SampleBaseInstrument *instrument = (SampleBaseInstrument *)instr;
+  char name[MAX_INSTRUMENT_FILENAME_LENGTH + 1] = {0};
 
-  // Wave
+  // the slots, a used one is shown with its number
+  for (uint8_t i = 0; i < RomplerInstrument::SlotCount; i++) {
+    const bool used = instrument->IsSlotUsed(i);
+    instrument->SlotSampleName(i, name, sizeof(name));
+    SetColor(used ? Theme::View::fg : Theme::View::inactive);
+    DrawChar(9 + i * 2, 6, used ? char('1' + i) : '-');
+
+    DrawString(1, 9 + i, used ? name : "-");
+  }
+
+  SetBackgroundColor(Theme::View::bg);
+  SetColor(Theme::SemanticColors::sample(true));
+  DrawString(1, 7, "Preset");
 
   SetColor(Theme::View::fg);
-  SetBackgroundColor(Theme::View::bg);
+  const int preset = instrument->GetPreset();
+  char buffer[24];
 
-  Variable *gm = instrument->FindVariable(Token::SampleInstrumentGMInstrument);
-
-  int ins = gm->GetInt();
-  if (ins != NO_GM_INSTRUMENT) {
-    const char *name = (ins >= 0) ? GMBank::nameForPreset(ins) : "";
-
-    const size_t displayLength = 15;
-    const size_t gapLength = 2;
-    const size_t nameLength = strlen(name);
-
-    char buffer[displayLength + 1];
-
-    if (nameLength <= displayLength) {
-      // Static, space-padded text.
-      snprintf(buffer, sizeof(buffer), "%s", name);
-    } else {
-      // Advance one character every 256 ms ~= 4 characters/second.
-      const size_t cycleLength = nameLength + gapLength;
-      const size_t start = ((System::GetInstance()->Millis() - scrollStartTime_) >> 8) % cycleLength;
-
-      for (size_t i = 0; i < displayLength; ++i) {
-        const size_t source = (start + i) % cycleLength;
-        buffer[i] = source < nameLength ? name[source] : ' ';
-      }
-      buffer[displayLength] = '\0';
-    }
-    DrawString(14, 6, buffer);
+  if (preset >= 0) {
+    npf_snprintf(buffer, sizeof(buffer), "%s%-14.14s", instrument->IsReadOnly() ? char_symbol_lock_s " " : "", GMBank::nameForPreset(preset));
+  } else {
+    npf_snprintf(buffer, sizeof(buffer), "--");
   }
-}
-
-void InstrumentView::AnimationUpdateSample() {
-  DrawViewSample_GMInstrument();
+  DrawString(9, 7, buffer);
 }

@@ -22,6 +22,7 @@
 #include "MidiInstrument.h"
 #include "NoneInstrument.h"
 #include "RomplerInstrument/RomplerInstrument.h"
+#include "SlicerInstrument/SlicerInstrument.h"
 #include "StackInstrument/StackInstrument.h"
 
 #define NO_MORE_INSTRUMENT 0x100
@@ -60,12 +61,15 @@ public:
 
 private:
   etl::array<I_Instrument *, MAX_INSTRUMENT_COUNT> instruments_;
-  etl::variant_pool<MAX_INSTRUMENT_COUNT, RomplerInstrument, MidiInstrument, ChiptuneInstrument, DrumInstrument,
-                    StackInstrument, LSDJKitInstrument>
+  etl::variant_pool<MAX_INSTRUMENT_COUNT, RomplerInstrument, SlicerInstrument, MidiInstrument, ChiptuneInstrument,
+                    DrumInstrument, StackInstrument, LSDJKitInstrument>
       instrumentPool_;
   NoneInstrument none_ = NoneInstrument();
   uint16_t sidOscCount = 0;
   void purgeInstrument(I_Instrument *instrument);
+  // a "rompler" from before the Slicer / Rompler split that played a GM instrument was restored as a Slicer: it
+  // becomes a Rompler that plays the preset read-only, with the settings all instruments share
+  void convertLegacyGMInstrument(uint8_t id);
 };
 
 #endif

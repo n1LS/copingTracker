@@ -14,7 +14,7 @@
 #include "ViewUtils.h"
 #include <string.h>
 
-UIActionField::UIActionField(const char *name, unsigned int token, GUIPoint &position) : UIField(position) {
+UIActionField::UIActionField(const char *name, unsigned int token, const GUIPoint &position) : UIField(position) {
   name_ = name;
   token_ = token;
 

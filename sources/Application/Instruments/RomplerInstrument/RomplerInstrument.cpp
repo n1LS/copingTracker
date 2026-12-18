@@ -7,601 +7,735 @@
  */
 
 #include "RomplerInstrument.h"
-#include "Application/Instruments/Panning.h"
-#include "Application/Player/SyncMaster.h"
-#include "Services/Audio/Audio.h"
+#include "Application/Instruments/SamplePool.h"
+#include "System/Console/Trace.h"
+#include "System/Console/nanoprintf.h"
 #include <algorithm>
-#include <math.h>
+#include <string.h>
 
-RomplerInstrument::RomplerInstrument() : SampleBaseInstrument(&variables_) {
-  // the voice's lastMidiNote (-1 = no note yet) is seeded by rompler_voice_t::init() when a fresh voice is acquired
-  // via AcquireVoice()
+RomplerSlotsVariable::RomplerSlotsVariable(RomplerInstrument &instrument)
+    : Variable(Token::RomplerInstrumentSlots, 0), instrument_(instrument) {
+}
+
+void RomplerSlotsVariable::CopyFrom(Variable &other) {
+  // same token, so the same class
+  RomplerInstrument &source = static_cast<RomplerSlotsVariable &>(other).instrument_;
+  instrument_.slots_ = source.slots_;
+  instrument_.preset_ = source.preset_;
+  instrument_.readOnly_ = source.readOnly_;
+  instrument_.changed();
+}
+
+void RomplerSlotsVariable::Reset() {
+  instrument_.ClearAllSlots();
+}
+
+bool RomplerSlotsVariable::IsModified() {
+  return instrument_.HasData();
+}
+
+RomplerInstrument::RomplerInstrument()
+    : SampledInstrument(&variables_), preset_(NO_GM_INSTRUMENT), readOnly_(false),
+      transpose_(Token::RomplerInstrumentTranspose, 0), slotsVar_(*this) {
+  for (auto &slot : slots_) {
+    slot.clear();
+  }
   InsertBaseVariables();
-  variables_.push_back(&sample_);
-  variables_.push_back(&interpolation_);
-  variables_.push_back(&rootNote_);
-  variables_.push_back(&fineTune_);
-  variables_.push_back(&start_);
-  variables_.push_back(&loopMode_);
-  variables_.push_back(&loopStart_);
-  variables_.push_back(&loopEnd_);
-  variables_.push_back(&gmInstrument_);
-  variables_.push_back(&slicePointsVar_);
-  variables_.push_back(&attack_);
-  variables_.push_back(&decay_);
-  variables_.push_back(&sustain_);
-  variables_.push_back(&release_);
+  variables_.push_back(&slotsVar_);
+  variables_.push_back(&transpose_);
 }
 
-int RomplerInstrument::ChannelNote(int channel) {
-  return voices_[channel].rompler.midiNote;
+void RomplerInstrument::changed() {
+  SetChanged();
+  NotifyObservers();
 }
 
-void RomplerInstrument::InitVoice(int channel) {
-  voices_[channel].rompler.init();
+/******************************************************************************
+ * I_Instrument                                                               *
+ ******************************************************************************/
+
+bool RomplerInstrument::IsInitialized() {
+  return hasSource();
 }
 
-bool RomplerInstrument::Start(int channel, unsigned char note, uint8_t volume, bool retrigger) {
-  // look if we're dirty & need to update this instrument's data
-  if (dirty_ || (gmInstrument_.GetInt() != NO_GM_INSTRUMENT)) {
-    updateInstrumentData(false);
+bool RomplerInstrument::IsEmpty() {
+  return !HasData();
+}
+
+bool RomplerInstrument::IsTransposable() {
+  // the GM presets from 128 on are drum kits, they are not transposable
+  return !(readOnly_ && preset_ >= 128);
+}
+
+void RomplerInstrument::Purge() {
+  for (auto it = Variables()->begin(); it != Variables()->end(); it++) {
+    (*it)->Reset();
+  }
+}
+
+etl::string<MAX_INSTRUMENT_NAME_LENGTH> RomplerInstrument::GetDisplayName() {
+  auto userSetName = I_Instrument::GetUserSetName();
+  if (!userSetName.empty()) {
+    return userSetName;
   }
 
-  running_ = true;
-
-  if (source_ == nullptr) {
-    return false;
-  }
-
-  // the voice is kept across notes so lastMidiNote (legato base) survives between notes, AcquireVoice() seeds it
-  // with -1 when the channel changes owner
-  rompler_voice_t &v = voices_[channel].rompler;
-  v.midiNote = note;
-
-  if (v.lastMidiNote == -1) {
-    // to prevent the first LEG from going bonkers
-    v.lastMidiNote = note;
-  }
-
-  v.buffer = (const int16_t *)source_->GetSampleBuffer(note);
-  if (v.buffer == nullptr) {
-    return false;
-  }
-  v.channelCount = source_->GetChannelCount(note);
-  const int sampleSize = source_->GetSize(note);
-  const uint32_t sampleSizeU = sampleSize > 0 ? static_cast<uint32_t>(sampleSize) : 0;
-
-  const int rootNote = (rootNote_.GetInt() - 60) + source_->GetRootNote(note);
-
-  v.volume = v.baseVolume = i2fp(EffectiveVolume(channel, volume));
-  // the render path mirrors the pan law at 254, 255 would index outside of it
-  v.pan = v.basePan = i2fp(std::min<int>(EffectivePan(), 0xFE));
-
-  if (!source_->IsMulti()) {
-    v.loopStart = loopStart_.GetInt();
-    v.loopEnd = loopEnd_.GetInt();
+  etl::string<MAX_INSTRUMENT_NAME_LENGTH> name;
+  const char *text = nullptr;
+  char sampleName[MAX_INSTRUMENT_FILENAME_LENGTH + 1] = {0};
+  if (preset_ >= 0 && preset_ < GMBank::presetCount()) {
+    text = GMBank::nameForPreset(preset_);
   } else {
-    // a multi sample source brings its loop with each note
-    if (source_->GetLoopStart(note) > 0) {
-      v.loopStart = source_->GetLoopStart(note);
-      v.loopEnd = source_->GetLoopEnd(note);
-      loopMode_.SetInt(SILM_LOOP);
-    } else {
-      v.loopStart = 0;
-      v.loopEnd = sampleSize;
-      loopMode_.SetInt(SILM_ONESHOT);
+    // the sample of the first slot that has one, without the extension
+    for (uint8_t i = 0; i < SlotCount && text == nullptr; i++) {
+      if (slots_[i].used()) {
+        SlotSampleName(i, sampleName, sizeof(sampleName));
+        char *dot = strrchr(sampleName, '.');
+        if (dot) {
+          *dot = '\0';
+        }
+        text = sampleName;
+      }
     }
   }
-  SampleInstrumentLoopMode loopMode = (SampleInstrumentLoopMode)loopMode_.GetInt();
+  if (text == nullptr) {
+    return etl::string<MAX_INSTRUMENT_NAME_LENGTH>("No Sample");
+  }
+  for (size_t i = 0; text[i] != '\0' && i < name.capacity(); i++) {
+    name.push_back(text[i]);
+  }
+  return name;
+}
 
-  size_t sliceIndex = 0;
-  bool sliceActive = shouldUseSlice(note, sliceIndex, sampleSizeU);
-  // only play valid slices
-  if (!sliceActive && HasSlicesForPlayback() && note >= SliceNoteBase &&
-      note < static_cast<unsigned char>(SliceNoteBase + MaxSlices)) {
+/******************************************************************************
+ * sample pool references                                                     *
+ ******************************************************************************/
+
+bool RomplerInstrument::UsesSample(int index) {
+  if (index < 0) {
     return false;
   }
-  uint32_t sliceStart = 0;
-  uint32_t sliceEnd = 0;
-  if (sliceActive) {
-    sliceStart = computeSliceStart(sliceIndex, sampleSizeU);
-    sliceEnd = computeSliceEnd(sliceIndex, sampleSizeU);
-    if (sliceStart >= sliceEnd) {
-      sliceActive = false;
-    }
-  }
-  if (sliceActive) {
-    loopMode = SILM_ONESHOT;
-  }
-  v.loopMode = static_cast<uint8_t>(loopMode);
-  v.reverse = false;
-
-  const float driverRate = float(Audio::GetInstance()->GetSampleRate());
-
-  switch (loopMode) {
-    case SILM_ONESHOT:
-    case SILM_LOOP:
-    case SILM_LOOP_PINGPONG:
-      // a sample recorded below the driver rate travels slower through the sample
-      v.first = start_.GetInt();
-      v.position = float(v.first);
-      v.baseSpeed = fl2fp(source_->GetSampleRate(note) / driverRate);
-      v.reverse = (v.loopEnd < v.position);
-      break;
-
-    case SILM_OSC:
-      {
-        const float freq = 261.6255653006f; // C3
-        int length = v.loopEnd - v.loopStart;
-        if (length == 0) {
-          length = 1;
-        }
-        if (length < 0) {
-          v.reverse = true;
-          length = -length;
-        }
-        v.baseSpeed = fl2fp((freq * length) / driverRate);
-        v.first = v.loopStart;
-        if (retrigger) {
-          v.position = float(v.first);
-        }
-        break;
-      }
-
-    case SILM_LOOPSYNC:
-      {
-        int length = v.loopEnd - v.loopStart;
-        if (length < 0) {
-          v.reverse = true;
-          length = -length;
-        }
-        // the loop lasts 16 steps of 6 ticks
-        int sampleCount = int(SyncMaster::GetInstance()->GetTickSampleCount());
-        sampleCount *= (6 * 16);
-        v.baseSpeed = fl2fp(length / float(sampleCount));
-        v.first = v.loopStart;
-        if (retrigger) {
-          v.position = float(v.first);
-        }
-        break;
-      }
-
-    case SILM_LAST:
-      NAssert(0);
-      break;
-  }
-
-  if (sliceActive) {
-    v.loopStart = static_cast<int32_t>(sliceStart);
-    v.loopEnd = static_cast<int32_t>(sliceEnd);
-    v.first = static_cast<int32_t>(sliceStart);
-    v.position = float(sliceStart);
-    v.reverse = false;
-  }
-
-  // octave & note difference from the root
-  int fineTuneValue = fineTune_.GetInt() - 0x7F;
-  if (source_->IsMulti()) {
-    fineTuneValue += source_->GetFineTune(note);
-  }
-  const float fineTune = float(fineTuneValue) / float(0x80);
-  int offset = sliceActive ? 0 : note - rootNote;
-  while (offset > 127) {
-    offset -= 12;
-  }
-
-  const fixed freqFactor = fl2fp(float(pow(2.0, (offset + fineTune) / 12.0)));
-  v.baseSpeed = fp_mul(v.baseSpeed, freqFactor);
-  v.speed = v.baseSpeed;
-
-  // envelope, a GM bank source brings its own
-  if (source_ == &gmBankSource_) {
-    v.envelope.set_attack(gmBankSource_.GetAttack(note));
-    v.envelope.set_decay(gmBankSource_.GetDecay(note));
-    v.envelope.set_sustain(gmBankSource_.GetSustain(note));
-    v.envelope.set_release(gmBankSource_.GetRelease(note));
-  } else {
-    v.envelope.set_attack(static_cast<uint8_t>(attack_.GetInt()));
-    v.envelope.set_decay(static_cast<uint8_t>(decay_.GetInt()));
-    v.envelope.set_sustain(static_cast<uint8_t>(sustain_.GetInt()));
-    v.envelope.set_release(static_cast<uint8_t>(release_.GetInt()));
-  }
-  v.envelope.trigger();
-
-  v.krateCount = 0;
-  v.finished = false;
-
-  // a clean start (there was an instrument on the step) forgets what the commands did
-  if (retrigger) {
-    v.retrig = false;
-    v.retrigLoop = 0;
-    v.retrigCount = 0;
-    v.retrigOffset = 0;
-    v.mods = 0;
-    ResetChannelFilter(channel);
-  }
-  return true;
-}
-
-void RomplerInstrument::Stop(int channel) {
-  voices_[channel].rompler.envelope.release_note();
-}
-
-void RomplerInstrument::ApplyPan(int channel, uint8_t pan) {
-  // the render path mirrors the pan law at 254, 255 would index outside of it
-  rompler_voice_t &v = voices_[channel].rompler;
-  v.basePan = i2fp(std::min<int>(pan, 0xFE));
-  v.pan = (v.mods & rmPan) ? fp_add(v.basePan, v.panRamp.current) : v.basePan;
-}
-
-void RomplerInstrument::SetStepVolume(int channel, uint8_t volume) {
-  rompler_voice_t &v = voices_[channel].rompler;
-  v.baseVolume = i2fp(EffectiveVolume(channel, volume));
-  v.volume = (v.mods & rmVolume) ? fp_add(v.baseVolume, v.volumeRamp.current) : v.baseVolume;
-}
-
-bool RomplerInstrument::Render(int channel, fixed *buffer, int size, bool updateTick) {
-  rompler_voice_t &v = voices_[channel].rompler;
-  v.lastMidiNote = v.midiNote;
-
-  if (source_ == nullptr || v.finished) {
-    return false;
-  }
-
-  UpdateChannelFilter(channel);
-
-  if (updateTick) {
-    if (v.mods) {
-      v.tick_table();
-    }
-
-    // position retrigger
-    if (v.retrig) {
-      if (v.retrigCount == 0) {
-        const int ticks = v.retrigOffset - v.retrigLoop;
-        const long offset = long(ticks * SyncMaster::GetInstance()->GetTickSampleCount());
-        v.position += offset * fp2fl(v.speed);
-        if (v.position < 0) {
-          v.position = 0;
-        }
-        v.retrigCount = v.retrigLoop;
-      }
-      v.retrigCount--;
-    }
-  }
-
-  const SampleInstrumentLoopMode loopMode = (SampleInstrumentLoopMode)v.loopMode;
-  const int interpol = interpolation_.GetInt();
-  const int channelCount = v.channelCount;
-  const int16_t *wavbuf = v.buffer;
-
-  // volume (0..255) and envelope
-  const fixed volscale = fl2fp(0.003921568627450980392156862745098f);
-  fixed volfactor = fp_mul_coef(v.volume, volscale);
-  volfactor = fp_mul(volfactor, (fixed)(v.envelope.value >> 1));
-
-  // pan, once per buffer
-  const int pan = std::clamp(fp2i(v.pan), 0, 0xFE);
-  const fixed panLeft = panlaw[pan];
-  const fixed panRight = panlaw[0xFE - pan];
-
-  // input is the frame to the left of the position, fpPos the distance to it
-  const int n = int(v.position);
-  const int16_t *input = wavbuf + channelCount * n;
-  fixed fpPos = fl2fp(v.position - n);
-
-  bool reverse = v.reverse;
-  fixed fpSpeed = reverse ? -v.speed : v.speed;
-
-  const int16_t *loopPosition = wavbuf + v.loopStart * channelCount;
-  const int16_t *lastSample = wavbuf + (v.loopEnd - (reverse ? 0 : 1)) * channelCount;
-
-  constexpr fixed zerofive = FP_ONE / 2;
-  int krateCount = v.krateCount;
-  fixed *result = buffer;
-  int count = size;
-
-  while (count > 0) {
-    // the end of the sample or loop
-    if (!reverse ? (input >= lastSample) : (input < lastSample)) {
-      switch (loopMode) {
-        case SILM_ONESHOT:
-          v.finished = true;
-          break;
-        case SILM_LOOP:
-        case SILM_OSC:
-        case SILM_LOOPSYNC:
-          input = loopPosition;
-          reverse = (loopPosition > lastSample);
-          fpSpeed = reverse ? -v.speed : v.speed;
-          break;
-        case SILM_LOOP_PINGPONG:
-          if (loopPosition > lastSample) {
-            if (input <= lastSample || input >= loopPosition) {
-              reverse = !reverse;
-              fpSpeed = -fpSpeed;
-            }
-          } else {
-            if (input >= lastSample || input <= loopPosition) {
-              reverse = !reverse;
-              fpSpeed = -fpSpeed;
-            }
-          }
-          break;
-        case SILM_LAST:
-          NAssert(0);
-          break;
-      }
-    }
-
-    if (v.finished) {
-      // the rest of the buffer is silent, the mixer does not clear it
-      memset(result, 0, count * 2 * sizeof(fixed));
-      break;
-    }
-
-    // k-rate: envelope and commands
-    if (krateCount-- == 0) {
-      krateCount = ROMPLER_KRATE_SAMPLE_COUNT;
-
-      if (v.envelope.tick()) {
-        // the envelope is idle, the note is over after this sample
-        v.finished = true;
-      }
-
-      if (v.mods) {
-        v.tick_krate();
-        volfactor = fp_mul(v.volume, volscale);
-        fpSpeed = reverse ? -v.speed : v.speed;
-      } else {
-        // from the volume again, otherwise the envelope would be applied on top of the previous one
-        volfactor = fp_mul(v.volume, volscale);
-      }
-      volfactor = fp_mul(volfactor, (fixed)(v.envelope.value >> 1));
-    }
-
-    // one frame, channel 0 is the left one, channel 1 the right one
-    const int16_t *i1 = input;
-    const int16_t *i2 = input + channelCount;
-    fixed ch[2] = {0, 0};
-
-    for (int i = 0; i < channelCount; i++) {
-      fixed s1 = i2fp(*i1++);
-      fixed s2 = i2fp(*i2++);
-
-      if (interpol == 0) {
-        // linear
-        s1 = fp_mul_coef(s1, fp_sub(FP_ONE, fpPos)) + fp_mul_coef(s2, fpPos);
-      } else if (fpPos > zerofive) {
-        // nearest neighbour
-        s1 = s2;
-      }
-      ch[i] = fp_mul(s1, volfactor);
-    }
-
-    Filter(channel, &ch[0], &ch[1], channelCount == 1);
-
-    // a mono sample (filter off) only has ch[0]
-    *result++ = fp_mul_coef(ch[0], panLeft);
-    *result++ = fp_mul_coef(ch[channelCount - 1], panRight);
-
-    // the next position, fpPos stays relative to input
-    fpPos = fp_add(fpPos, fpSpeed);
-    const int delta = fp2i(fpPos);
-    input += channelCount * delta;
-    fpPos = fp_sub(fpPos, i2fp(delta));
-    count--;
-  }
-
-  v.reverse = reverse;
-  v.position = (input - wavbuf) / channelCount + fp2fl(fpPos);
-  v.krateCount = krateCount;
-
-  return true;
-}
-
-bool RomplerInstrument::SupportsCommand(Token token) {
-  switch (token) {
-    case Token::InstrumentCommandNone:
-    case Token::InstrumentCommandArpeggiator:
-    case Token::InstrumentCommandFilterCut:
-    case Token::InstrumentCommandGateOff:
-    case Token::InstrumentCommandFilterResonance:
-    case Token::InstrumentCommandLegato:
-    case Token::InstrumentCommandLoopOffset:
-    case Token::InstrumentCommandLowPassFilter:
-    case Token::InstrumentCommandPan:
-    case Token::InstrumentCommandPitchFineTune:
-    case Token::InstrumentCommandPitchSlide:
-    case Token::InstrumentCommandPlayOfset:
-    case Token::InstrumentCommandRetrigger:
-    case Token::InstrumentCommandVibrato:
-    case Token::InstrumentCommandVolume:
-    case Token::InstrumentCommandSetInstrumentParameter:
+  for (const auto &slot : slots_) {
+    if (slot.sample == index) {
       return true;
-    default:
-      return false;
+    }
+  }
+  return false;
+}
+
+void RomplerInstrument::OnSampleRemoved(int removedIndex) {
+  bool modified = false;
+  for (auto &slot : slots_) {
+    if (slot.sample < 0) {
+      continue;
+    }
+    if (slot.sample == removedIndex) {
+      // the slot keeps its notes and settings, it has nothing to play any more
+      slot.sample = NO_SAMPLE;
+      modified = true;
+    } else if (slot.sample > removedIndex) {
+      slot.sample--;
+      modified = true;
+    }
+  }
+  if (modified) {
+    changed();
   }
 }
 
-void RomplerInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
-  if (token == Token::InstrumentCommandSetInstrumentParameter) {
-    // the instrument type has no parameters of its own yet
-    SetBaseParameter(channel, value >> 8, value & 0xFF);
+/******************************************************************************
+ * slots                                                                      *
+ ******************************************************************************/
+
+const rompler_slot_t &RomplerInstrument::GetSlot(uint8_t slot) const {
+  return slots_[std::min<uint8_t>(slot, SlotCount - 1)];
+}
+
+bool RomplerInstrument::IsSlotUsed(uint8_t slot) const {
+  return slot < SlotCount && slots_[slot].used();
+}
+
+bool RomplerInstrument::HasData() const {
+  if (preset_ >= 0) {
+    return true;
+  }
+  for (const auto &slot : slots_) {
+    if (!slot.isEmpty()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+int RomplerInstrument::SlotForNote(uint8_t note) const {
+  if (readOnly_) {
+    return -1;
+  }
+  // the ranges go up with the slot index and do not overlap
+  for (uint8_t i = 0; i < SlotCount; i++) {
+    const rompler_slot_t &slot = slots_[i];
+    if (slot.used() && slot.hasRange() && note >= slot.low && note <= slot.high) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+void RomplerInstrument::clampOffsets(uint8_t slot) {
+  rompler_slot_t &s = slots_[slot];
+  if (s.loopMode >= SILM_LAST) {
+    s.loopMode = SILM_ONESHOT;
+  }
+  const int32_t length = s.used() ? SlotLength(slot) : 0;
+  if (length <= 0) {
+    return;
+  }
+  s.offset = std::clamp<int32_t>(s.offset, 0, length - 1);
+  s.loopStart = std::clamp<int32_t>(s.loopStart, 0, length);
+  s.loopEnd = std::clamp<int32_t>(s.loopEnd, 0, length);
+}
+
+void RomplerInstrument::clampNeighbours(uint8_t slot) {
+  const rompler_slot_t &edited = slots_[slot];
+  if (!edited.hasRange()) {
     return;
   }
 
-  if (source_ == nullptr) {
+  // the slots below end before the edited one, each one below the next
+  int limit = int(edited.low) - 1;
+  for (int i = int(slot) - 1; i >= 0; i--) {
+    rompler_slot_t &s = slots_[i];
+    if (!s.hasRange()) {
+      continue;
+    }
+    if (limit < 0) {
+      // no notes left for it
+      s.low = s.high = NoNote;
+      continue;
+    }
+    s.high = static_cast<uint8_t>(std::min<int>(s.high, limit));
+    s.low = static_cast<uint8_t>(std::min<int>(s.low, s.high));
+    limit = int(s.low) - 1;
+  }
+
+  // the slots above start after it
+  limit = int(edited.high) + 1;
+  for (int i = int(slot) + 1; i < SlotCount; i++) {
+    rompler_slot_t &s = slots_[i];
+    if (!s.hasRange()) {
+      continue;
+    }
+    if (limit > 0x7F) {
+      s.low = s.high = NoNote;
+      continue;
+    }
+    s.low = static_cast<uint8_t>(std::max<int>(s.low, limit));
+    s.high = static_cast<uint8_t>(std::max<int>(s.high, s.low));
+    limit = int(s.high) + 1;
+  }
+}
+
+void RomplerInstrument::sanitizeRanges() {
+  int lastHigh = -1;
+  for (auto &s : slots_) {
+    if (!s.hasRange()) {
+      s.low = s.high = NoNote;
+      continue;
+    }
+    if (s.high > 0x7F) {
+      s.high = 0x7F;
+    }
+    if (int(s.low) <= lastHigh) {
+      if (lastHigh >= 0x7F) {
+        s.low = s.high = NoNote;
+        continue;
+      }
+      s.low = static_cast<uint8_t>(lastHigh + 1);
+    }
+    if (s.high < s.low) {
+      s.high = s.low;
+    }
+    lastHigh = s.high;
+  }
+}
+
+bool RomplerInstrument::UpdateSlot(uint8_t slot, const rompler_slot_t &settings) {
+  if (readOnly_ || slot >= SlotCount) {
+    return false;
+  }
+  rompler_slot_t &s = slots_[slot];
+  s = settings;
+  if (s.hasRange()) {
+    if (s.high > 0x7F) {
+      s.high = 0x7F;
+    }
+    if (s.high < s.low) {
+      s.high = s.low;
+    }
+  } else {
+    s.low = s.high = NoNote;
+  }
+  clampOffsets(slot);
+  clampNeighbours(slot);
+  changed();
+  return true;
+}
+
+bool RomplerInstrument::AssignSampleToSlot(uint8_t slot, int sampleIndex) {
+  SamplePool *pool = SamplePool::GetInstance();
+  if (slot >= SlotCount || sampleIndex < 0 || sampleIndex >= pool->GetNameListSize()) {
+    return false;
+  }
+  if (readOnly_) {
+    // the user edits the slots now, the preset is gone
+    readOnly_ = false;
+    preset_ = NO_GM_INSTRUMENT;
+  }
+
+  rompler_slot_t &s = slots_[slot];
+  if (!s.used()) {
+    // a new sample: the defaults, the notes keep what they had
+    const uint8_t low = s.low;
+    const uint8_t high = s.high;
+    s.clear();
+    s.low = low;
+    s.high = high;
+  }
+  s.sample = static_cast<int16_t>(sampleIndex);
+  s.gmEntry = NoGMEntry;
+  s.offset = 0;
+  s.loopStart = 0;
+  s.loopEnd = SlotLength(slot);
+
+  if (!s.hasRange()) {
+    // the free notes between the slots next to it
+    int low = 0;
+    int high = 0x7F;
+    for (int i = int(slot) - 1; i >= 0; i--) {
+      if (slots_[i].hasRange()) {
+        low = slots_[i].high + 1;
+        break;
+      }
+    }
+    for (int i = int(slot) + 1; i < SlotCount; i++) {
+      if (slots_[i].hasRange()) {
+        high = slots_[i].low - 1;
+        break;
+      }
+    }
+    if (low <= high && low <= 0x7F) {
+      s.low = static_cast<uint8_t>(low);
+      s.high = static_cast<uint8_t>(high);
+    }
+  }
+  changed();
+  return true;
+}
+
+void RomplerInstrument::ClearSlot(uint8_t slot) {
+  if (slot >= SlotCount) {
+    return;
+  }
+  slots_[slot].clear();
+  changed();
+}
+
+void RomplerInstrument::ClearAllSlots() {
+  for (auto &slot : slots_) {
+    slot.clear();
+  }
+  preset_ = NO_GM_INSTRUMENT;
+  readOnly_ = false;
+  changed();
+}
+
+int RomplerInstrument::PresetRunCount(int preset) {
+  if (preset < 0 || preset >= GMBank::presetCount()) {
+    return 0;
+  }
+  return GMBank::runsForPreset(static_cast<uint16_t>(preset), nullptr, 0);
+}
+
+void RomplerInstrument::slotFromEntry(int entryIndex, uint8_t low, uint8_t high, rompler_slot_t &slot) {
+  slot.clear();
+  const SampleEntry *entry = GMBank::entry(entryIndex);
+  if (!entry) {
+    return;
+  }
+  slot.gmEntry = static_cast<int16_t>(entryIndex);
+  slot.low = low;
+  slot.high = high;
+  slot.rootNote = entry->rootNote;
+  slot.fineTune = entry->fineTune;
+  slot.offset = 0;
+  // as the GM bank played before: an entry with a loop start loops, the others play once
+  if (entry->loopStart > 0) {
+    slot.loopMode = SILM_LOOP;
+    slot.loopStart = static_cast<int32_t>(entry->loopStart);
+    slot.loopEnd = static_cast<int32_t>(entry->loopEnd);
+  } else {
+    slot.loopMode = SILM_ONESHOT;
+    slot.loopStart = 0;
+    slot.loopEnd = static_cast<int32_t>(entry->length);
+  }
+  slot.attack = entry->attack;
+  slot.decay = entry->decay;
+  slot.sustain = entry->sustain;
+  slot.release = entry->release;
+  slot.volume = entry->volume;
+}
+
+bool RomplerInstrument::ApplyPreset(int preset, bool forceReadOnly) {
+  if (preset < 0 || preset >= GMBank::presetCount()) {
+    return false;
+  }
+  GMNoteRun runs[SlotCount];
+  const int count = GMBank::runsForPreset(static_cast<uint16_t>(preset), runs, SlotCount);
+
+  for (auto &slot : slots_) {
+    slot.clear();
+  }
+  preset_ = static_cast<int16_t>(preset);
+  readOnly_ = forceReadOnly || count > SlotCount;
+  if (!readOnly_) {
+    for (int i = 0; i < count; i++) {
+      slotFromEntry(runs[i].entry, runs[i].low, runs[i].high, slots_[i]);
+    }
+  }
+  changed();
+  return true;
+}
+
+/******************************************************************************
+ * what a slot plays                                                          *
+ ******************************************************************************/
+
+const int16_t *RomplerInstrument::SlotBuffer(uint8_t slot) const {
+  if (slot >= SlotCount) {
+    return nullptr;
+  }
+  const rompler_slot_t &s = slots_[slot];
+  if (s.sample >= 0) {
+    SamplePool *pool = SamplePool::GetInstance();
+    if (s.sample >= pool->GetNameListSize()) {
+      return nullptr;
+    }
+    SoundSource *source = pool->GetSource(s.sample);
+    return source ? static_cast<const int16_t *>(source->GetSampleBuffer(0)) : nullptr;
+  }
+  return GMBank::pcm(GMBank::entry(s.gmEntry));
+}
+
+int32_t RomplerInstrument::SlotLength(uint8_t slot) const {
+  if (slot >= SlotCount) {
+    return 0;
+  }
+  const rompler_slot_t &s = slots_[slot];
+  if (s.sample >= 0) {
+    SamplePool *pool = SamplePool::GetInstance();
+    if (s.sample >= pool->GetNameListSize()) {
+      return 0;
+    }
+    SoundSource *source = pool->GetSource(s.sample);
+    return source ? std::max(0, source->GetSize(0)) : 0;
+  }
+  const SampleEntry *entry = GMBank::entry(s.gmEntry);
+  return entry ? static_cast<int32_t>(entry->length) : 0;
+}
+
+uint8_t RomplerInstrument::SlotChannelCount(uint8_t slot) const {
+  if (slot >= SlotCount) {
+    return 0;
+  }
+  const rompler_slot_t &s = slots_[slot];
+  if (s.sample >= 0) {
+    SamplePool *pool = SamplePool::GetInstance();
+    SoundSource *source = (s.sample < pool->GetNameListSize()) ? pool->GetSource(s.sample) : nullptr;
+    return source ? static_cast<uint8_t>(source->GetChannelCount(0)) : 0;
+  }
+  return GMBank::entry(s.gmEntry) ? 1 : 0;
+}
+
+int32_t RomplerInstrument::SlotSampleRate(uint8_t slot) const {
+  if (slot >= SlotCount) {
+    return 0;
+  }
+  const rompler_slot_t &s = slots_[slot];
+  if (s.sample >= 0) {
+    SamplePool *pool = SamplePool::GetInstance();
+    SoundSource *source = (s.sample < pool->GetNameListSize()) ? pool->GetSource(s.sample) : nullptr;
+    return source ? source->GetSampleRate(0) : 0;
+  }
+  return GMBank::entry(s.gmEntry) ? GMBank::kSampleRate : 0;
+}
+
+void RomplerInstrument::SlotSampleName(uint8_t slot, char *buffer, size_t size) const {
+  if (size == 0) {
+    return;
+  }
+  buffer[0] = '\0';
+  if (slot >= SlotCount) {
+    return;
+  }
+  const rompler_slot_t &s = slots_[slot];
+  if (s.sample >= 0) {
+    SamplePool *pool = SamplePool::GetInstance();
+    if (s.sample < pool->GetNameListSize()) {
+      strncpy(buffer, pool->GetNameList()[s.sample], size - 1);
+      buffer[size - 1] = '\0';
+    }
+  } else if (s.gmEntry >= 0) {
+    // the GM bank samples have no names, the preset they come from is the best there is
+    if (preset_ >= 0 && preset_ < GMBank::presetCount()) {
+      strncpy(buffer, GMBank::nameForPreset(preset_), size - 1);
+      buffer[size - 1] = '\0';
+    } else {
+      npf_snprintf(buffer, size, "GM %03d", s.gmEntry);
+    }
+  }
+}
+
+/******************************************************************************
+ * playback                                                                   *
+ ******************************************************************************/
+
+bool RomplerInstrument::hasSource() {
+  if (readOnly_) {
+    return preset_ >= 0;
+  }
+  for (const auto &slot : slots_) {
+    if (slot.used()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool RomplerInstrument::zoneFromSlot(const rompler_slot_t &slot, sampled_zone_t &zone) const {
+  if (slot.sample >= 0) {
+    SamplePool *pool = SamplePool::GetInstance();
+    SoundSource *source = (slot.sample < pool->GetNameListSize()) ? pool->GetSource(slot.sample) : nullptr;
+    if (!source) {
+      return false;
+    }
+    zone.buffer = static_cast<const int16_t *>(source->GetSampleBuffer(0));
+    zone.length = std::max(0, source->GetSize(0));
+    zone.channelCount = static_cast<uint8_t>(source->GetChannelCount(0));
+    zone.sampleRate = source->GetSampleRate(0);
+  } else {
+    const SampleEntry *entry = GMBank::entry(slot.gmEntry);
+    if (!entry) {
+      return false;
+    }
+    zone.buffer = GMBank::pcm(entry);
+    zone.length = static_cast<int32_t>(entry->length);
+    zone.channelCount = 1;
+    zone.sampleRate = GMBank::kSampleRate;
+  }
+  if (zone.buffer == nullptr || zone.length <= 0) {
+    return false;
+  }
+  zone.start = std::clamp<int32_t>(slot.offset, 0, zone.length - 1);
+  zone.loopStart = std::clamp<int32_t>(slot.loopStart, 0, zone.length);
+  zone.loopEnd = std::clamp<int32_t>(slot.loopEnd, 0, zone.length);
+  zone.rootNote = slot.rootNote;
+  zone.fineTune = slot.fineTune;
+  zone.loopMode = (slot.loopMode < SILM_LAST) ? slot.loopMode : SILM_ONESHOT;
+  zone.attack = slot.attack;
+  zone.decay = slot.decay;
+  zone.sustain = slot.sustain;
+  zone.release = slot.release;
+  zone.volume = slot.volume;
+  zone.slice = false;
+  return true;
+}
+
+bool RomplerInstrument::resolveZone(uint8_t note, sampled_zone_t &zone) {
+  bool found = false;
+  if (readOnly_) {
+    // the preset as it is, every note plays its own sample entry
+    const int entry = GMBank::entryIndexForNote(static_cast<uint16_t>(preset_), note);
+    if (entry >= 0) {
+      rompler_slot_t slot;
+      slotFromEntry(entry, note, note, slot);
+      found = zoneFromSlot(slot, zone);
+    }
+  } else {
+    const int slot = SlotForNote(note);
+    found = slot >= 0 && zoneFromSlot(slots_[slot], zone);
+  }
+  if (found) {
+    // the transpose moves the pitch: the engine plays note - root, so a lower root raises the note
+    zone.rootNote = static_cast<int16_t>(zone.rootNote - transpose_.GetInt());
+  }
+  return found;
+}
+
+/******************************************************************************
+ * persistence                                                                *
+ ******************************************************************************/
+
+// "preset": 5, "read-only": true, "slots": [{"slot": 0, "low": 0, "high": 59, "sample": "piano.wav", "root": 60, ...},
+// {"slot": 1, "low": 60, "high": 127, "gm": 123, ...}] with the slots that are not empty
+void RomplerInstrument::SaveContent(JsonWriter &writer) {
+  I_Instrument::SaveContent(writer);
+
+  if (preset_ >= 0) {
+    writer.Int(JSON_KEY_PRESET, preset_);
+    if (readOnly_) {
+      writer.Bool(JSON_KEY_READ_ONLY, true);
+    }
+  }
+
+  bool any = false;
+  for (const auto &slot : slots_) {
+    any = any || !slot.isEmpty();
+  }
+  if (!any) {
     return;
   }
 
-  rompler_voice_t &v = voices_[channel].rompler;
+  SamplePool *pool = SamplePool::GetInstance();
+  writer.BeginArray(JSON_KEY_SLOTS);
+  for (uint8_t i = 0; i < SlotCount; i++) {
+    const rompler_slot_t &s = slots_[i];
+    if (s.isEmpty()) {
+      continue;
+    }
+    writer.BeginObject();
+    writer.Int(JSON_KEY_SLOT, i);
+    if (s.hasRange()) {
+      writer.Int(JSON_KEY_SLOT_LOW, s.low);
+      writer.Int(JSON_KEY_SLOT_HIGH, s.high);
+    }
+    // a pool sample by its name, the indexes change when the pool does
+    if (s.sample >= 0 && s.sample < pool->GetNameListSize()) {
+      writer.String(JSON_KEY_SLOT_SAMPLE, pool->GetNameList()[s.sample]);
+    } else if (s.gmEntry >= 0) {
+      writer.Int(JSON_KEY_SLOT_GM, s.gmEntry);
+    }
+    writer.Int(JSON_KEY_SLOT_ROOT, s.rootNote);
+    writer.Int(JSON_KEY_SLOT_FINE_TUNE, s.fineTune);
+    writer.Int(JSON_KEY_SLOT_OFFSET, s.offset);
+    writer.String(JSON_KEY_SLOT_LOOP_MODE, SampledLoopModeNames[s.loopMode < SILM_LAST ? s.loopMode : 0]);
+    writer.Int(JSON_KEY_SLOT_LOOP_START, s.loopStart);
+    writer.Int(JSON_KEY_SLOT_LOOP_END, s.loopEnd);
+    writer.Int(JSON_KEY_SLOT_ATTACK, s.attack);
+    writer.Int(JSON_KEY_SLOT_DECAY, s.decay);
+    writer.Int(JSON_KEY_SLOT_SUSTAIN, s.sustain);
+    writer.Int(JSON_KEY_SLOT_RELEASE, s.release);
+    writer.Int(JSON_KEY_SLOT_VOLUME, s.volume);
+    writer.EndObject();
+  }
+  writer.EndArray();
+}
 
-  switch (token) {
-    case Token::InstrumentCommandGateOff:
-      Stop(channel);
-      break;
-
-    case Token::InstrumentCommandLoopOffset:
-      // moves the loop by value frames, above 0x8000 backwards
-      if (value > 0x8000) {
-        value = 0x10000 - value;
-        if (v.loopStart > value) {
-          v.loopEnd -= value;
-          v.loopStart -= value;
-        }
+void RomplerInstrument::restoreSlot(JsonReader &reader) {
+  if (!reader.BeginObject()) {
+    return;
+  }
+  rompler_slot_t s;
+  s.clear();
+  int index = -1;
+  while (reader.NextKey()) {
+    if (reader.KeyIs(JSON_KEY_SLOT)) {
+      index = reader.ReadInt();
+    } else if (reader.KeyIs(JSON_KEY_SLOT_LOW)) {
+      s.low = static_cast<uint8_t>(std::clamp<int32_t>(reader.ReadInt(), 0, 0x7F));
+    } else if (reader.KeyIs(JSON_KEY_SLOT_HIGH)) {
+      s.high = static_cast<uint8_t>(std::clamp<int32_t>(reader.ReadInt(), 0, 0x7F));
+    } else if (reader.KeyIs(JSON_KEY_SLOT_SAMPLE)) {
+      char name[MAX_INSTRUMENT_FILENAME_LENGTH + 1];
+      reader.ReadString(name, sizeof(name));
+      SamplePool *pool = SamplePool::GetInstance();
+      const uint32_t found = pool->FindSampleIndexByName(etl::string<MAX_INSTRUMENT_FILENAME_LENGTH>(name));
+      if (found < static_cast<uint32_t>(pool->GetNameListSize())) {
+        s.sample = static_cast<int16_t>(found);
       } else {
-        if (v.loopEnd + value < source_->GetSize(v.midiNote)) {
-          v.loopEnd += value;
-          v.loopStart += value;
+        Trace::Error("Rompler sample '%s' not in the pool", name);
+      }
+    } else if (reader.KeyIs(JSON_KEY_SLOT_GM)) {
+      const int entry = reader.ReadInt();
+      s.gmEntry = (entry >= 0 && entry < GMBank::entryCount()) ? static_cast<int16_t>(entry) : NoGMEntry;
+    } else if (reader.KeyIs(JSON_KEY_SLOT_ROOT)) {
+      s.rootNote = static_cast<uint8_t>(std::clamp<int32_t>(reader.ReadInt(), 0, 0x7F));
+    } else if (reader.KeyIs(JSON_KEY_SLOT_FINE_TUNE)) {
+      s.fineTune = static_cast<int8_t>(std::clamp<int32_t>(reader.ReadInt(), -128, 127));
+    } else if (reader.KeyIs(JSON_KEY_SLOT_OFFSET)) {
+      s.offset = std::max<int32_t>(0, reader.ReadInt());
+    } else if (reader.KeyIs(JSON_KEY_SLOT_LOOP_MODE)) {
+      char mode[16];
+      reader.ReadString(mode, sizeof(mode));
+      for (uint8_t m = 0; m < SILM_LAST; m++) {
+        if (!strcmp(mode, SampledLoopModeNames[m])) {
+          s.loopMode = m;
         }
       }
-      break;
-
-    case Token::InstrumentCommandPlayOfset:
-      {
-        // high byte: absolute position in 1/256 of the sample, low byte: signed relative move
-        const int wavSize = source_->GetSize(v.midiNote);
-        const float chunkSize = wavSize / 256.0f;
-        const int absolute = value >> 8;
-        if (absolute != 0) {
-          v.position = chunkSize * absolute;
-        }
-        int relative = value & 0xFF;
-        if (relative > 127) {
-          relative = relative - 256;
-        }
-        v.position += relative * chunkSize;
-        while (v.position < 0) {
-          v.position = wavSize + v.position;
-        }
-        while (v.position >= wavSize) {
-          v.position -= wavSize;
-        }
-        break;
-      }
-
-    case Token::InstrumentCommandArpeggiator:
-      v.arp.set(value);
-      v.mods |= rmArp;
-      break;
-
-    case Token::InstrumentCommandVolume:
-      {
-        // high byte: duration in ticks, low byte: target volume
-        const float target = float(value & 0xFF);
-        float speed = float(value >> 8);
-        const float start = fp2fl(v.volume);
-        const float base = fp2fl(v.baseVolume);
-        const int sampleCount = int(4 * SyncMaster::GetInstance()->GetTickSampleCount());
-        speed = (speed == 0) ? 0 : fabs(target - start) * ROMPLER_KRATE_SAMPLE_COUNT / speed / sampleCount;
-        v.volumeRamp.set(target - base, speed, start - base);
-        v.mods |= rmVolume;
-        break;
-      }
-
-    case Token::InstrumentCommandPan:
-      {
-        // high byte: duration in ticks, low byte: target pan
-        float target = float(value & 0xFF);
-        if (target == 0xFF) {
-          target = 0xFE;
-        }
-        float speed = float(value >> 8);
-        const float start = fp2fl(v.pan);
-        const float base = fp2fl(v.basePan);
-        const int sampleCount = int(4 * SyncMaster::GetInstance()->GetTickSampleCount());
-        speed = (speed == 0) ? 0 : fabs(target - start) * ROMPLER_KRATE_SAMPLE_COUNT / speed / sampleCount;
-        v.panRamp.set(target - base, speed, start - base);
-        v.mods |= rmPan;
-        break;
-      }
-
-    // the filter commands take effect at once, there is no slide
-    case Token::InstrumentCommandFilterCut:
-      SetFilterCutoff(channel, value & 0xFF);
-      break;
-
-    case Token::InstrumentCommandFilterResonance:
-      SetFilterResonance(channel, value & 0xFF);
-      break;
-
-    case Token::InstrumentCommandLowPassFilter:
-      // high byte: cutoff (FF = all pass), low byte: resonance
-      SetFilterCutoffResonance(channel, value >> 8, value & 0xFF);
-      break;
-
-    case Token::InstrumentCommandPitchSlide:
-      {
-        // high byte: speed, low byte: signed semitones
-        const int pitch = (int8_t)(value & 0xFF);
-        float speed = float(value >> 8);
-        const float target = float(pow(2.0, pitch / 12.0));
-        const float start = v.pitch_ratio();
-        speed = (speed == 0) ? 0.0f : fp2fl(v.speed) * 255.0f / speed / ROMPLER_KRATE_SAMPLE_COUNT / 32.0f;
-        v.slide.set(target, speed, start);
-        v.mods |= rmSlide;
-        break;
-      }
-
-    case Token::InstrumentCommandLegato:
-      {
-        // high byte: speed, low byte: signed semitones, 0 slides from the previous note
-        int pitch = (int8_t)(value & 0xFF);
-        float speed = float(value >> 8);
-        float target, start;
-        if (pitch == 0) {
-          pitch = v.lastMidiNote - v.midiNote;
-          target = 1.0f;
-          start = float(pow(2.0f, pitch / 12.0f));
-        } else {
-          start = v.pitch_ratio();
-          target = float(pow(2.0f, pitch / 12.0f));
-        }
-        speed = (speed == 0) ? 0.0f : float(1 + 50.0 / ROMPLER_KRATE_SAMPLE_COUNT / speed);
-        v.legato.set(target, speed, start);
-        v.mods |= rmLegato;
-        break;
-      }
-
-    case Token::InstrumentCommandPitchFineTune:
-      {
-        // high byte: speed, low byte: signed fraction of a semitone (0x80 = one semitone)
-        float semi = (value & 0xFF) / float(0x80);
-        if (semi > 1) {
-          semi = semi - 2;
-        }
-        float speed = float(value >> 8);
-        const float start = (v.mods & rmFineTune) ? fp2fl(v.fineTune.current) : 1.0f;
-        const float target = float(pow(2.0f, semi / 12.0f));
-        speed = (speed == 0) ? 0.0f : float(1 + 50.0 / ROMPLER_KRATE_SAMPLE_COUNT / speed);
-        v.fineTune.set(target, speed, start);
-        v.mods |= rmFineTune;
-        break;
-      }
-
-    case Token::InstrumentCommandRetrigger:
-      {
-        // low byte: ticks before the repeat, high byte: ticks to offset at each repeat
-        const uint8_t loop = value & 0xFF;
-        if (loop != 0) {
-          v.retrig = true;
-          v.retrigLoop = loop;
-          v.retrigCount = loop;
-          v.retrigOffset = value >> 8;
-        } else {
-          v.retrig = false;
-        }
-        break;
-      }
-
-    case Token::InstrumentCommandVibrato:
-      // high byte: rate, low byte: depth
-      v.vibrato.set(value >> 8, value & 0xFF);
-      v.mods |= rmVibrato;
-      break;
-
-    default:
-      break;
+    } else if (reader.KeyIs(JSON_KEY_SLOT_LOOP_START)) {
+      s.loopStart = std::max<int32_t>(0, reader.ReadInt());
+    } else if (reader.KeyIs(JSON_KEY_SLOT_LOOP_END)) {
+      s.loopEnd = std::max<int32_t>(0, reader.ReadInt());
+    } else if (reader.KeyIs(JSON_KEY_SLOT_ATTACK)) {
+      s.attack = static_cast<uint8_t>(std::clamp<int32_t>(reader.ReadInt(), 0, 0xFF));
+    } else if (reader.KeyIs(JSON_KEY_SLOT_DECAY)) {
+      s.decay = static_cast<uint8_t>(std::clamp<int32_t>(reader.ReadInt(), 0, 0xFF));
+    } else if (reader.KeyIs(JSON_KEY_SLOT_SUSTAIN)) {
+      s.sustain = static_cast<uint8_t>(std::clamp<int32_t>(reader.ReadInt(), 0, 0xFF));
+    } else if (reader.KeyIs(JSON_KEY_SLOT_RELEASE)) {
+      s.release = static_cast<uint8_t>(std::clamp<int32_t>(reader.ReadInt(), 0, 0xFF));
+    } else if (reader.KeyIs(JSON_KEY_SLOT_VOLUME)) {
+      s.volume = static_cast<uint8_t>(std::clamp<int32_t>(reader.ReadInt(), 0, 0xFF));
+    } else {
+      reader.Skip();
+    }
   }
+  // a range needs both ends
+  if (!s.hasRange() || s.high > 0x7F) {
+    s.low = s.high = NoNote;
+  }
+  if (index >= 0 && index < SlotCount && !reader.HadError()) {
+    slots_[index] = s;
+  }
+}
+
+bool RomplerInstrument::RestoreKey(JsonReader &reader) {
+  if (reader.KeyIs(JSON_KEY_PRESET)) {
+    const int preset = reader.ReadInt();
+    preset_ = (preset >= 0 && preset < GMBank::presetCount()) ? static_cast<int16_t>(preset) : NO_GM_INSTRUMENT;
+    return true;
+  }
+  if (reader.KeyIs(JSON_KEY_READ_ONLY)) {
+    readOnly_ = reader.ReadBool();
+    return true;
+  }
+  if (reader.KeyIs(JSON_KEY_SLOTS)) {
+    if (!reader.BeginArray()) {
+      return true;
+    }
+    while (reader.NextElement()) {
+      restoreSlot(reader);
+    }
+    return true;
+  }
+  return I_Instrument::RestoreKey(reader);
+}
+
+void RomplerInstrument::RestoreFinished() {
+  I_Instrument::RestoreFinished();
+
+  // a "rompler" from before the split that played a GM instrument: that preset as it is
+  if (legacyGMInstrument_ != NO_GM_INSTRUMENT && !HasData()) {
+    ApplyPreset(legacyGMInstrument_, true);
+  }
+  legacyGMInstrument_ = NO_GM_INSTRUMENT;
+
+  if (preset_ < 0) {
+    readOnly_ = false;
+  }
+  if (readOnly_) {
+    for (auto &slot : slots_) {
+      slot.clear();
+    }
+  }
+  sanitizeRanges();
+  changed();
 }

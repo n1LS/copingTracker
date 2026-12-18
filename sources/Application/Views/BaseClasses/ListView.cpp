@@ -23,9 +23,15 @@ ListView::~ListView() {
 }
 
 void ListView::OnFocus() {
+  // an ENTER that went down in the view before is not ours
+  enterHeld_ = false;
 }
 
 void ListView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
+  // another button while ENTER is held makes ENTER part of a chord, it does not select
+  if (mask & BM_ENTER) {
+    enterHeld_ = false;
+  }
   if (mask != 0 && mask != BM_ALT) {
     return;
   }
@@ -36,9 +42,21 @@ void ListView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   } else if (newButton == BM_DOWN) {
     HandleDown(page);
   } else if (!page && newButton == BM_ENTER) {
-    HandleEnter();
+    // selects when it is released here (see ButtonUp): the view that is shown next must not get the release of an
+    // ENTER it has not seen pressed, a field there would click on it
+    enterHeld_ = true;
   } else if (!page && newButton == BM_EDIT) {
     HandleEdit();
+  }
+}
+
+void ListView::ButtonUp(ButtonMask button, ButtonMask mask) {
+  if (button != BM_ENTER || !enterHeld_) {
+    return;
+  }
+  enterHeld_ = false;
+  if (mask == 0) {
+    HandleEnter();
   }
 }
 
@@ -104,40 +122,36 @@ void ListView::DrawEmptyState() {
   drawEmptyState();
 }
 
+// UP / DOWN stop at the ends of the list (no wrap around), a page (ALT) moves by the page size and stops there too
 void ListView::HandleUp(bool page) {
-  size_t itemCount = dataSource_->GetItemCount();
+  const size_t itemCount = dataSource_->GetItemCount();
 
   if (itemCount == 0) {
     return;
   }
 
-  if (page) {
-    currentIndex_ = (currentIndex_ >= pageSize_) ? currentIndex_ - pageSize_ : 0;
-  } else {
-    currentIndex_ = (currentIndex_ > 0) ? currentIndex_ - 1 : itemCount - 1;
-  }
-
-  EnsureVisible();
-
-  if (delegate_) {
-    delegate_->OnItemNavigated((int)currentIndex_);
-  }
-
-  isDirty_ = true;
+  const size_t step = page ? pageSize_ : 1;
+  moveTo(currentIndex_ > step ? currentIndex_ - step : 0);
 }
 
 void ListView::HandleDown(bool page) {
-  size_t itemCount = dataSource_->GetItemCount();
+  const size_t itemCount = dataSource_->GetItemCount();
 
   if (itemCount == 0) {
     return;
   }
 
-  if (page) {
-    currentIndex_ = (currentIndex_ + pageSize_ < itemCount) ? currentIndex_ + pageSize_ : itemCount - 1;
-  } else {
-    currentIndex_ = (currentIndex_ + 1) % itemCount;
+  const size_t step = page ? pageSize_ : 1;
+  const size_t last = itemCount - 1;
+  moveTo(currentIndex_ + step < last ? currentIndex_ + step : last);
+}
+
+void ListView::moveTo(size_t index) {
+  // at an end of the list: nothing moved, nothing to redraw or to tell the delegate
+  if (index == currentIndex_) {
+    return;
   }
+  currentIndex_ = index;
 
   EnsureVisible();
 

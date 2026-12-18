@@ -43,9 +43,32 @@ struct PresetInfo {
   uint8_t release;
 };
 
+// A run of notes of a preset that play the same sample entry
+struct GMNoteRun {
+  uint8_t low;
+  uint8_t high;
+  uint16_t entry; // index of the SampleEntry
+};
+
 class GMBank {
 
 public:
   static bool sampleForNote(uint16_t instrument, uint8_t note, uint8_t velocity, const SampleEntry **entry);
   static const char *nameForPreset(int index);
+
+  // the number of presets (instruments) and sample entries in the bank
+  static int presetCount();
+  static int entryCount();
+
+  // the sample entry of an index, nullptr when out of range
+  static const SampleEntry *entry(int index);
+  // the index of the entry a note of a preset plays, -1 for none
+  static int entryIndexForNote(uint16_t instrument, uint8_t note);
+  // the first frame of an entry in the flash resident PCM data (mono, 22050 Hz)
+  static const int16_t *pcm(const SampleEntry *entry);
+  static constexpr int kSampleRate = 22050;
+
+  // Fills up to capacity runs of a preset in ascending note order, returns how many runs it has (may be more than
+  // capacity)
+  static int runsForPreset(uint16_t instrument, GMNoteRun *runs, int capacity);
 };

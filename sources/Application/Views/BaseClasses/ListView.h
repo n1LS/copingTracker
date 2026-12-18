@@ -71,6 +71,8 @@ public:
   virtual ~ListView();
 
   void ButtonDown(ButtonMask newButton, ButtonMask mask) override;
+  // ENTER selects on its release, when it was pressed in this view
+  void ButtonUp(ButtonMask button, ButtonMask mask) override;
   void DrawView() override;
   void OnFocus() override;
 
@@ -110,6 +112,8 @@ protected:
 
   void HandleUp(bool page);
   void HandleDown(bool page);
+  // selects an item of the list, the delegate hears about it when it is another one
+  void moveTo(size_t index);
   void HandleEnter();
   void HandleEdit();
 
@@ -125,6 +129,7 @@ protected:
   size_t topIndex_ = 0;
   size_t currentIndex_ = 0;
   size_t selectedTab_ = 0;
+  bool enterHeld_ = false;
 };
 
 #endif // _LIST_VIEW_H_
