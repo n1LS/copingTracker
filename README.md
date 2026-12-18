@@ -11,9 +11,9 @@ _copingTracker_ is essentially _picoTracker_ having an existential crisis - jumb
 * 256 chains
 * 128 phrases
 * up to 32 instruments consisting of 
-    * Sample instruments
-    * MIDI instruments
-    * Stack instrument (multi-saw -> chord wavetable synthesizer)
+    * Sample instruments (Romplr, Slicer)
+    * MIDI instrument
+    * Stack instrument (multi-oscillator -> chord wavetable synthesizer)
     * internal 135 instrument GM Bank
     * Chiptune Drum
     * Chiptune Lead
