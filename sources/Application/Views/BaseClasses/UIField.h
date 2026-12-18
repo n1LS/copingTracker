@@ -158,7 +158,12 @@ public:
     pressed_ = pressed;
   }
 
+  void SetFont(Font font) {
+    font_ = font;
+  }
+
 protected:
+  Font font_ = fRegular;
   uint8_t x_;
   uint8_t y_;
   int focusWidth_;

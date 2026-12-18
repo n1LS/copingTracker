@@ -11,7 +11,7 @@
 #ifndef _GRAPH_FIELD_H_
 #define _GRAPH_FIELD_H_
 
-#include "Application/Instruments/SampleBaseInstrument.h"
+#include "Application/Instruments/SlicerInstrument/SlicerInstrument.h"
 #include "BaseClasses/UIField.h"
 #include "BaseClasses/View.h"
 #include "WaveformBuilder.h"
@@ -24,7 +24,7 @@ public:
 
   static constexpr int32_t CacheSize = BitmapWidth;
   static_assert(CacheSize == WaveformBuilder::Columns, "one column of the waveform per pixel");
-  static constexpr size_t MaxMarkers = SampleBaseInstrument::MaxSlices + 3;
+  static constexpr size_t MaxMarkers = SlicerInstrument::MaxSlices + 3;
 
   GraphField(GUIPoint &position, int32_t width, int32_t height);
   ~GraphField() override = default;
@@ -72,7 +72,7 @@ public:
   void DrawMarker(View &view, int index);
   void DrawMarkers(View &view, bool force = false);
 
-  Color colorForIndex(int i);
+  static Color ColorForIndex(int i);
 
 private:
   void redrawWaveformColumn(View &view, int32_t x);

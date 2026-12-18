@@ -49,6 +49,15 @@ public:
     virtual void DrawItem(int x, int y, int index, bool isSelected, Color fg, Color bg, const char *buffer) = 0;
 
     virtual const char *GetEmptyStateMessage() const = 0;
+
+    /**
+     * Rows that are not selectable (headers, spacers) are drawn but skipped when moving the selection. The data
+     * source must provide at least one selectable row when it has items.
+     */
+    virtual bool IsRowSelectable(int index) const {
+      (void)index;
+      return true;
+    }
   };
 
   /**
@@ -71,6 +80,8 @@ public:
   virtual ~ListView();
 
   void ButtonDown(ButtonMask newButton, ButtonMask mask) override;
+  // ENTER selects on its release, when it was pressed in this view
+  void ButtonUp(ButtonMask button, ButtonMask mask) override;
   void DrawView() override;
   void OnFocus() override;
 
@@ -110,6 +121,11 @@ protected:
 
   void HandleUp(bool page);
   void HandleDown(bool page);
+  // selects an item of the list, the delegate hears about it when it is another one
+  void moveTo(size_t index);
+  // the selectable row nearest to index looking in the direction first (down: towards the end), then the other way,
+  // never beyond the limits and never the current row; returns the current row when there is none
+  size_t findSelectable(size_t index, bool down) const;
   void HandleEnter();
   void HandleEdit();
 
@@ -125,6 +141,7 @@ protected:
   size_t topIndex_ = 0;
   size_t currentIndex_ = 0;
   size_t selectedTab_ = 0;
+  bool enterHeld_ = false;
 };
 
 #endif // _LIST_VIEW_H_

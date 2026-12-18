@@ -6,38 +6,32 @@
  * This file is part of the copingTracker firmware
  */
 
+#include "SlicerInstrument.h"
+#include "Application/Instruments/SamplePool.h"
+#include "System/Console/Trace.h"
+#include "System/Console/nanoprintf.h"
 #include <algorithm>
 #include <string.h>
 
-#include "Application/Persistency/PersistenceConstants.h"
-#include "GMBank.h"
-#include "GMBank_data.generated.h"
-#include "SampleBaseInstrument.h"
-#include "SamplePool.h"
-#include "System/Console/Trace.h"
-#include "System/Console/nanoprintf.h"
-
-static const char *const loopTypes[SILM_LAST] = {"oneshot", "loop", "pingpong", "osciltr", "loopsnc"};
 static const char *const interpolationTypes[] = {"lin", "non"};
 
-SampleBaseInstrument::SampleBaseInstrument(etl::ivector<Variable *> *list)
-    : I_Instrument(list), sample_(Token::SampleInstrumentSample),
+SlicerInstrument::SlicerInstrument()
+    : SampledInstrument(&variables_), sample_(Token::SampleInstrumentSample),
       interpolation_(Token::SampleInstrumentInterpolation, interpolationTypes, 2, 0),
       rootNote_(Token::SampleInstrumentRootNote, 60), fineTune_(Token::SampleInstrumentFineTune, 0x7F),
-      start_(Token::SampleInstrumentStart, 0), loopMode_(Token::SampleInstrumentLoopMode, loopTypes, SILM_LAST, 0),
+      start_(Token::SampleInstrumentStart, 0),
+      loopMode_(Token::SampleInstrumentLoopMode, SampledLoopModeNames, SILM_LAST, 0),
       loopStart_(Token::SampleInstrumentLoopStart, 0), loopEnd_(Token::SampleInstrumentEnd, 0),
       attack_(Token::SampleInstrumentAttack, 0), decay_(Token::SampleInstrumentDecay, 0),
       sustain_(Token::SampleInstrumentSustain, 0xFF), release_(Token::SampleInstrumentRelease, 0),
-      gmInstrument_(Token::SampleInstrumentGMInstrument, NO_GM_INSTRUMENT), slicePointsVar_(*this) {
+      slicePointsVar_(*this) {
 
   // Initialize instruments settings
-  source_ = 0;
+  source_ = nullptr;
   dirty_ = false;
-  running_ = false;
   sampleData_ = nullptr;
   sampleLength_ = 0;
 
-  // the variables are added to the list by the derived class, the list lives there
   sample_.AddObserver(*this);
 
   loopMode_.SetInt(0);
@@ -45,14 +39,126 @@ SampleBaseInstrument::SampleBaseInstrument(etl::ivector<Variable *> *list)
   start_.AddObserver(*this);
   loopStart_.AddObserver(*this);
 
-  tableState_.Reset();
+  slicePoints_.fill(0);
+
+  // the voice's lastMidiNote (-1 = no note yet) is seeded by sampled_voice_t::init() when a fresh voice is acquired
+  // via AcquireVoice()
+  InsertBaseVariables();
+  variables_.push_back(&sample_);
+  variables_.push_back(&interpolation_);
+  variables_.push_back(&rootNote_);
+  variables_.push_back(&fineTune_);
+  variables_.push_back(&start_);
+  variables_.push_back(&loopMode_);
+  variables_.push_back(&loopStart_);
+  variables_.push_back(&loopEnd_);
+  variables_.push_back(&slicePointsVar_);
+  variables_.push_back(&attack_);
+  variables_.push_back(&decay_);
+  variables_.push_back(&sustain_);
+  variables_.push_back(&release_);
+}
+
+SlicerInstrument::~SlicerInstrument() {
+}
+
+bool SlicerInstrument::Init() {
+  SamplePool *pool = SamplePool::GetInstance();
+  int index = sample_.GetInt();
+  if (index != NO_SAMPLE) {
+    Trace::Log("SAMPLEINSTRUMENT", "unexpected sample value for new instrument: %d", index);
+    return false;
+  }
+  source_ = (index >= 0) ? pool->GetSource(index) : 0;
+  return SampledInstrument::Init();
+}
+
+bool SlicerInstrument::IsEmpty() {
+  return sample_.GetInt() == NO_SAMPLE;
+}
+
+void SlicerInstrument::Purge() {
+  auto it = Variables()->begin();
+  for (size_t i = 0; i < Variables()->size(); i++) {
+    (*it)->Reset();
+    it++;
+  }
+  source_ = NULL;
   slicePoints_.fill(0);
 }
 
-SampleBaseInstrument::~SampleBaseInstrument() {
+bool SlicerInstrument::UsesSample(int index) {
+  return index >= 0 && sample_.GetInt() == index;
 }
 
-SlicePointsVariable::SlicePointsVariable(SampleBaseInstrument &instrument)
+void SlicerInstrument::OnSampleRemoved(int removedIndex) {
+  int currentSampleIndex = sample_.GetInt();
+
+  if (currentSampleIndex == removedIndex) {
+    // This instrument was using the removed sample - set to NO_SAMPLE
+    sample_.SetInt(NO_SAMPLE);
+    Trace::Log("InstrumentBank", "Instrument %p sample cleared (was using removed sample %d)", this, removedIndex);
+  } else if (currentSampleIndex > removedIndex) {
+    // This instrument was using a sample that shifted - decrement index
+    sample_.SetInt(currentSampleIndex - 1);
+    Trace::Log("InstrumentBank", "Instrument %p sample index updated from %d to %d", this, currentSampleIndex,
+               currentSampleIndex - 1);
+  }
+  // If currentSampleIndex < removedIndex, no change needed
+}
+
+void SlicerInstrument::prepareStart() {
+  // look if we're dirty & need to update this instrument's data
+  if (dirty_) {
+    updateInstrumentData(false);
+  }
+}
+
+bool SlicerInstrument::resolveZone(uint8_t note, sampled_zone_t &zone) {
+  zone.buffer = (const int16_t *)source_->GetSampleBuffer(note);
+  if (zone.buffer == nullptr) {
+    return false;
+  }
+  zone.channelCount = static_cast<uint8_t>(source_->GetChannelCount(note));
+  const int sampleSize = source_->GetSize(note);
+  const uint32_t sampleSizeU = sampleSize > 0 ? static_cast<uint32_t>(sampleSize) : 0;
+  zone.length = sampleSize;
+  zone.sampleRate = source_->GetSampleRate(note);
+  zone.rootNote = static_cast<int16_t>((rootNote_.GetInt() - 60) + source_->GetRootNote(note));
+  zone.fineTune = static_cast<int16_t>(fineTune_.GetInt() - 0x7F);
+  zone.start = start_.GetInt();
+  zone.loopStart = loopStart_.GetInt();
+  zone.loopEnd = loopEnd_.GetInt();
+  zone.loopMode = static_cast<uint8_t>(loopMode_.GetInt());
+  zone.attack = static_cast<uint8_t>(attack_.GetInt());
+  zone.decay = static_cast<uint8_t>(decay_.GetInt());
+  zone.sustain = static_cast<uint8_t>(sustain_.GetInt());
+  zone.release = static_cast<uint8_t>(release_.GetInt());
+  zone.volume = 0xFF;
+  zone.slice = false;
+
+  size_t sliceIndex = 0;
+  const bool sliceActive = shouldUseSlice(note, sliceIndex, sampleSizeU);
+  // only play valid slices
+  if (!sliceActive && HasSlicesForPlayback() && note >= SliceNoteBase &&
+      note < static_cast<unsigned char>(SliceNoteBase + MaxSlices)) {
+    return false;
+  }
+  if (sliceActive) {
+    const uint32_t sliceStart = computeSliceStart(sliceIndex, sampleSizeU);
+    const uint32_t sliceEnd = computeSliceEnd(sliceIndex, sampleSizeU);
+    if (sliceStart < sliceEnd) {
+      // played once from the start of the slice to its end, at the rate of the sample
+      zone.slice = true;
+      zone.start = static_cast<int32_t>(sliceStart);
+      zone.loopStart = static_cast<int32_t>(sliceStart);
+      zone.loopEnd = static_cast<int32_t>(sliceEnd);
+    }
+  }
+  return true;
+}
+
+SlicePointsVariable::SlicePointsVariable(SlicerInstrument &instrument)
     : Variable(Token::SampleInstrumentSlicePoints, 0), instrument_(instrument) {
 }
 
@@ -71,14 +177,14 @@ bool SlicePointsVariable::IsModified() {
   return instrument_.hasAnySliceValue();
 }
 
-uint32_t SampleBaseInstrument::GetSlicePoint(size_t index) const {
+uint32_t SlicerInstrument::GetSlicePoint(size_t index) const {
   if (index >= MaxSlices) {
     return 0;
   }
   return slicePoints_[index];
 }
 
-void SampleBaseInstrument::SetSlicePoint(size_t index, uint32_t start) {
+void SlicerInstrument::SetSlicePoint(size_t index, uint32_t start) {
   if (index >= MaxSlices) {
     return;
   }
@@ -121,7 +227,7 @@ void SampleBaseInstrument::SetSlicePoint(size_t index, uint32_t start) {
   }
 }
 
-void SampleBaseInstrument::ClearSlices() {
+void SlicerInstrument::ClearSlices() {
   bool hadSlices = hasAnySliceValue();
   slicePoints_.fill(0);
   if (hadSlices) {
@@ -130,7 +236,7 @@ void SampleBaseInstrument::ClearSlices() {
   }
 }
 
-void SampleBaseInstrument::ClearSlicesFrom(size_t index) {
+void SlicerInstrument::ClearSlicesFrom(size_t index) {
   bool changed = false;
   for (size_t i = index; i < MaxSlices; ++i) {
     if (slicePoints_[i] != 0) {
@@ -144,19 +250,19 @@ void SampleBaseInstrument::ClearSlicesFrom(size_t index) {
   }
 }
 
-bool SampleBaseInstrument::HasSlicesForPlayback() const {
+bool SlicerInstrument::HasSlicesForPlayback() const {
   return hasAnySliceValue();
 }
 
-bool SampleBaseInstrument::HasSlicesForWarning() const {
+bool SlicerInstrument::HasSlicesForWarning() const {
   return hasAnySliceValue();
 }
 
-bool SampleBaseInstrument::IsSliceDefined(size_t index) const {
+bool SlicerInstrument::IsSliceDefined(size_t index) const {
   return isSliceIndexActive(index);
 }
 
-bool SampleBaseInstrument::ShouldDisplaySliceForNote(uint8_t midinote) const {
+bool SlicerInstrument::ShouldDisplaySliceForNote(uint8_t midinote) const {
   if (!HasSlicesForPlayback()) {
     return false;
   }
@@ -183,7 +289,7 @@ bool SampleBaseInstrument::ShouldDisplaySliceForNote(uint8_t midinote) const {
   return start < end;
 }
 
-bool SampleBaseInstrument::GetSliceNoteRange(uint8_t &first, uint8_t &last) const {
+bool SlicerInstrument::GetSliceNoteRange(uint8_t &first, uint8_t &last) const {
   if (!HasSlicesForPlayback()) {
     return false;
   }
@@ -207,7 +313,7 @@ bool SampleBaseInstrument::GetSliceNoteRange(uint8_t &first, uint8_t &last) cons
   return true;
 }
 
-bool SampleBaseInstrument::hasAnySliceValue() const {
+bool SlicerInstrument::hasAnySliceValue() const {
   for (auto value : slicePoints_) {
     if (value > 0) {
       return true;
@@ -216,7 +322,7 @@ bool SampleBaseInstrument::hasAnySliceValue() const {
   return false;
 }
 
-bool SampleBaseInstrument::isSliceIndexActive(size_t index) const {
+bool SlicerInstrument::isSliceIndexActive(size_t index) const {
   if (index >= MaxSlices) {
     return false;
   }
@@ -234,7 +340,7 @@ bool SampleBaseInstrument::isSliceIndexActive(size_t index) const {
   return slicePoints_[index] > 0;
 }
 
-bool SampleBaseInstrument::shouldUseSlice(unsigned char midinote, size_t &sliceIndex, uint32_t sampleSize) const {
+bool SlicerInstrument::shouldUseSlice(unsigned char midinote, size_t &sliceIndex, uint32_t sampleSize) const {
   if (!HasSlicesForPlayback()) {
     return false;
   }
@@ -261,7 +367,7 @@ bool SampleBaseInstrument::shouldUseSlice(unsigned char midinote, size_t &sliceI
   return true;
 }
 
-uint32_t SampleBaseInstrument::computeSliceStart(size_t index, uint32_t sampleSize) const {
+uint32_t SlicerInstrument::computeSliceStart(size_t index, uint32_t sampleSize) const {
   if (index >= MaxSlices || sampleSize == 0) {
     return 0;
   }
@@ -275,7 +381,7 @@ uint32_t SampleBaseInstrument::computeSliceStart(size_t index, uint32_t sampleSi
   return stored;
 }
 
-uint32_t SampleBaseInstrument::computeSliceEnd(size_t index, uint32_t sampleSize) const {
+uint32_t SlicerInstrument::computeSliceEnd(size_t index, uint32_t sampleSize) const {
   if (sampleSize == 0) {
     return 0;
   }
@@ -295,7 +401,7 @@ uint32_t SampleBaseInstrument::computeSliceEnd(size_t index, uint32_t sampleSize
   return end;
 }
 
-void SampleBaseInstrument::clampSlicePoints(uint32_t sampleSize) {
+void SlicerInstrument::clampSlicePoints(uint32_t sampleSize) {
   bool changed = false;
   if (sampleSize == 0) {
     for (auto &value : slicePoints_) {
@@ -318,57 +424,29 @@ void SampleBaseInstrument::clampSlicePoints(uint32_t sampleSize) {
   }
 }
 
-bool SampleBaseInstrument::Init() {
-  SamplePool *pool = SamplePool::GetInstance();
-  Variable *vSample = FindVariable(Token::SampleInstrumentSample);
-  NAssert(vSample);
-  int index = vSample->GetInt();
-  if (index != NO_SAMPLE) {
-    Trace::Log("SAMPLEINSTRUMENT", "unexpected sample value for new instrument: %d", index);
-    return false;
-  }
-  source_ = (index >= 0) ? pool->GetSource(index) : 0;
-  tableState_.Reset();
-  return true;
-}
-
-void SampleBaseInstrument::OnStart() {
-  tableState_.Reset();
-}
-
-void SampleBaseInstrument::AssignSample(int i) {
+void SlicerInstrument::AssignSample(int i) {
 
   Variable *v = FindVariable(Token::SampleInstrumentSample);
   v->SetInt(i);
 }
 
-int SampleBaseInstrument::GetSampleIndex() {
+int SlicerInstrument::GetSampleIndex() {
   Variable *v = FindVariable(Token::SampleInstrumentSample);
   return v->GetInt();
 }
 
-void SampleBaseInstrument::SetVolume(int volume) {
-  Variable *v = FindVariable(Token::InstrumentParameterVolume);
-  v->SetInt(volume);
-}
-
-int SampleBaseInstrument::GetVolume() {
-  Variable *v = FindVariable(Token::InstrumentParameterVolume);
-  return v->GetInt();
-}
-
-int SampleBaseInstrument::GetSampleSize(int channel) {
+int SlicerInstrument::GetSampleSize(int channel) {
   if (source_) {
     // UI queries with channel == -1: no specific channel, so do a plain size query.
     if (channel < 0 || channel >= SONG_CHANNEL_COUNT) {
       return source_->GetSize(0);
     }
-    return source_->GetSize(ChannelNote(channel));
+    return source_->GetSize(voices_[channel].sampled.midiNote);
   };
   return 0;
 }
 
-float SampleBaseInstrument::GetLengthInSec() {
+float SlicerInstrument::GetLengthInSec() {
   if (source_) {
     return source_->GetLengthInSec();
   } else {
@@ -376,11 +454,11 @@ float SampleBaseInstrument::GetLengthInSec() {
   }
 }
 
-bool SampleBaseInstrument::IsInitialized() {
+bool SlicerInstrument::IsInitialized() {
   return (source_ != 0);
 }
 
-void SampleBaseInstrument::updateInstrumentData(bool search) {
+void SlicerInstrument::updateInstrumentData(bool search) {
   SamplePool *pool = SamplePool::GetInstance();
 
   // Get the source index
@@ -406,21 +484,6 @@ void SampleBaseInstrument::updateInstrumentData(bool search) {
       instrSize = source_->GetSize(-1);
       sampleStorageBase = source_->GetSampleBuffer(-1);
     }
-  } else {
-    int gmInstrument = gmInstrument_.GetInt();
-    if (gmInstrument >= 0 && gmInstrument < kGMInstrumentCount) {
-      // GM bank instruments live in a separate flash blob (pcmData[] in
-      // GMBank_data.generated.h) from SamplePool-managed samples, so they
-      // can't be exposed through a pool-backed source. GMBankSource adapts
-      // that data to the SoundSource interface and reports IsMulti() ==
-      // true, so Start() resolves loop points/root note/size per note
-      // exactly like it already does for other multi-sample sources -
-      // nothing further needs to happen here.
-      gmBankSource_.SetInstrument(static_cast<uint16_t>(gmInstrument));
-      source_ = &gmBankSource_;
-      dirty_ = false;
-      return;
-    }
   }
 
   // Build a SampleEntry equivalent to the currently assigned WAV source and
@@ -445,7 +508,7 @@ void SampleBaseInstrument::updateInstrumentData(bool search) {
   initFromSampleEntry(&entry, sampleStorageBase);
 }
 
-void SampleBaseInstrument::initFromSampleEntry(const SampleEntry *entry, const void *sampleStorageBase) {
+void SlicerInstrument::initFromSampleEntry(const SampleEntry *entry, const void *sampleStorageBase) {
 
   // Resolve the sample pointer from the shared storage base + pcmOffset.
   // Playback still reads PCM data through source_ (SoundSource interface);
@@ -476,7 +539,7 @@ void SampleBaseInstrument::initFromSampleEntry(const SampleEntry *entry, const v
   dirty_ = false;
 }
 
-void SampleBaseInstrument::Update(Observable &o, I_ObservableData *d) {
+void SlicerInstrument::Update(Observable &o, I_ObservableData *d) {
   WatchedVariable &v = (WatchedVariable &)o;
   Token id = v.GetToken();
 
@@ -500,13 +563,8 @@ void SampleBaseInstrument::Update(Observable &o, I_ObservableData *d) {
   };
 }
 
-etl::string<MAX_INSTRUMENT_NAME_LENGTH> SampleBaseInstrument::GetUserSetName() {
-  // Return the user-set name from the base class
-  return I_Instrument::GetUserSetName();
-}
-
 // Get the sample file name from the SampleInstrumentSample variable
-etl::string<MAX_INSTRUMENT_FILENAME_LENGTH> SampleBaseInstrument::GetSampleFileName() {
+etl::string<MAX_INSTRUMENT_FILENAME_LENGTH> SlicerInstrument::GetSampleFileName() {
   Variable *v = this->FindVariable(Token::SampleInstrumentSample);
   if (v) {
     return v->GetString();
@@ -514,7 +572,7 @@ etl::string<MAX_INSTRUMENT_FILENAME_LENGTH> SampleBaseInstrument::GetSampleFileN
   return etl::string<MAX_INSTRUMENT_FILENAME_LENGTH>();
 }
 
-etl::string<MAX_INSTRUMENT_NAME_LENGTH> SampleBaseInstrument::GetDisplayName() {
+etl::string<MAX_INSTRUMENT_NAME_LENGTH> SlicerInstrument::GetDisplayName() {
   // Check if user has explicitly set a name
   auto userSetName = I_Instrument::GetUserSetName();
   if (!userSetName.empty()) {
@@ -524,17 +582,6 @@ etl::string<MAX_INSTRUMENT_NAME_LENGTH> SampleBaseInstrument::GetDisplayName() {
 
   // No user-set name, use the sample file name without file extension
   auto sampleFileName = GetSampleFileName();
-
-  // No sample but a GM bank instrument: its name (a sample takes precedence, as when choosing the source)
-  const int gmInstrument = gmInstrument_.GetInt();
-  if (sampleFileName.empty() && gmInstrument >= 0 && gmInstrument < kGMInstrumentCount) {
-    const char *gmName = GMBank::nameForPreset(gmInstrument);
-    etl::string<MAX_INSTRUMENT_NAME_LENGTH> name;
-    for (size_t i = 0; gmName[i] != '\0' && i < name.capacity(); i++) {
-      name.push_back(gmName[i]);
-    }
-    return name;
-  }
 
   // If no sample is set (empty filename), return "NONE"
   if (sampleFileName.empty()) {
@@ -552,7 +599,7 @@ etl::string<MAX_INSTRUMENT_NAME_LENGTH> SampleBaseInstrument::GetDisplayName() {
 }
 
 // the slice points that are set: "slices": [start of slice 0, start of slice 1, ...] up to the last one that is set
-void SampleBaseInstrument::SaveContent(JsonWriter &writer) {
+void SlicerInstrument::SaveContent(JsonWriter &writer) {
   I_Instrument::SaveContent(writer);
 
   size_t count = 0;
@@ -566,7 +613,7 @@ void SampleBaseInstrument::SaveContent(JsonWriter &writer) {
   }
 }
 
-bool SampleBaseInstrument::RestoreKey(JsonReader &reader) {
+bool SlicerInstrument::RestoreKey(JsonReader &reader) {
   if (!reader.KeyIs(JSON_KEY_SLICES)) {
     return I_Instrument::RestoreKey(reader);
   }
@@ -584,56 +631,11 @@ bool SampleBaseInstrument::RestoreKey(JsonReader &reader) {
   return true;
 }
 
-void SampleBaseInstrument::Purge() {
-  auto it = Variables()->begin();
-  for (size_t i = 0; i < Variables()->size(); i++) {
-    (*it)->Reset();
-    it++;
-  }
-  source_ = NULL;
-  slicePoints_.fill(0);
-}
-bool SampleBaseInstrument::IsEmpty() {
-  Variable *v = FindVariable(Token::SampleInstrumentSample);
-  if (v->GetInt() != NO_SAMPLE) {
-    return false;
-  }
-  return gmInstrument_.GetInt() == NO_GM_INSTRUMENT;
-}
-
-int SampleBaseInstrument::GetTable() {
-  int result = table_.GetInt();
-  if (result > TABLE_COUNT) {
-    return VAR_OFF;
-  }
-  return result;
-}
-
-bool SampleBaseInstrument::GetTableAutomation() {
-  return tableAutomation_.GetBool();
-}
-
-void SampleBaseInstrument::GetTableState(TableSaveState &state) {
-  memcpy(state.hopCount_, tableState_.hopCount_, sizeof(uint8_t) * TABLE_STEPS * 3);
-  memcpy(state.position_, tableState_.position_, sizeof(int) * 3);
-  state.groove_ = tableState_.groove_;
-}
-
-void SampleBaseInstrument::SetTableState(TableSaveState &state) {
-  memcpy(tableState_.hopCount_, state.hopCount_, sizeof(uint8_t) * TABLE_STEPS * 3);
-  memcpy(tableState_.position_, state.position_, sizeof(int) * 3);
-  tableState_.groove_ = state.groove_;
-}
-
-bool SampleBaseInstrument::IsMulti() {
-  return source_->IsMulti();
-}
-
-void SampleBaseInstrument::noteDisplay(uint8_t note, char (&out)[4]) {
+void SlicerInstrument::noteDisplay(uint8_t note, char (&out)[4]) {
   // special handling for slices
   if (HasSlicesForPlayback()) {
     if (ShouldDisplaySliceForNote(note)) {
-      uint8_t sliceIndex = static_cast<uint8_t>(note - SampleBaseInstrument::SliceNoteBase);
+      uint8_t sliceIndex = static_cast<uint8_t>(note - SlicerInstrument::SliceNoteBase);
       npf_snprintf(out, sizeof(out), "S%02u", static_cast<unsigned>(sliceIndex));
       return;
     }
@@ -646,13 +648,13 @@ void SampleBaseInstrument::noteDisplay(uint8_t note, char (&out)[4]) {
   I_Instrument::noteDisplay(note, out);
 }
 
-void SampleBaseInstrument::noteDisplayCondensed(uint8_t note, char (&line1)[3], char (&line2)[3]) {
+void SlicerInstrument::noteDisplayCondensed(uint8_t note, char (&line1)[3], char (&line2)[3]) {
   // special handling for slices
   if (HasSlicesForPlayback()) {
     npf_snprintf(line1, sizeof(line1), "SL");
 
     if (ShouldDisplaySliceForNote(note)) {
-      uint8_t sliceIndex = static_cast<uint8_t>(note - SampleBaseInstrument::SliceNoteBase);
+      uint8_t sliceIndex = static_cast<uint8_t>(note - SlicerInstrument::SliceNoteBase);
       npf_snprintf(line2, sizeof(line2), "%02u", static_cast<unsigned>(sliceIndex));
     } else {
       npf_snprintf(line2, sizeof(line2), "**");
@@ -665,11 +667,7 @@ void SampleBaseInstrument::noteDisplayCondensed(uint8_t note, char (&line1)[3], 
   I_Instrument::noteDisplayCondensed(note, line1, line2);
 }
 
-bool SampleBaseInstrument::IsTransposable() {
+bool SlicerInstrument::IsTransposable() {
   // sliced instruments do not support transposition or scales
-  const bool hasSlices = HasSlicesForPlayback();
-  // gm instruments >= 128 are kits and not transposable either
-  const bool gmKit = (gmInstrument_.GetInt() >= 128);
-
-  return !(hasSlices || gmKit);
+  return !HasSlicesForPlayback();
 }

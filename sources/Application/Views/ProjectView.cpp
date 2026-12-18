@@ -95,7 +95,7 @@ static void RenameSaveCallback(View &v, ModalView &dialog) {
   pv.getProject()->GetProjectName(projName);
 
   if (PersistencyService::GetInstance()->Exists(projName)) {
-    MessageBox *mb = MessageBox::Create(pv, "Save", "Overwrite EXISTING project?", MBBF_OK | MBBF_CANCEL);
+    MessageBox *mb = MessageBox::Create(pv, "Save", "Overwrite EXISTING project?", MBBF_OK_CANCEL);
     pv.DoModal(mb, ModalViewCallback::create<&SaveAsOverwriteCallback>());
     return;
   }
@@ -385,13 +385,13 @@ void ProjectView::Update(Observable &, I_ObservableData *data) {
       break;
     case Token::ActionPurge:
       {
-        MessageBox *mb = MessageBox::Create(*this, "Purge", "Remove unused samples?", MBBF_YES | MBBF_NO);
+        MessageBox *mb = MessageBox::Create(*this, "Purge", "Remove unused samples?", MBBF_YES_NO);
         DoModal(mb, ModalViewCallback::create<&PurgeCallback>());
         break;
       }
     case Token::ActionPurgeInstrument:
       {
-        MessageBox *mb = MessageBox::Create(*this, "Purge", "Remove unused instruments?", MBBF_YES | MBBF_NO);
+        MessageBox *mb = MessageBox::Create(*this, "Purge", "Remove unused instruments?", MBBF_YES_NO);
         DoModal(mb, ModalViewCallback::create<&PurgeInstrumentsCallback>());
         break;
       }
@@ -413,7 +413,7 @@ void ProjectView::Update(Observable &, I_ObservableData *data) {
           // first need to check if project with this name already exists
           if (persist->Exists(projName)) {
             Trace::Error("project already exists ask user to confirm overwrite");
-            MessageBox *mb = MessageBox::Create(*this, "Save", "Overwrite EXISTING project?", MBBF_OK | MBBF_CANCEL);
+            MessageBox *mb = MessageBox::Create(*this, "Save", "Overwrite EXISTING project?", MBBF_OK_CANCEL);
             DoModal(mb, ModalViewCallback::create<&SaveAsOverwriteCallback>());
             return;
           }
@@ -440,8 +440,8 @@ void ProjectView::Update(Observable &, I_ObservableData *data) {
       }
     case Token::ActionNewProject:
       {
-        MessageBox *mb = MessageBox::Create(*this, "New Project", "Create a new project and", "   lose all changes?",
-                                            MBBF_YES | MBBF_NO);
+        MessageBox *mb =
+            MessageBox::Create(*this, "New Project", "Create a new project and", "   lose all changes?", MBBF_YES_NO);
         DoModal(mb, ModalViewCallback::create<&CreateNewProjectCallback>());
         break;
       }
@@ -521,7 +521,7 @@ void ProjectView::requestExit(ViewType target, ViewTransition transition) {
   exitPending_ = true;
   exitTarget_ = target;
   exitTransition_ = transition;
-  MessageBox *mb = MessageBox::Create(*this, "Save", "Save project rename?", MBBF_YES | MBBF_NO);
+  MessageBox *mb = MessageBox::Create(*this, "Save", "Save project rename?", MBBF_YES_NO);
   DoModal(mb, ModalViewCallback::create<&RenameSaveCallback>());
 }
 

@@ -37,6 +37,8 @@
 #define char_indicator_leftRight_s "\x96"
 #define char_indicator_ellipsis_s "\xEF"
 
+#define char_symbol_lock_s "\xA8"
+
 #define char_button_up_down_s "\xA9"
 #define char_button_left_right_s "\xAA"
 

@@ -62,6 +62,7 @@ def generate_header(bank: GMBankData) -> str:
     lines.append("//     uint8_t attack, decay, sustain, release;")
     lines.append("//   };")
     lines.append('//   struct PresetInfo { const char *name; uint16_t instrumentIndex; uint8_t bank; uint8_t preset; uint8_t attack, decay, sustain, release; };')
+    lines.append("//   struct PresetCategory { const char *name; uint16_t first; uint16_t count; };")
     lines.append("//")
     lines.append(f"// Runtime PCM sample rate is fixed at {RUNTIME_SAMPLE_RATE_HZ} Hz for all entries.")
     lines.append(f"#ifndef {_HEADER_GUARD}")
@@ -100,6 +101,15 @@ def generate_header(bank: GMBankData) -> str:
         lines.append(_format_preset(preset))
     if not bank.presets:
         lines.append('    { "", 0u, 0u, 0u },')
+    lines.append("};")
+    lines.append("")
+
+    lines.append(f"constexpr uint16_t kGMCategoryCount = {len(bank.categories)}u;")
+    lines.append("constexpr PresetCategory presetCategories[] = {")
+    for category in bank.categories:
+        lines.append(f'    {{ "{_escape_string(category.name)}", {category.first}u, {category.count}u }},')
+    if not bank.categories:
+        lines.append('    { "", 0u, 0u },')
     lines.append("};")
     lines.append("")
 

@@ -27,7 +27,7 @@ GraphField::GraphField(GUIPoint &position, int32_t width, int32_t height)
 void GraphField::Draw(GUIWindow &w, int offset) {
 }
 
-Color GraphField::colorForIndex(int i) {
+Color GraphField::ColorForIndex(int i) {
   return 1 + (8 + i) % 15;
 }
 
@@ -220,7 +220,13 @@ void GraphField::SetMarker(size_t index, uint32_t sample, bool visible) {
 }
 
 int32_t GraphField::SampleToPixel(uint32_t sample) const {
-  if (!hasValidWindow() || sample < viewStart_ || sample >= viewEnd_) {
+  if (!hasValidWindow() || sample < viewStart_) {
+    return -1;
+  }
+  // a loop that runs to the end of the sample has its end marker one past the last sample: it is drawn on the last
+  // column when the window ends at the end of the sample
+  const bool atSampleEnd = (viewEnd_ == sampleSize_) && (sample == sampleSize_);
+  if (sample >= viewEnd_ && !atSampleEnd) {
     return -1;
   }
 
@@ -283,7 +289,7 @@ void GraphField::DrawMarker(View &view, int index) {
 
   if (x >= x_ && x < x_ + width_) {
     GUIRect marker(x, y_, 1, height_);
-    view.DrawRect(marker, colorForIndex(index));
+    view.DrawRect(marker, ColorForIndex(index));
   }
 }
 
@@ -310,9 +316,12 @@ void GraphField::DrawMarkers(View &view, bool force) {
     }
   }
 
-  // markers on the same column share it, so all of them are drawn again
+  // markers on the same column share it: they are drawn from the last index down, so the lowest index (the start,
+  // then the loop start) is the one on top
   for (size_t i = 0; i < markerCount_; ++i) {
     markers_[i].x = newX[i];
+  }
+  for (size_t i = markerCount_; i-- > 0;) {
     if (newX[i] >= 0) {
       DrawMarker(view, i);
     }
@@ -387,7 +396,8 @@ void GraphField::drawMarkersAt(View &view, int32_t x) {
     return;
   }
 
-  for (size_t i = 0; i < markerCount_; ++i) {
+  // the last index first, so the lowest index is on top where markers share a column
+  for (size_t i = markerCount_; i-- > 0;) {
     if (!markers_[i].visible) {
       continue;
     }

@@ -442,7 +442,7 @@ void ThemeView::handleThemeExport() {
   auto fs = FileSystem::GetInstance();
   if (fs->exists(pathBuffer)) {
     // Theme exists, ask for confirmation
-    MessageBox *mb = MessageBox::Create(*this, "Theme", "Theme already exists", "     Overwrite?", MBBF_YES | MBBF_NO);
+    MessageBox *mb = MessageBox::Create(*this, "Theme", "Theme already exists", "     Overwrite?", MBBF_YES_NO);
 
     DoModal(mb, ModalViewCallback::create<ThemeView, &ThemeView::onConfirmThemeOverwrite>(*this));
   } else {

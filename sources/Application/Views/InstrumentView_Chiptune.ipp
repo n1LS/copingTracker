@@ -9,14 +9,6 @@
 #define inner(x) x.format, x.min, x.max, x.step, x.bigStep
 #define expand(x) inner(chiptune_instrument_ui_t.x)
 
-void InstrumentView::addIndexToLine(uint8_t index, uint8_t line, bool left) {
-  static const char *hexIndexLabels[] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O"};
-
-  staticField_.emplace_back(GUIPoint(left ? 14 : 30, line), hexIndexLabels[index]);
-  staticField_.back().color_ = Theme::View::info;
-  fieldList_.insert(fieldList_.end(), &staticField_.back());
-}
-
 void InstrumentView::fillChiptuneParameters() {
   int i = viewData_->currentInstrumentID_;
   InstrumentBank *bank = viewData_->project_->GetInstrumentBank();

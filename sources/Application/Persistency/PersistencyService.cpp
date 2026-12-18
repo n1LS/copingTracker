@@ -11,6 +11,7 @@
 
 #include "PersistencyService.h"
 #include "../Instruments/SamplePool.h"
+#include "Application/Instruments/SampledInstrument.h"
 #include "PersistenceConstants.h"
 
 #include "Application/Model/UndoJournal.h"
@@ -523,7 +524,30 @@ InstrumentType PersistencyService::DetectInstrumentType(const char *name) {
     }
     reader.Skip();
   }
-  return importedType;
+  if (importedType != IT_ROMPLER) {
+    return importedType;
+  }
+
+  // A "rompler" without a format is one from before the Slicer / Rompler split: one that played a GM instrument
+  // becomes a Rompler (playing that preset read-only), every other one was a sample and becomes a Slicer
+  int gmInstrument = NO_GM_INSTRUMENT;
+  while (reader.NextKey()) {
+    if (reader.KeyIs(JSON_KEY_FORMAT)) {
+      return IT_ROMPLER;
+    }
+    if (!reader.KeyIs(JSON_KEY_VARIABLES) || !reader.BeginObject()) {
+      reader.Skip();
+      continue;
+    }
+    while (reader.NextKey()) {
+      if (reader.KeyIs(Token(Token::SampleInstrumentGMInstrument).c_str())) {
+        gmInstrument = reader.ReadInt();
+      } else {
+        reader.Skip();
+      }
+    }
+  }
+  return (gmInstrument != NO_GM_INSTRUMENT) ? IT_ROMPLER : IT_SLICER;
 }
 
 PersistencyResult PersistencyService::ImportInstrument(I_Instrument *instrument, const char *name) {

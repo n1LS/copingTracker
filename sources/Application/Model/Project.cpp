@@ -11,8 +11,8 @@
 
 #include "Project.h"
 #include "Application/Instruments/CommandList.h"
-#include "Application/Instruments/SampleBaseInstrument.h"
 #include "Application/Instruments/SamplePool.h"
+#include "Application/Instruments/SlicerInstrument/SlicerInstrument.h"
 #include "Application/Persistency/PersistencyService.h"
 #include "Application/Persistency/VariableJson.h"
 #include "Application/Player/SyncMaster.h"
@@ -355,12 +355,17 @@ void Project::Purge() {
 // Returns true if sample is used by at least 1 Sampler instrument
 bool Project::SampleInUse(etl::string<MAX_INSTRUMENT_FILENAME_LENGTH> filename) {
   InstrumentBank *bank = GetInstrumentBank();
+  SamplePool *pool = SamplePool::GetInstance();
+  const uint32_t found = pool->FindSampleIndexByName(filename);
+  if (found >= static_cast<uint32_t>(pool->GetNameListSize())) {
+    return false;
+  }
+  const int sampleIndex = static_cast<int>(found);
 
   for (int i = 0; i < MAX_INSTRUMENT_COUNT; i++) {
     I_Instrument *instrument = bank->GetInstrument(i);
-    if (SampleBaseInstrument *si = AsSampleBased(instrument)) {
-      auto instrSample = si->GetSampleFileName();
-      if (instrSample == filename) {
+    if (SampledInstrument *si = AsSampleBased(instrument)) {
+      if (si->UsesSample(sampleIndex)) {
         return true;
       }
     };
@@ -377,10 +382,12 @@ int Project::PurgeSamples() {
   InstrumentBank *bank = GetInstrumentBank();
   for (int i = 0; i < MAX_INSTRUMENT_COUNT; i++) {
     I_Instrument *instrument = bank->GetInstrument(i);
-    if (SampleBaseInstrument *si = AsSampleBased(instrument)) {
-      int index = si->GetSampleIndex();
-      if (index >= 0)
-        isUsed[index] = true;
+    if (SampledInstrument *si = AsSampleBased(instrument)) {
+      for (int index = 0; index < MAX_SAMPLES; index++) {
+        if (si->UsesSample(index)) {
+          isUsed[index] = true;
+        }
+      }
     };
   }
 
@@ -419,8 +426,8 @@ int Project::PurgeInstruments() {
   for (int i = 0; i < MAX_INSTRUMENT_COUNT; i++) {
     if (!used[i]) {
       I_Instrument *instrument = bank->GetInstrument(i);
-      if (SampleBaseInstrument *sampleInstrument = AsSampleBased(instrument)) {
-        sampleInstrument->AssignSample(NO_SAMPLE);
+      if (SlicerInstrument *slicer = AsSlicer(instrument)) {
+        slicer->AssignSample(NO_SAMPLE);
       }
       // we dont reorder indexes on release so safe to call inside this loop
       bank->releaseInstrument(i);

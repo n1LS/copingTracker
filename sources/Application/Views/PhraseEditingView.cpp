@@ -10,7 +10,7 @@
 #include "Application/Instruments/CommandList.h"
 #include "Application/Instruments/I_Instrument.h"
 #include "Application/Instruments/InstrumentBank.h"
-#include "Application/Instruments/SampleBaseInstrument.h"
+#include "Application/Instruments/SlicerInstrument/SlicerInstrument.h"
 #include "Application/Model/Config.h"
 #include "Application/Model/Scale.h"
 #include "Application/Player/Player.h"
@@ -192,9 +192,9 @@ void PhraseEditingView::changeNote(int step, int sign, bool smallChange) {
   uint8_t sliceLast = 0;
 
   // attempt to get the sample instrument for slice display
-  SampleBaseInstrument *sampleInstrument = AsSampleBased(instrument);
+  SlicerInstrument *sampleInstrument = AsSlicer(instrument);
 
-  // TODO nILS: this should also happen in RomplerInstrument's AffectNote instead of getting special treatmnt here
+  // TODO nILS: this should also happen in SlicerInstrument's AffectNote instead of getting special treatmnt here
   if (sampleInstrument && sampleInstrument->GetSliceNoteRange(sliceFirst, sliceLast)) {
     // Apply the slice range constraints
     int newNote = *c + offset;

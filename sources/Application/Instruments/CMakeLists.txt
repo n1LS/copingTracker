@@ -3,17 +3,17 @@ add_library(application_instruments
   DrumInstrument/DrumInstrument.cpp
   LSDJKitInstrument/LSDJKitInstrument.cpp
   RomplerInstrument/RomplerInstrument.cpp
+  SlicerInstrument/SlicerInstrument.cpp
   StackInstrument/StackInstrument.cpp
   CommandList.cpp
   Filters.cpp
   GMBank.cpp
-  GMBankSource.cpp
   I_Instrument.cpp
   InstrumentBank.cpp
   InstrumentNameVariable.cpp
   MidiInstrument.cpp
   NoneInstrument.cpp
-  SampleBaseInstrument.cpp
+  SampledInstrument.cpp
   SamplePool.cpp
   SampleVariable.cpp
   SoundSource.cpp
@@ -38,6 +38,7 @@ target_include_directories(application_instruments PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/DrumInstrument
   ${CMAKE_CURRENT_SOURCE_DIR}/LSDJKitInstrument
   ${CMAKE_CURRENT_SOURCE_DIR}/RomplerInstrument
+  ${CMAKE_CURRENT_SOURCE_DIR}/SlicerInstrument
   ${CMAKE_CURRENT_SOURCE_DIR}/StackInstrument
 )
 

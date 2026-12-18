@@ -30,3 +30,64 @@ bool GMBank::sampleForNote(uint16_t instrument, uint8_t note, uint8_t velocity, 
 const char *GMBank::nameForPreset(int index) {
   return presets[index].name;
 }
+
+int GMBank::presetCount() {
+  return kGMInstrumentCount;
+}
+
+int GMBank::categoryCount() {
+  return kGMCategoryCount;
+}
+
+const PresetCategory *GMBank::category(int index) {
+  if (index < 0 || index >= kGMCategoryCount) {
+    return nullptr;
+  }
+  return &presetCategories[index];
+}
+
+int GMBank::entryCount() {
+  return kGMSampleEntryCount;
+}
+
+const SampleEntry *GMBank::entry(int index) {
+  if (index < 0 || index >= kGMSampleEntryCount) {
+    return nullptr;
+  }
+  return &sampleEntries[index];
+}
+
+int GMBank::entryIndexForNote(uint16_t instrument, uint8_t note) {
+  if (note >= 128 || instrument >= kGMInstrumentCount) {
+    return -1;
+  }
+  const uint16_t sampleIndex = sampleLookup[instrument][note];
+  return (sampleIndex == 0xffff) ? -1 : sampleIndex;
+}
+
+const int16_t *GMBank::pcm(const SampleEntry *entry) {
+  return entry ? pcmData + entry->pcmOffset : nullptr;
+}
+
+int GMBank::runsForPreset(uint16_t instrument, GMNoteRun *runs, int capacity) {
+  if (instrument >= kGMInstrumentCount) {
+    return 0;
+  }
+  int count = 0;
+  uint16_t previous = 0xffff;
+  for (int note = 0; note < 128; note++) {
+    const uint16_t sampleIndex = sampleLookup[instrument][note];
+    if (sampleIndex != 0xffff) {
+      if (sampleIndex != previous) {
+        if (count < capacity) {
+          runs[count] = {static_cast<uint8_t>(note), static_cast<uint8_t>(note), sampleIndex};
+        }
+        count++;
+      } else if (count <= capacity) {
+        runs[count - 1].high = static_cast<uint8_t>(note);
+      }
+    }
+    previous = sampleIndex;
+  }
+  return count;
+}

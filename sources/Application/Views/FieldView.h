@@ -47,11 +47,15 @@ public:
   // fields, otherwise the labels pile up
   void clearTitleLabels();
 
+protected:
+  void addIndexToLine(uint8_t index, uint8_t line, bool left = false);
+
 private:
   void ensureFocus();
+  // the title labels and index labels of the views (a page has up to 17)
+  etl::vector<UIStaticField, 20> staticField_;
   UIField *focus_ = nullptr;
   UIField *findAdjacentField(bool vertical, int8_t direction);
-  etl::vector<UIStaticField, 8> staticField_;
 
   // On screen keyboard: the field awaiting the modal's result.
   UIField *editingField_ = nullptr;

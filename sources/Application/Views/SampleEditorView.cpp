@@ -942,7 +942,7 @@ void SampleEditorView::confirmOperation(SampleEditOperation operation) {
   confirmLine.append(opName.c_str());
   confirmLine.append("?");
 
-  MessageBox *mb = MessageBox::Create(*this, "Edit", confirmLine.c_str(), "Saved only after Save", MBBF_YES | MBBF_NO);
+  MessageBox *mb = MessageBox::Create(*this, "Edit", confirmLine.c_str(), "Saved only after Save", MBBF_YES_NO);
 
   // Modal cannot properly draw over the waveform gfx area because text
   // drawing doesn't know the area because ClearTextRect() is not yet
@@ -1297,7 +1297,7 @@ void SampleEditorView::attemptSave(bool loadToPool) {
   if (fileExists(filename)) {
     pendingOverwriteLoadToPool_ = loadToPool;
     MessageBox *confirmBox =
-        MessageBox::Create(*this, "Save", "Overwrite existing sample?", filename.c_str(), MBBF_OK | MBBF_CANCEL);
+        MessageBox::Create(*this, "Save", "Overwrite existing sample?", filename.c_str(), MBBF_OK_CANCEL);
     clearWaveformRegion();
     DoModal(confirmBox, ModalViewCallback::create<SampleEditorView, &SampleEditorView::onConfirmOverwriteSave>(*this));
     return;
@@ -1419,7 +1419,7 @@ bool SampleEditorView::loadSampleToPool(const etl::string<MAX_INSTRUMENT_FILENAM
   return true;
 }
 
-SampleBaseInstrument *SampleEditorView::getCurrentSampleInstrument() {
+SampledInstrument *SampleEditorView::getCurrentSampleInstrument() {
   if (!viewData_ || !viewData_->project_) {
     return nullptr;
   }

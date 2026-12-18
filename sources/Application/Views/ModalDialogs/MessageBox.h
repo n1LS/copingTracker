@@ -21,7 +21,18 @@
 #include <Application/AppWindow.h>
 
 // The buttons are shown in this order, from left to right
-enum MessageBoxList { MBL_OK = 0, MBL_YES, MBL_CANCEL, MBL_NO, MBL_STOP, MBL_AUTOSAVE, MBL_PROJECT, MBL_LAST };
+enum MessageBoxList {
+  MBL_OK = 0,
+  MBL_YES,
+  MBL_CANCEL,
+  MBL_NO,
+  MBL_STOP,
+  MBL_AUTOSAVE,
+  MBL_PROJECT,
+  MBL_ALL,
+  MBL_ACTIVE,
+  MBL_LAST
+};
 
 enum MessageBoxButtonFlag {
   MBBF_OK = 0x01,
@@ -30,7 +41,11 @@ enum MessageBoxButtonFlag {
   MBBF_NO = 0x08,
   MBBF_STOP = 0x10,
   MBBF_AUTOSAVE = 0x20,
-  MBBF_PROJECT = 0x40
+  MBBF_PROJECT = 0x40,
+  MBBF_ALL = 0x80,
+  MBBF_ACTIVE = 0x100,
+  MBBF_YES_NO = MBBF_YES | MBBF_NO,
+  MBBF_OK_CANCEL = MBBF_OK | MBBF_CANCEL
 };
 
 class MessageBox : public ModalView {

@@ -32,7 +32,7 @@
 #include "ViewData.h"
 #include <cstddef>
 
-class SampleBaseInstrument;
+class SlicerInstrument;
 
 class InstrumentView : public FieldView, public I_Observer {
 public:
@@ -48,10 +48,9 @@ public:
   void DrawViewChiptune();
   void DrawViewMIDI();
   void DrawViewSample();
-  void DrawViewSample_GMInstrument();
+  void DrawViewRompler();
   void DrawViewStack();
   void DrawViewLSDJKit();
-  void AnimationUpdateSample();
   virtual void AnimationUpdate() override;
   ContextLegend currentContextLegend() const override;
   virtual void OnPlayerUpdate(PlayerEventType, unsigned int) {};
@@ -63,10 +62,10 @@ public:
   virtual void SetFocus(UIField *field) override;
 
 protected:
-  void addIndexToLine(uint8_t index, uint8_t line, bool left = false);
   void warpToNext(int offset);
   void onInstrumentChange();
   void fillRomplerParameters();
+  void fillSlicerParameters();
   void fillMidiParameters();
   void fillChiptuneParameters();
   void fillDrumParameters();
@@ -83,12 +82,11 @@ protected:
   virtual void ConfirmedStop(Token source);
 
 private:
-  void updateSliceCount(SampleBaseInstrument *instrument);
+  void updateSliceCount(SlicerInstrument *instrument);
 
   void onConfirmInstrumentTypeChange(View &view, ModalView &dialog);
   void onConfirmResetInstrument(View &view, ModalView &dialog);
   void onConfirmSampleChange(View &view, ModalView &dialog);
-  void onConfirmGMInstrumentChange(View &view, ModalView &dialog);
   void onConfirmExportOverwrite(View &view, ModalView &dialog);
 
   void AddVolumeRow(int y = SCREEN_HEIGHT - 3);
@@ -110,31 +108,22 @@ private:
   WatchedVariable instrumentType_;
   int lastSampleIndex_;
   bool suppressSampleChangeWarning_;
-  int lastGMInstrument_ = -1; // NO_GM_INSTRUMENT
-  bool suppressGMChangeWarning_ = false;
-  unsigned int scrollStartTime_ = 0;
 
   bool mapVisible_ = false;
 
   // Variables for export confirmation dialog
   I_Instrument *pendingPurgeInstrument_ = nullptr;
-  SampleBaseInstrument *pendingSampleChangeInstrument_ = nullptr;
+  SlicerInstrument *pendingSampleChangeInstrument_ = nullptr;
   int pendingSampleChangeNewIndex_ = -1;
-  SampleBaseInstrument *pendingGMChangeInstrument_ = nullptr;
-  int pendingGMChangeNewValue_ = -1; // NO_GM_INSTRUMENT
   I_Instrument *exportInstrument_ = nullptr;
   etl::string<MAX_INSTRUMENT_NAME_LENGTH> exportName_;
   InstrumentType pendingInstrumentType_ = IT_NONE;
 
-  UIField *gmInputField_ = nullptr;
   UIField *sampleInputField_ = nullptr;
   UIField *loopField_ = nullptr;
   UIField *offsetField_ = nullptr;
   UIField *fromField_ = nullptr;
   UIField *toField_ = nullptr;
-
-  // the GM instrument and the sample are exclusive sources: marks the fields of the one in use as active
-  void setSampleState();
 
   etl::vector<UITabField, 1> typeVarField_;
   etl::vector<UIActionField, 3> persistentActionField_;
@@ -143,7 +132,7 @@ private:
   etl::vector<UIStaticField, 32> staticField_;
   etl::vector<UIHexVarField, 12> hexVarField_;
   etl::vector<UIIntVarOffField, 3> intVarOffField_;
-  etl::vector<UIActionField, 1> sampleActionField_;
+  etl::vector<UIActionField, 2> sampleActionField_;
   etl::vector<UIBitmaskVarField, 3> bitmaskVarField_;
   etl::vector<UITextField<MAX_INSTRUMENT_NAME_LENGTH>, 1> nameTextField_;
   etl::vector<InstrumentNameVariable, 1> nameVariables_;

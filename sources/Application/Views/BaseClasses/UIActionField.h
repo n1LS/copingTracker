@@ -17,7 +17,7 @@
 
 class UIActionField : public UIField, public Observable {
 public:
-  UIActionField(const char *name, unsigned int tocken, GUIPoint &position);
+  UIActionField(const char *name, unsigned int tocken, const GUIPoint &position);
 
   virtual ~UIActionField();
   virtual void Draw(GUIWindow &w, int offset = 0);

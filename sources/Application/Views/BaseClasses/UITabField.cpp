@@ -9,25 +9,6 @@
 #include "UITabField.h"
 #include "Application/AppWindow.h"
 
-namespace {
-// The screen buffer indexes characters with an unsigned column, so drawing
-// outside [0, SCREEN_WIDTH) would wrap around and corrupt memory. These
-// helpers additionally clip to [loX, hiX) so the tab strip never bleeds into
-// the label area (to the left) or past the reserved indicator column (to the
-// right) while it is scrolled.
-void DrawCharClipped(AppWindow &w, int x, int y, char c, int loX, int hiX) {
-  if (x >= loX && x < hiX && x >= 0 && x < SCREEN_WIDTH) {
-    w.DrawChar(x, y, c);
-  }
-}
-
-void DrawStringClipped(AppWindow &w, int x, int y, const char *str, int loX, int hiX) {
-  for (const char *c = str; *c; c++, x++) {
-    DrawCharClipped(w, x, y, *c, loX, hiX);
-  }
-}
-} // namespace
-
 UITabField::UITabField(const char *label, const GUIPoint &position, Variable &variable, const char *const tabs[],
                        int count)
     : UIIntVarField(position, variable, "", 0, count - 1, 1, count - 1), src_(variable) {
@@ -48,9 +29,7 @@ void UITabField::Draw(GUIWindow &window, int offset) {
 
   int index = src_.GetInt();
 
-  w.SetColor(Theme::View::fg);
   w.SetBackgroundColor(backgroundColor_);
-  w.DrawString(position.x_, position.y_, label_);
 
   int tabAreaStart = position.x_ + (int)strlen(label_);
 
@@ -111,15 +90,15 @@ void UITabField::Draw(GUIWindow &window, int offset) {
       w.SetBackgroundColor(backgroundColor_);
       w.SetColor(bg);
 
-      DrawCharClipped(w, x, position.y_, CHAR(char_button_border_left_s), tabAreaStart, maxRight);
-      DrawCharClipped(w, x + 1 + len, position.y_, CHAR(char_button_border_right_s), tabAreaStart, maxRight);
+      w.DrawChar(x, position.y_, CHAR(char_button_border_left_s));
+      w.DrawChar(x + 1 + len, position.y_, CHAR(char_button_border_right_s));
 
       w.SetBackgroundColor(bg);
       w.SetColor(fg);
-      DrawStringClipped(w, x + 1, position.y_, tabs_[t], tabAreaStart, maxRight);
+      w.DrawString(x + 1, position.y_, tabs_[t], font_);
 
       if (cutOnLeft) {
-        DrawCharClipped(w, tabAreaStart, position.y_, CHAR(char_indicator_ellipsis_s), tabAreaStart, maxRight);
+        w.DrawChar(tabAreaStart, position.y_, CHAR(char_indicator_ellipsis_s));
       }
 
       nextSpace = &noSpace;
@@ -128,11 +107,12 @@ void UITabField::Draw(GUIWindow &window, int offset) {
     } else {
       w.SetBackgroundColor(backgroundColor_);
       w.SetColor(Theme::View::Tab::fg(false));
-      DrawStringClipped(w, x, position.y_, *nextSpace, tabAreaStart, maxRight);
-      DrawStringClipped(w, x + 1, position.y_, tabs_[t], tabAreaStart, maxRight);
+      w.DrawString(x, position.y_, *nextSpace);
+
+      w.DrawString(x + 1, position.y_, tabs_[t], font_);
 
       if (cutOnLeft) {
-        DrawCharClipped(w, tabAreaStart, position.y_, CHAR(char_indicator_ellipsis_s), tabAreaStart, maxRight);
+        w.DrawChar(tabAreaStart, position.y_, CHAR(char_indicator_ellipsis_s));
       }
 
       nextSpace = &space;
@@ -152,7 +132,7 @@ void UITabField::Draw(GUIWindow &window, int offset) {
   w.SetColor(Theme::View::fg);
   w.SetBackgroundColor(backgroundColor_);
   for (int fillX = fillStart; fillX < maxRight; fillX++) {
-    DrawCharClipped(w, fillX, position.y_, ' ', tabAreaStart, maxRight);
+    w.DrawChar(fillX, position.y_, ' ');
   }
 
   if (needsScroll) {
@@ -169,6 +149,11 @@ void UITabField::Draw(GUIWindow &window, int offset) {
     w.SetBackgroundColor(backgroundColor_);
     w.DrawChar(SCREEN_WIDTH - 1, position.y_, indicator);
   }
+
+  // draw the label
+  w.SetColor(Theme::View::fg);
+  w.SetBackgroundColor(backgroundColor_);
+  w.DrawString(position.x_, position.y_, label_);
 }
 
 int UITabField::GetFocusOffset() {

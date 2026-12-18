@@ -23,9 +23,15 @@ ListView::~ListView() {
 }
 
 void ListView::OnFocus() {
+  // an ENTER that went down in the view before is not ours
+  enterHeld_ = false;
 }
 
 void ListView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
+  // another button while ENTER is held makes ENTER part of a chord, it does not select
+  if (mask & BM_ENTER) {
+    enterHeld_ = false;
+  }
   if (mask != 0 && mask != BM_ALT) {
     return;
   }
@@ -36,9 +42,21 @@ void ListView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   } else if (newButton == BM_DOWN) {
     HandleDown(page);
   } else if (!page && newButton == BM_ENTER) {
-    HandleEnter();
+    // selects when it is released here (see ButtonUp): the view that is shown next must not get the release of an
+    // ENTER it has not seen pressed, a field there would click on it
+    enterHeld_ = true;
   } else if (!page && newButton == BM_EDIT) {
     HandleEdit();
+  }
+}
+
+void ListView::ButtonUp(ButtonMask button, ButtonMask mask) {
+  if (button != BM_ENTER || !enterHeld_) {
+    return;
+  }
+  enterHeld_ = false;
+  if (mask == 0) {
+    HandleEnter();
   }
 }
 
@@ -104,40 +122,59 @@ void ListView::DrawEmptyState() {
   drawEmptyState();
 }
 
+// UP / DOWN stop at the ends of the list (no wrap around), a page (ALT) moves by the page size and stops there too
 void ListView::HandleUp(bool page) {
-  size_t itemCount = dataSource_->GetItemCount();
+  const size_t itemCount = dataSource_->GetItemCount();
 
   if (itemCount == 0) {
     return;
   }
 
-  if (page) {
-    currentIndex_ = (currentIndex_ >= pageSize_) ? currentIndex_ - pageSize_ : 0;
-  } else {
-    currentIndex_ = (currentIndex_ > 0) ? currentIndex_ - 1 : itemCount - 1;
-  }
-
-  EnsureVisible();
-
-  if (delegate_) {
-    delegate_->OnItemNavigated((int)currentIndex_);
-  }
-
-  isDirty_ = true;
+  const size_t step = page ? pageSize_ : 1;
+  moveTo(findSelectable(currentIndex_ > step ? currentIndex_ - step : 0, false));
 }
 
 void ListView::HandleDown(bool page) {
-  size_t itemCount = dataSource_->GetItemCount();
+  const size_t itemCount = dataSource_->GetItemCount();
 
   if (itemCount == 0) {
     return;
   }
 
-  if (page) {
-    currentIndex_ = (currentIndex_ + pageSize_ < itemCount) ? currentIndex_ + pageSize_ : itemCount - 1;
-  } else {
-    currentIndex_ = (currentIndex_ + 1) % itemCount;
+  const size_t step = page ? pageSize_ : 1;
+  const size_t last = itemCount - 1;
+  moveTo(findSelectable(currentIndex_ + step < last ? currentIndex_ + step : last, true));
+}
+
+size_t ListView::findSelectable(size_t index, bool down) const {
+  const size_t itemCount = dataSource_->GetItemCount();
+  if (index >= itemCount) {
+    return currentIndex_;
   }
+  // in the direction of the move first, then back towards where we came from
+  for (int pass = 0; pass < 2; pass++) {
+    const bool forward = (pass == 0) ? down : !down;
+    for (size_t i = index; i < itemCount; forward ? i++ : i--) {
+      if (i == currentIndex_) {
+        break;
+      }
+      if (dataSource_->IsRowSelectable((int)i)) {
+        return i;
+      }
+      if (!forward && i == 0) {
+        break;
+      }
+    }
+  }
+  return currentIndex_;
+}
+
+void ListView::moveTo(size_t index) {
+  // at an end of the list: nothing moved, nothing to redraw or to tell the delegate
+  if (index == currentIndex_) {
+    return;
+  }
+  currentIndex_ = index;
 
   EnsureVisible();
 
@@ -149,7 +186,7 @@ void ListView::HandleDown(bool page) {
 }
 
 void ListView::HandleEnter() {
-  if (delegate_) {
+  if (delegate_ && dataSource_->IsRowSelectable((int)currentIndex_)) {
     delegate_->OnItemSelected((int)currentIndex_, selectedTab_);
   }
 }
@@ -166,12 +203,26 @@ void ListView::EnsureVisible() {
   } else if (currentIndex_ >= topIndex_ + pageSize_) {
     topIndex_ = currentIndex_ - pageSize_ + 1;
   }
+  // at the top edge the rows above that cannot be selected (a header) are shown with the row
+  if (currentIndex_ == topIndex_) {
+    while (topIndex_ > 0 && currentIndex_ - topIndex_ + 1 < pageSize_ &&
+           !dataSource_->IsRowSelectable((int)topIndex_ - 1)) {
+      topIndex_--;
+    }
+  }
 }
 
 void ListView::SetCurrentIndex(size_t index) {
   size_t itemCount = dataSource_->GetItemCount();
 
   if (itemCount > 0 && index < itemCount) {
+    // a row that cannot be selected moves on to the next one that can
+    while (index < itemCount && !dataSource_->IsRowSelectable((int)index)) {
+      index++;
+    }
+    if (index >= itemCount) {
+      return;
+    }
     currentIndex_ = index;
     EnsureVisible();
     isDirty_ = true;

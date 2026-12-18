@@ -280,3 +280,17 @@ void FieldView::addTitleLabel(const char *title, uint8_t line, bool left) {
 void FieldView::clearTitleLabels() {
   staticField_.clear();
 }
+
+void FieldView::addIndexToLine(uint8_t index, uint8_t line, bool left) {
+  static const char *hexIndexLabels[] = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "A", "B", "C",
+                                         "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O"};
+
+  // same guard as addTitleLabel(): etl doesn't stop at the capacity in release builds
+  if (staticField_.full()) {
+    Trace::Error("FIELDVIEW", "Too many index labels");
+    return;
+  }
+  staticField_.emplace_back(GUIPoint(left ? 14 : 30, line), hexIndexLabels[index]);
+  staticField_.back().color_ = Theme::View::info;
+  fieldList_.insert(fieldList_.end(), &staticField_.back());
+}

@@ -7,6 +7,16 @@
 
 #define CHAR(s) ((s)[0])
 
+// instrument name graphics
+#define gchar_instrument_name_none "\x10"
+#define gchar_instrument_name_lsdj "\x70\x71\x72\x73"
+#define gchar_instrument_name_rmpl "\x74\x75\x76\x77"
+#define gchar_instrument_name_slcr "\x78\x79\x7A\x7B"
+#define gchar_instrument_name_chip "\x7C\x7D\x7E\x7F"
+#define gchar_instrument_name_stck "\x80\x81\x82\x83"
+#define gchar_instrument_name_drum "\x84\x85\x86"
+#define gchar_instrument_name_midi "\x87\x88\x89"
+
 #define char_battery_left_s "\x80"
 
 #define gchar_key_low_off "\x06"

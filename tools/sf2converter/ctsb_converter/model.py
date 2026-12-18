@@ -114,6 +114,15 @@ class PresetInfoOut:
 
 
 @dataclass
+class PresetCategoryOut:
+    """A run of ``count`` consecutive presets starting at ``first``."""
+
+    name: str
+    first: int
+    count: int
+
+
+@dataclass
 class GMBankData:
     """Everything required to emit ``GMBank_data.generated.h``."""
 
@@ -122,3 +131,4 @@ class GMBankData:
     lookup: List[List[int]]  # [instrument][note] -> index into sample_entries
     presets: List[PresetInfoOut]
     instrument_count: int
+    categories: List[PresetCategoryOut] = field(default_factory=list)

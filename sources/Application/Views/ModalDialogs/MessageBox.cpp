@@ -16,7 +16,7 @@
 #include <Application/AppWindow.h>
 #include <new>
 
-static const char *buttonText[MBL_LAST] = {"Ok", "Yes", "Cancel", "No", "Stop", "Autosave", "Project"};
+static const char *buttonText[MBL_LAST] = {"Ok", "Yes", "Cancel", "No", "Stop", "Autosave", "Project", "All", "Active"};
 
 // number of spaces drawn before and after each button text
 static const int kButtonPadding = 1;

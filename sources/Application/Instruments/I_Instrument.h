@@ -16,11 +16,11 @@
 #include "Application/Persistency/Persistent.h"
 #include "Application/Player/TablePlayback.h"
 #include "Application/Utils/fixed.h"
-#include "Application/Utils/stringutils.h"
 #include "Compressor.h"
 #include "Equalizer.h"
 #include "Externals/etl/include/etl/string.h"
 #include "Filters.h"
+#include "Foundation/Constants/GraphicCharacters.h"
 #include "Foundation/Constants/SpecialCharacters.h"
 #include "Foundation/Observable.h"
 #include "Foundation/Variables/VariableContainer.h"
@@ -31,7 +31,7 @@
 #include "LSDJKitInstrument/LSDJKitEngine.h"
 #include "MidiInstrumentTypes.h"
 #include "NoneInstrumentTypes.h"
-#include "RomplerInstrument/RomplerEngine.h"
+#include "SampledEngine.h"
 #include "StackInstrument/StackEngine.h"
 
 #include "System/Console/Trace.h"
@@ -41,13 +41,24 @@ typedef union alignas(4) Voice {
   none_voice_t none;
   chiptune_voice_t chiptune;
   drum_voice_t drum;
-  rompler_voice_t rompler;
+  sampled_voice_t sampled;
   midi_voice_t midi;
   stack_voice_t stack;
   lsdjkit_voice_t lsdj_kit;
 } Voice;
 
-enum InstrumentType : uint8_t { IT_NONE = 0, IT_ROMPLER, IT_CHIPTUNE, IT_DRUM, IT_STACK, IT_LSDJKIT, IT_MIDI, IT_LAST };
+// it's fine to reorder the the instruments, as long as the type names below are reordered accordingly
+enum InstrumentType : uint8_t {
+  IT_NONE = 0,
+  IT_ROMPLER,
+  IT_CHIPTUNE,
+  IT_SLICER,
+  IT_STACK,
+  IT_DRUM,
+  IT_LSDJKIT,
+  IT_MIDI,
+  IT_LAST
+};
 
 // Where an instrument sends its output to, in addition to its channel bus.
 // Effects are single instance and shared by all instruments sending to them.
@@ -61,35 +72,49 @@ static const uint8_t volumeLUT[16] = {0, 1, 4, 9, 16, 27, 41, 58, 79, 103, 130, 
 typedef struct InstrumentTypeName {
   const char *full;
   const char *compact;
+  const char *graphical;
   const char *persistence;
 } InstrumentTypeName;
 
+// in the order of InstrumentType: the tables are indexed by it
 static const InstrumentTypeName InstrumentTypeNames[IT_LAST] = {
-    {.full = "--", .compact = "--", .persistence = "none"},
-    {.full = "Rompler", .compact = "Romp", .persistence = "rompler"},
-    {.full = "Chiptune", .compact = "Chip", .persistence = "chiptune"},
-    {.full = "Drum", .compact = "Drum", .persistence = "drum"},
-    {.full = "Stack", .compact = "Stck", .persistence = "stack"},
-    {.full = char_lsdj_s "Kit", .compact = char_lsdj_s "Kt", .persistence = "lsdj-kit"},
-    {.full = "MIDI", .compact = "MIDI", .persistence = "midi"},
+    {.full = "--", .compact = "--", .graphical = gchar_instrument_name_none, .persistence = "none"},
+    {.full = "Rompler", .compact = "Romp", .graphical = gchar_instrument_name_rmpl, .persistence = "rompler"},
+    {.full = "Chiptune", .compact = "Chip", .graphical = gchar_instrument_name_chip, .persistence = "chiptune"},
+    {.full = "Slicer", .compact = "Slcr", .graphical = gchar_instrument_name_slcr, .persistence = "slicer"},
+    {.full = "Stack", .compact = "Stck", .graphical = gchar_instrument_name_stck, .persistence = "stack"},
+    {.full = "Drum", .compact = "Drum", .graphical = gchar_instrument_name_drum, .persistence = "drum"},
+    {.full = char_lsdj_s "Kit",
+     .compact = char_lsdj_s "Kt",
+     .graphical = gchar_instrument_name_lsdj,
+     .persistence = "lsdj-kit"},
+    {.full = "MIDI", .compact = "MIDI", .graphical = gchar_instrument_name_midi, .persistence = "midi"},
 };
 
 static const char *const LongInstrumentNames[IT_LAST] = {
-    InstrumentTypeNames[IT_NONE].full, InstrumentTypeNames[IT_ROMPLER].full, InstrumentTypeNames[IT_CHIPTUNE].full,
-    InstrumentTypeNames[IT_DRUM].full, InstrumentTypeNames[IT_STACK].full,   InstrumentTypeNames[IT_LSDJKIT].full,
-    InstrumentTypeNames[IT_MIDI].full,
+    InstrumentTypeNames[IT_NONE].full,    InstrumentTypeNames[IT_ROMPLER].full, InstrumentTypeNames[IT_CHIPTUNE].full,
+    InstrumentTypeNames[IT_SLICER].full,  InstrumentTypeNames[IT_STACK].full,   InstrumentTypeNames[IT_DRUM].full,
+    InstrumentTypeNames[IT_LSDJKIT].full, InstrumentTypeNames[IT_MIDI].full,
+};
+
+static const char *const GraphicInstrumentNames[IT_LAST] = {
+    InstrumentTypeNames[IT_NONE].graphical,     InstrumentTypeNames[IT_ROMPLER].graphical,
+    InstrumentTypeNames[IT_CHIPTUNE].graphical, InstrumentTypeNames[IT_SLICER].graphical,
+    InstrumentTypeNames[IT_STACK].graphical,    InstrumentTypeNames[IT_DRUM].graphical,
+    InstrumentTypeNames[IT_LSDJKIT].graphical,  InstrumentTypeNames[IT_MIDI].graphical,
 };
 
 static const char *const CompactInstrumentNames[IT_LAST] = {
     InstrumentTypeNames[IT_NONE].compact,     InstrumentTypeNames[IT_ROMPLER].compact,
-    InstrumentTypeNames[IT_CHIPTUNE].compact, InstrumentTypeNames[IT_DRUM].compact,
-    InstrumentTypeNames[IT_STACK].compact,    InstrumentTypeNames[IT_LSDJKIT].compact,
-    InstrumentTypeNames[IT_MIDI].compact,
+    InstrumentTypeNames[IT_CHIPTUNE].compact, InstrumentTypeNames[IT_SLICER].compact,
+    InstrumentTypeNames[IT_STACK].compact,    InstrumentTypeNames[IT_DRUM].compact,
+    InstrumentTypeNames[IT_LSDJKIT].compact,  InstrumentTypeNames[IT_MIDI].compact,
 };
 
-// the instrument types that play samples (SampleBaseInstrument): the sample, slice and GM bank handling
+// the instrument types that play samples (SampledInstrument): the Slicer (one sample with slices) and the Rompler
+// (up to 8 samples over the keyboard or a GM preset)
 static inline bool IsSampleBasedType(InstrumentType type) {
-  return type == IT_ROMPLER;
+  return type == IT_SLICER || type == IT_ROMPLER;
 }
 
 // The filter, equalizer and compressor settings of an instrument. Plain bytes instead
@@ -388,9 +413,21 @@ public:
   // not one of an instrument: the value is not consumed then. Instrument types with more content extend it.
   virtual bool RestoreKey(JsonReader &reader);
   // after the members of the instrument have been read, RestoreContent does it itself
-  void RestoreFinished();
+  virtual void RestoreFinished();
+
+  // Written as "format" right after the type when above 0: tells a newer layout of an instrument type apart from an
+  // older one that was saved under the same type name (the instrument bank reads it before it creates the instrument)
+  virtual int PersistenceFormat() {
+    return 0;
+  }
 
 protected:
+  // A member of "variables" that is none of the instrument's variables (e.g. one an older version had), false skips
+  // it. Has to consume the value when it returns true.
+  virtual bool RestoreUnknownVariable(JsonReader &reader) {
+    return false;
+  }
+
   // Adds the variables owned by this base class to the instrument's variable
   // list. Must be called from the derived class constructor *body*: the list
   // lives in the derived class, so it isn't constructed yet while this base
