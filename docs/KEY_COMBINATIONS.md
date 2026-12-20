@@ -798,6 +798,21 @@ The bottom tabs are the action tabs of `FileListView` (`SetActionTabs`, selectio
 
 ---
 
+### 5.4 `RomplerEditView` (`Views/RomplerEditView.cpp`)
+
+The Rompler edits the 8 sample slots of a rompler instrument: the waveform of the active slot on top, the slot row, the
+settings of the slot in two columns and the actions (**Load**, **Edit**, **Preset**, **Clear**) below. While `ALT` is
+held the context legend (`RomplerChordsAlt` in `ContextLegends.copingDoc`) is drawn over the bottom rows. Read-only
+presets (GM) can't be cloned.
+
+| Combination | Type | Action |
+|-------------|------|--------|
+| `ALT` held, then `ENTER` | chord | **Clone** the active slot (`onClone`). Says "Read only" on a read-only preset and "Nothing to clone" when the active slot or all other slots are empty. Otherwise the clone modal (`ModalDialogs/RomplerCloneModal.cpp`) opens |
+
+The clone modal picks the target slots and the fields to copy: **Root**, **Finetune**, **Settings** (the sample, loop mode, offset and loop start / end), **Attack**, **Decay**, **Sustain**, **Release** and **Volume**. **Copy** writes the checked fields of the active slot into the target slots (`applyClone`); **Cancel** changes nothing. The range (**Top** / **Bottom**) is never copied. Empty slots can be targets too (they are drawn dimmed). While `ALT` is held the legend is shown (the spot of the map stays empty). `ALT + ENTER` on an empty slot only shows a toast.
+
+---
+
 ## 6. Utility views
 
 ### 6.1 `HelpView` (`Views/HelpView.cpp`)

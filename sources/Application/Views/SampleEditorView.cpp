@@ -650,10 +650,9 @@ void SampleEditorView::drawHelpLegend() {
 
   // right of the markers and the zoom
   DrawString(18, 10, "Play         " char_button_play_s);
-  DrawString(18, 11, "Zoom     " char_button_edit_s "+" char_button_up_s "/" char_button_down_s);
-  DrawString(18, 12, "Move     " char_button_edit_s "+" char_button_left_s "/" char_button_right_s);
-  DrawString(18, 13,
-             "Zero   " char_button_enter_s "+" char_button_edit_s "+" char_button_left_s "/" char_button_right_s);
+  DrawString(18, 11, "Zoom      " char_button_edit_s "+" char_button_up_s char_button_down_s);
+  DrawString(18, 12, "Move      " char_button_edit_s "+" char_button_left_s char_button_right_s);
+  DrawString(18, 13, "Zero    " char_button_enter_s "+" char_button_edit_s "+" char_button_left_s char_button_right_s);
   DrawString(18, 14, "Exit       " char_button_nav_s "+" char_button_left_s);
 }
 

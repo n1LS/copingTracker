@@ -16,10 +16,13 @@
 #include "Application/Model/Project.h"
 #include "Application/Persistency/PersistenceConstants.h"
 #include "Application/Player/Player.h"
+#include "Application/Utils/ContextLegend.generated.h"
 #include "Application/Utils/char.h"
 #include "Application/Views/ModalDialogs/MessageBox.h"
+#include "Application/Views/ModalDialogs/RomplerCloneModal.h"
 #include "Application/Views/SampleEditorView.h"
 #include "Application/Views/SampleImportView.h"
+#include "Application/Views/ToastView.h"
 #include "Foundation/Constants/SpecialCharacters.h"
 #include "System/FileSystem/FileSystem.h"
 #include <algorithm>
@@ -296,8 +299,8 @@ void RomplerEditView::buildFieldLayout() {
   // rows, left column: fine tune, root, top, bottom, "Volume" label, attack, decay, volume
   //                    right column: loop, offset, start, end, -, sustain, release
   position = GUIPoint(LeftColumn, FirstFieldRow);
-  intVarField_.emplace_back(position, fineVar_, "Fine   :%3d", -50, 50, 1, 10);
-  styled(intVarField_.back(), sample);
+  rootField_.emplace_back(position, rootVar_, "Root    :%-3.3s", 0, 0x7F, 1, 0x0C);
+  styled(rootField_.back(), sample);
   addIndexToLine(5, position.y_, true);
 
   position = GUIPoint(RightColumn, FirstFieldRow);
@@ -306,8 +309,8 @@ void RomplerEditView::buildFieldLayout() {
   addIndexToLine(6, position.y_);
 
   position = GUIPoint(LeftColumn, FirstFieldRow + 1);
-  rootField_.emplace_back(position, rootVar_, "Root   :%-3.3s", 0, 0x7F, 1, 0x0C);
-  styled(rootField_.back(), sample);
+  rangeField_.emplace_back(position, highVar_, "Top     :%-3.3s");
+  styled(rangeField_.back(), sample);
   addIndexToLine(7, position.y_, true);
 
   position = GUIPoint(RightColumn, FirstFieldRow + 1);
@@ -316,7 +319,7 @@ void RomplerEditView::buildFieldLayout() {
   addIndexToLine(8, position.y_);
 
   position = GUIPoint(LeftColumn, FirstFieldRow + 2);
-  rangeField_.emplace_back(position, highVar_, "Top    :%-3.3s");
+  rangeField_.emplace_back(position, lowVar_, "Bottom  :%-3.3s");
   styled(rangeField_.back(), sample);
   addIndexToLine(9, position.y_, true);
 
@@ -326,8 +329,8 @@ void RomplerEditView::buildFieldLayout() {
   addIndexToLine(10, position.y_);
 
   position = GUIPoint(LeftColumn, FirstFieldRow + 3);
-  rangeField_.emplace_back(position, lowVar_, "Bottom :%-3.3s");
-  styled(rangeField_.back(), sample);
+  intVarField_.emplace_back(position, fineVar_, "Finetune:%3d", -50, 50, 1, 10);
+  styled(intVarField_.back(), sample);
   addIndexToLine(11, position.y_, true);
 
   position = GUIPoint(RightColumn, FirstFieldRow + 3);
@@ -338,7 +341,7 @@ void RomplerEditView::buildFieldLayout() {
   // FirstFieldRow + 4: the "Volume" label, drawn in drawLabels()
 
   position = GUIPoint(LeftColumn, FirstFieldRow + 5);
-  intVarField_.emplace_back(position, attackVar_, "Attack : %2.2X", 0, 0xFF, 1, 0x10);
+  intVarField_.emplace_back(position, attackVar_, "Attack  : %2.2X", 0, 0xFF, 1, 0x10);
   styled(intVarField_.back(), Theme::SemanticColors::volume);
   addIndexToLine(13, position.y_, true);
 
@@ -348,7 +351,7 @@ void RomplerEditView::buildFieldLayout() {
   addIndexToLine(14, position.y_);
 
   position = GUIPoint(LeftColumn, FirstFieldRow + 6);
-  intVarField_.emplace_back(position, decayVar_, "Decay  : %2.2X", 0, 0xFF, 1, 0x10);
+  intVarField_.emplace_back(position, decayVar_, "Decay   : %2.2X", 0, 0xFF, 1, 0x10);
   styled(intVarField_.back(), Theme::SemanticColors::volume);
   addIndexToLine(15, position.y_, true);
 
@@ -358,7 +361,7 @@ void RomplerEditView::buildFieldLayout() {
   addIndexToLine(16, position.y_);
 
   position = GUIPoint(LeftColumn, FirstFieldRow + 7);
-  intVarField_.emplace_back(position, volumeVar_, "Volume : %2.2X", 0, 0xFF, 1, 0x10);
+  intVarField_.emplace_back(position, volumeVar_, "Volume  : %2.2X", 0, 0xFF, 1, 0x10);
   styled(intVarField_.back(), Theme::SemanticColors::volume);
   addIndexToLine(17, position.y_, true);
 
@@ -546,6 +549,86 @@ void RomplerEditView::MessageCallback(View &v, ModalView &) {
   static_cast<RomplerEditView &>(v).clearAfterModal(v);
 }
 
+// ALT + ENTER: the settings of the active slot go to other slots, the modal picks the slots and the fields
+bool RomplerEditView::onClone() {
+  if (!instrument_ || instrument_->IsReadOnly()) {
+    ToastView::GetInstance()->Show("Read only", &ttInfo, ToastDuration::regular);
+    return false;
+  }
+  const uint8_t source = activeSlot();
+  if (!instrument_->IsSlotUsed(source)) {
+    ToastView::GetInstance()->Show("Nothing to clone", &ttInfo, ToastDuration::regular);
+    return false;
+  }
+
+  RomplerCloneModal *modal = RomplerCloneModal::Create(*this, instrument_, source);
+  showModal(modal, ModalViewCallback::create<&RomplerEditView::CloneCallback>());
+  return true;
+}
+
+void RomplerEditView::CloneCallback(View &v, ModalView &dialog) {
+  auto &self = static_cast<RomplerEditView &>(v);
+  self.clearAfterModal(v);
+  if (dialog.GetReturnCode() != RomplerCloneModal::RCM_COPY) {
+    return;
+  }
+  auto &modal = static_cast<RomplerCloneModal &>(dialog);
+  self.applyClone(modal.GetTargetMask(), modal.GetFieldMask());
+}
+
+// the checked fields of the active slot are copied into the target slots, the range and the sample never are
+void RomplerEditView::applyClone(uint8_t targets, uint8_t fields) {
+  if (!instrument_ || instrument_->IsReadOnly()) {
+    return;
+  }
+  const uint8_t source = activeSlot();
+  const rompler_slot_t src = instrument_->GetSlot(source);
+
+  for (uint8_t t = 0; t < RomplerInstrument::SlotCount; t++) {
+    if (t == source || !(targets & (1 << t))) {
+      continue;
+    }
+    rompler_slot_t s = instrument_->GetSlot(t);
+    if (fields & RomplerCloneModal::F_ROOT) {
+      s.rootNote = src.rootNote;
+    }
+    if (fields & RomplerCloneModal::F_FINETUNE) {
+      s.fineTune = src.fineTune;
+    }
+    if (fields & RomplerCloneModal::F_SETTINGS) {
+      // the sample with how it is played, the offsets are clamped to the sample by UpdateSlot
+      s.sample = src.sample;
+      s.gmEntry = src.gmEntry;
+      s.loopMode = src.loopMode;
+      s.offset = src.offset;
+      s.loopStart = src.loopStart;
+      s.loopEnd = src.loopEnd;
+    }
+    if (fields & RomplerCloneModal::F_ATTACK) {
+      s.attack = src.attack;
+    }
+    if (fields & RomplerCloneModal::F_DECAY) {
+      s.decay = src.decay;
+    }
+    if (fields & RomplerCloneModal::F_SUSTAIN) {
+      s.sustain = src.sustain;
+    }
+    if (fields & RomplerCloneModal::F_RELEASE) {
+      s.release = src.release;
+    }
+    if (fields & RomplerCloneModal::F_VOLUME) {
+      s.volume = src.volume;
+    }
+    instrument_->UpdateSlot(t, s);
+  }
+
+  // the edited slot itself is unchanged, its fields are read back as they are
+  loadSlotVariables();
+  isDirty_ = true;
+  ((AppWindow &)w_).SetDirty();
+  ToastView::GetInstance()->Show("Copied", &ttSuccess, ToastDuration::regular);
+}
+
 void RomplerEditView::onLoad() {
   if (!instrument_) {
     return;
@@ -682,6 +765,13 @@ void RomplerEditView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
     return;
   }
 
+  // ALT + ENTER: clone the active slot
+  if (IsChord(newButton, mask, BM_ENTER, BM_ALT)) {
+    // when no dialog opened the release of ENTER must not reach the field below (it would open the import)
+    swallowEnterUp_ = !onClone();
+    return;
+  }
+
   // on the slot row LEFT / RIGHT pick the slot
   if (GetFocus() == &slotField_ && mask == 0 && (newButton == BM_LEFT || newButton == BM_RIGHT)) {
     slotField_.Step(newButton == BM_RIGHT ? +1 : -1);
@@ -692,11 +782,23 @@ void RomplerEditView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
 }
 
 void RomplerEditView::ButtonUp(ButtonMask button, ButtonMask mask) {
+  if (swallowEnterUp_ && button == BM_ENTER) {
+    swallowEnterUp_ = false;
+    return;
+  }
   if (playKeyHeld_ && button == BM_PLAY) {
     playKeyHeld_ = false;
     stopPreview();
   }
   FieldView::ButtonUp(button, mask);
+}
+
+ContextLegend RomplerEditView::currentContextLegend() const {
+  // a single button that is down (not an arrow): the chords that can follow
+  if (chordHintButtons() == BM_ALT) {
+    return ContextLegend::RomplerChordsAlt;
+  }
+  return ContextLegend::None;
 }
 
 void RomplerEditView::startPreview() {
@@ -828,7 +930,7 @@ void RomplerEditView::drawLabels() {
   DrawString(LeftColumn, FirstFieldRow + 4, "Volume");
 
   SetColor(Theme::View::inactive);
-  DrawString(22, LegendRow, "Zoom " char_button_edit_s "+" char_button_up_s "/" char_button_down_s);
+  DrawString(23, LegendRow, "Zoom " char_button_edit_s "+" char_button_up_s char_button_down_s);
 }
 
 void RomplerEditView::DrawView() {
@@ -852,6 +954,15 @@ void RomplerEditView::DrawView() {
     }
   } else {
     FieldView::Redraw();
+    // ALT held: the legend over the bottom rows, drawn after the fields so it is not overwritten
+    if (drawContextLegendInfoArea()) {
+      // the spot of the map next to the legend stays black
+      SetColor(Theme::View::fg);
+      SetBackgroundColor(Theme::View::bg);
+      for (int y = SCREEN_HEIGHT - 5; y < SCREEN_HEIGHT; y++) {
+        DrawString(0, y, "     ");
+      }
+    }
   }
 
   // the waveform last: everything else is flushed first, so the text can't overwrite the graphics

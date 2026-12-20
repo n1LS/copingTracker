@@ -72,6 +72,8 @@ public:
   void LoseFocus() override;
   void AnimationUpdate() override;
   void Update(Observable &o, I_ObservableData *d) override;
+  // ALT held: the legend of the chords that can follow
+  ContextLegend currentContextLegend() const override;
 
 protected:
   void ConfirmedStop(Token source) override;
@@ -80,6 +82,7 @@ private:
   static void LoadConfirmCallback(View &v, ModalView &dialog);
   static void ClearCallback(View &v, ModalView &dialog);
   static void MessageCallback(View &v, ModalView &dialog);
+  static void CloneCallback(View &v, ModalView &dialog);
 
   RomplerInstrument *currentInstrument();
   uint8_t activeSlot();
@@ -95,6 +98,9 @@ private:
   void goToImport();
   void onClear();
   void onPreset();
+  // ALT + ENTER: clone the settings of the active slot into other slots
+  bool onClone(); // false when no dialog opened
+  void applyClone(uint8_t targets, uint8_t fields);
   bool showSampleEditor();
   void showModal(ModalView *modal, ModalViewCallback callback);
   void clearAfterModal(View &view);
@@ -140,6 +146,7 @@ private:
   bool initialDraw_;
   bool hadModal_;
   bool playKeyHeld_;
+  bool swallowEnterUp_ = false; // the release of the ENTER of ALT + ENTER is not for the field
   bool previewActive_;
 };
 

@@ -144,5 +144,5 @@ void DeleteProjectConfirmModal::DrawView() {
   DrawChar(x - 1, buttonY, char_button_left(enterDown_));
   DrawChar(x + len, buttonY, char_button_right(enterDown_));
 
-  focusRect_ = GUIRect(x - 1 + left_, buttonY + top_, len + 2, 1);
+  focusRect_ = GUIRect(x + left_, buttonY + top_, len, 1);
 }

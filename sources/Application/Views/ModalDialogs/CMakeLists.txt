@@ -9,6 +9,7 @@ add_library(application_views_modaldialogs
   TextInputModal.cpp
   WizardModal.cpp
   GeneratorWizardModal.cpp
+  RomplerCloneModal.cpp
 )
 
 target_link_libraries(application_views_modaldialogs PUBLIC

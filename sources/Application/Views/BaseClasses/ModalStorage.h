@@ -16,6 +16,7 @@
 #include "Application/Views/ModalDialogs/GeneratorWizardModal.h"
 #include "Application/Views/ModalDialogs/MessageBox.h"
 #include "Application/Views/ModalDialogs/RenderProgressModal.h"
+#include "Application/Views/ModalDialogs/RomplerCloneModal.h"
 #include "Application/Views/ModalDialogs/SampleEditProgressModal.h"
 #include "Application/Views/ModalDialogs/TextInputModal.h"
 #include "System/Console/Trace.h"
@@ -34,8 +35,8 @@ public:
   static constexpr size_t kSlots = 3;
   static constexpr size_t kSlotBytes =
       std::max({sizeof(MessageBox), sizeof(FullScreenBox), sizeof(CommandView), sizeof(DeleteProjectConfirmModal),
-                sizeof(GeneratorWizardModal), sizeof(RenderProgressModal), sizeof(SampleEditProgressModal),
-                sizeof(TextInputModal)});
+                sizeof(GeneratorWizardModal), sizeof(RenderProgressModal), sizeof(RomplerCloneModal),
+                sizeof(SampleEditProgressModal), sizeof(TextInputModal)});
 
   using Slots = ModalSlots<kSlots, kSlotBytes>;
 
