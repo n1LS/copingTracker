@@ -32,8 +32,8 @@ enum MixerServiceMode {
 // bus 0-7 are the song channels, 8 the file streamer
 #define DELAY_MIX_BUS 9
 
-// Render load: the time core1 needs to produce one slice of audio, as per mille
-// of the time that slice takes to play. At 1000 the render is as slow as
+// Render load: the time core1 needs to produce one block of audio, as per mille
+// of the time that block takes to play. At 1000 the render is as slow as
 // playback, so the next buffer arrives late and the DMA plays silence.
 constexpr uint32_t RENDER_LOAD_WARNING = 80;  // amber from here
 constexpr uint32_t RENDER_LOAD_CRITICAL = 95; // red from here
@@ -53,8 +53,8 @@ constexpr uint32_t RenderLoadPercent(uint32_t elapsedUs, uint32_t samples) {
   return (elapsedUs * (SAMPLE_RATE_HZ / 100)) / (samples * 100);
 }
 // some test cases
-static_assert(RenderLoadPercent(10000, 918) == 48, "10ms of a 20.8ms slice is 48%");
-static_assert(RenderLoadPercent(20816, 918) == 99, "a render as long as the slice is ~100%");
+static_assert(RenderLoadPercent(10000, 918) == 48, "10ms of a 20.8ms block is 48%");
+static_assert(RenderLoadPercent(20816, 918) == 99, "a render as long as the block is ~100%");
 
 class MixerService : public T_Singleton<MixerService>, public Observable, public I_Observer, public CommandExecuter {
 
@@ -115,6 +115,7 @@ protected:
 
 private:
   bool configureRenderPaths();
+  void renderBlock();
   void updateRenderLoad(uint32_t startUs);
 
   volatile uint32_t loadPeak_ = 0;

@@ -31,8 +31,12 @@ public:
     name_ = name;
   };
 
+  // Peak level of the last AUDIO_BLOCK_SAMPLES samples rendered. A mixer renders
+  // in segments of any length, so the peak is collected until a block's worth
+  // of samples went through and then published. Reading does not change
+  // anything, any number of views can read it.
   stereosample GetMixerLevels() {
-    return peakMixerLevel_;
+    return (stereosample)levelL_ << 16 | (stereosample)levelR_;
   }
   void AddModule(AudioModule &module);
   void RemoveModule(AudioModule &module);
@@ -52,9 +56,13 @@ private:
   static constexpr size_t MaxModules = 10;
   etl::vector<AudioModule *, MaxModules> modules_;
 
-  // hold the avg volume of a buffer worth of samples for each audiomodule in
-  // the mix
-  stereosample peakMixerLevel_ = 0;
+  // peak level (integer sample domain): collected for the current window,
+  // published as level when the window is complete
+  uint16_t windowPeakL_ = 0;
+  uint16_t windowPeakR_ = 0;
+  int windowSamples_ = 0;
+  volatile uint16_t levelL_ = 0;
+  volatile uint16_t levelR_ = 0;
 
 #ifdef __PICO__
   __attribute__((section(".DTCMRAM")))

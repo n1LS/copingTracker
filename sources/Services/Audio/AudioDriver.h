@@ -14,10 +14,14 @@
 
 #include "AudioSettings.h"
 #include "Foundation/Observable.h"
+#include "config/AudioConstants.h"
 
-#define SOUND_BUFFER_COUNT 2
-#define SOUND_BUFFER_MAX 7500
-#define MAX_SAMPLE_COUNT 1875
+// A block is short (AUDIO_BLOCK_SAMPLES, ~11.6ms), so the Pico keeps a few of
+// them queued ahead of the one the DMA is playing to absorb a block that
+// contains a sequencer tick and takes longer to render than the others.
+#define SOUND_BUFFER_COUNT 4
+#define MAX_SAMPLE_COUNT AUDIO_BLOCK_SAMPLES
+#define SOUND_BUFFER_MAX (MAX_SAMPLE_COUNT * 2 * 2)
 
 struct AudioBufferData {
   int size_;
@@ -42,13 +46,10 @@ public:
 
 public:
   // poolSize/pool let a subclass use a deeper render-ahead pool than the
-  // Pico's DMA-double-buffering-driven default of SOUND_BUFFER_COUNT (2).
-  // SOUND_BUFFER_COUNT is a Pico DMA constraint (it only ever needs to be one
-  // buffer ahead of the one currently playing), not a general scheduling
-  // limit - drivers whose physical callback/fragment size can exceed one
-  // tempo slice (e.g. HostAudioDriver with large SDL fragments) need more
-  // slots so the tick/render cadence (see onAudioBufferTick()) never has to
-  // wait on pool depth.
+  // Pico's default of SOUND_BUFFER_COUNT. Drivers whose physical
+  // callback/fragment size can exceed one block (e.g. HostAudioDriver with
+  // large SDL fragments) need more slots so the tick/render cadence (see
+  // onAudioBufferTick()) never has to wait on pool depth.
   AudioDriver(AudioSettings &settings, AudioBufferData *pool, int poolSize);
   virtual ~AudioDriver();
 

@@ -35,7 +35,13 @@ public:
 
   //       virtual void SetMasterVolume(int vol)=0 ;
 
-  virtual void Trigger() = 0;
+  // One block of audio is rendered in segments, so a sequencer tick can fall
+  // between two samples of it: BeginBlock(), then RenderSegment() as often as
+  // needed (at most MAX_SAMPLE_COUNT samples in all), then EndBlock() hands the
+  // block to the driver.
+  virtual void BeginBlock() = 0;
+  virtual void RenderSegment(int samples) = 0;
+  virtual void EndBlock() = 0;
 
   virtual int GetPlayedBufferPercentage() = 0;
 
@@ -46,14 +52,5 @@ public:
   virtual int GetAudioPreBufferCount() = 0;
 
   virtual double GetStreamTime() = 0;
-
-protected:
-  // write here the part that gets the float sample size
-  // and computes accumulated integer count
-
-  int getPlaySampleCount();
-
-private:
-  float sampleOffset_;
 };
 #endif

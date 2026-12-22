@@ -69,16 +69,12 @@ void AudioThread() {
 }
 
 void picoTrackerAudioDriver::BufferNeeded() {
-  // This pair fires once per playback slice, i.e. once per
-  // AudioOutDriver::Trigger() render of exactly getPlaySampleCount() samples
-  // (the tempo-dependent slice size from SyncMaster, e.g. ~918 samples at 120
-  // BPM). It is intentionally decoupled from any physical audio buffer/DMA
-  // fragment size: core1_audio (see OnChunkDone()/InitDriver()) only throttles
-  // how far ahead of playback we're allowed to render, it does not determine
-  // how much is rendered per tick. onAudioBufferTick() flushes MIDI, then
-  // OnNewBufferNeeded() advances the sequencer and renders the next slice via
-  // AudioMixer::Render(). Both are keyed off the same tempo-slice quantum, so
-  // sequencer/MIDI timing tracks tempo regardless of buffer/fragment size.
+  // This pair fires once per block of AUDIO_BLOCK_SAMPLES samples, a constant
+  // independent of the tempo. onAudioBufferTick() flushes MIDI, then
+  // OnNewBufferNeeded() renders the next block via MixerService::renderBlock(),
+  // which runs the sequencer ticks at their sample accurate positions inside
+  // the block. core1_audio (see OnChunkDone()/InitDriver()) only throttles how
+  // far ahead of playback we're allowed to render.
   // TODO: This could (should?) go into the main thread. If done tho, we get a
   // deadlock in malloc mutex due to malloc being called from core1 and isr
   // simultaneously

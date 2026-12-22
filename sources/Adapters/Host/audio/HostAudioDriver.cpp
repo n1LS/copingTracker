@@ -95,7 +95,7 @@ bool HostAudioDriver::StartDriver() {
 
   // Kick off the render thread with HOST_POOL_SIZE - 1 permits, matching
   // picoTrackerAudioDriver's sem_init/sem_release sequence: this lets the
-  // producer render that many slices ahead of the very first callback before
+  // producer render that many blocks ahead of the very first callback before
   // it has to wait for playback to free a slot.
   {
     std::lock_guard<std::mutex> lock(slotMutex_);
@@ -150,19 +150,15 @@ void HostAudioDriver::SDLAudioCallback(void *userdata, uint8_t *stream, int len)
   }
 }
 
-// Runs on a dedicated thread and renders one playback slice at a time, ahead
-// of when the SDL callback needs it - analogous to AudioThread() on core1 for
-// the Pico. freeSlots_ is purely a render-ahead throttle (don't get more than
-// HOST_POOL_SIZE-1 slices ahead of playback); it does not determine how
-// much audio is produced per tick. Each iteration below fires exactly one
-// onAudioBufferTick()/OnNewBufferNeeded() pair, which together flush MIDI and
-// render exactly getPlaySampleCount() samples (the tempo-dependent slice size
-// from SyncMaster) via AudioOutDriver::Trigger()/AudioMixer::Render(). This
-// tempo-slice quantum is the actual scheduling clock, and it is completely
-// independent of the SDL fragment size (desired.samples) and of
-// HOST_POOL_SIZE/pool depth - those only affect how far ahead we render
-// and how many samples FillAudioBuffer() copies out per callback, never how
-// much is rendered per tick.
+// Runs on a dedicated thread and renders one block (AUDIO_BLOCK_SAMPLES) at a
+// time, ahead of when the SDL callback needs it - analogous to AudioThread() on
+// core1 for the Pico. freeSlots_ is purely a render-ahead throttle (don't get
+// more than HOST_POOL_SIZE-1 blocks ahead of playback). Each iteration below
+// fires exactly one onAudioBufferTick()/OnNewBufferNeeded() pair, which together
+// flush MIDI and render one block via MixerService::renderBlock(), which runs
+// the sequencer ticks at their sample accurate positions inside the block. The
+// block size is a constant, independent of the tempo, of the SDL fragment size
+// (desired.samples) and of HOST_POOL_SIZE.
 void HostAudioDriver::ProducerLoop() {
   constexpr int kTargetQueuedSamples = 1024; // 23 ms latency @ 44.1 kHz
 
@@ -222,7 +218,7 @@ void HostAudioDriver::FillAudioBuffer(uint8_t *stream, int len) {
         hasData_ = false;
       }
 
-      // Free slot consumed: let the producer render the next slice.
+      // Free slot consumed: let the producer render the next block.
       {
         std::lock_guard<std::mutex> slotLock(slotMutex_);
         if (freeSlots_ < HOST_POOL_SIZE - 1) {
@@ -239,9 +235,8 @@ void HostAudioDriver::FillAudioBuffer(uint8_t *stream, int len) {
   samples_played_ += newSamples;
 
   // The producer also waits for queuedSamples_ to drop below its target, which
-  // happens in the middle of a slice. Wake it on every callback, not only when
-  // a slice was fully consumed: slices get longer than the target below
-  // ~108 BPM, and waking only at slice boundaries let the queue run dry.
+  // happens in the middle of a block. Wake it on every callback, not only when
+  // a block was fully consumed, so the queue can't run dry.
   // Taking slotMutex_ makes sure the wake can't slip in between the
   // producer's predicate check and its wait.
   {
