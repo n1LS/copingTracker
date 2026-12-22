@@ -38,7 +38,7 @@
 
 // number of frames a view transition (push, center reveal and collapse) takes, override with -DVIEW_TRANSITION_FRAMES=n
 #ifndef VIEW_TRANSITION_FRAMES
-#define VIEW_TRANSITION_FRAMES 10
+#define VIEW_TRANSITION_FRAMES 4
 #endif
 static_assert(VIEW_TRANSITION_FRAMES >= 1, "VIEW_TRANSITION_FRAMES must be at least 1");
 
