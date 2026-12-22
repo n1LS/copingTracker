@@ -162,16 +162,25 @@ void HostGUIWindowImp::Flush() {
   if (!renderer_ || !texture_)
     return;
 
+  // Animated focus highlight, in 3 steps around the regular text rasterization:
+  // begin/erase before it, draw after it. The pulse glow
+  // (chargfx_draw_focus_rect) is disabled for now.
+  if (_window) {
+    const GUIRect r = _window->GetFocusRect();
+    if (_window->ConsumeFocusRectSnap()) {
+      chargfx_snap_focus_highlight();
+    }
+    chargfx_begin_focus_highlight(r.Left(), r.Top(), r.Width(), r.Height());
+  }
+  chargfx_erase_focus_highlight();
+
   // Rasterize the changed text cells from the text screen into the pixel
   // buffer. RasterizeChar() only runs through these draw helpers, so without
   // this call text would never make it to the SDL texture.
   chargfx_draw_changed();
 
-  // 2nd render pass for the focus rect (pulse effect), matching the PICO
-  // implementation in picoTrackerGUIWindowImp::Flush().
   if (_window) {
-    const GUIRect rect = _window->GetFocusRect();
-    chargfx_draw_focus_rect(rect.Left(), rect.Top(), rect.Width(), rect.Height());
+    chargfx_draw_focus_highlight();
   }
 
   uint32_t *pixels = chargfx_get_pixel_buffer();

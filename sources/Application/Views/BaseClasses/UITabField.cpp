@@ -90,8 +90,8 @@ void UITabField::Draw(GUIWindow &window, int offset) {
       w.SetBackgroundColor(backgroundColor_);
       w.SetColor(bg);
 
-      w.DrawChar(x, position.y_, CHAR(char_button_border_left_s));
-      w.DrawChar(x + 1 + len, position.y_, CHAR(char_button_border_right_s));
+      w.DrawChar(x, position.y_, CHAR(char_block_left_s));
+      w.DrawChar(x + 1 + len, position.y_, CHAR(char_block_right_s));
 
       w.SetBackgroundColor(bg);
       w.SetColor(fg);
@@ -102,8 +102,8 @@ void UITabField::Draw(GUIWindow &window, int offset) {
       }
 
       nextSpace = &noSpace;
-      focusWidth_ = len + 2;
-      focusPosition_ = x;
+      focusWidth_ = len;
+      focusPosition_ = x + 1;
     } else {
       w.SetBackgroundColor(backgroundColor_);
       w.SetColor(Theme::View::Tab::fg(false));

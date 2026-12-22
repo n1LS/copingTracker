@@ -59,10 +59,10 @@ void UIIntField::ProcessArrow(ButtonMask mask) {
       break;
     default:
       break;
-  };
+  }
   if (value < min_) {
     value = min_;
-  };
+  }
   if (value > max_) {
     value = max_;
   }

@@ -7,9 +7,11 @@
  */
 
 #include "chargfx_host.h"
+#include "Foundation/Types/FocusHighlightAnimator.h"
 #include "Foundation/Types/GraphicTypes.h"
 #include "font.generated.h"
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 
 static Color screen_bg_color = BLACK;
@@ -227,6 +229,10 @@ void chargfx_draw_screen() {
   memset(changed, false, sizeof(changed));
 }
 
+static bool cap_suppressed[CHARGFX_TEXT_HEIGHT * CHARGFX_TEXT_WIDTH] = {false};
+static FocusHighlightAnimator highlight(CHARGFX_CHAR_WIDTH, CHARGFX_CHAR_HEIGHT, CHARGFX_TEXT_WIDTH,
+                                        CHARGFX_TEXT_HEIGHT);
+
 void chargfx_draw_changed() {
   for (int y = 0; y < CHARGFX_TEXT_HEIGHT; ++y) {
     for (int x = 0; x < CHARGFX_TEXT_WIDTH; ++x) {
@@ -235,16 +241,24 @@ void chargfx_draw_changed() {
       if (!changed[idx])
         continue;
 
+      if (highlight.IsHeld(x, y))
+        continue; // the highlight draws these, flag stays for when they're released
+
       ScreenCharacter ch = screen[idx];
       uint8_t color_byte = colors[idx];
       uint8_t fg = (color_byte >> 4) & 0x0F;
       uint8_t bg = color_byte & 0x0F;
       int pixel_x = x * CHARGFX_CHAR_WIDTH;
       int pixel_y = y * CHARGFX_CHAR_HEIGHT;
+      if (highlight.SuppressCap(x, y, ch)) {
+        // focus cap before the highlight arrived: plain background, drawn for real once it's there
+        cap_suppressed[idx] = true;
+        ch.word = ' ';
+      }
       RasterizeChar(ch, fg, bg, pixel_x, pixel_y);
+      changed[idx] = false;
     }
   }
-  memset(changed, false, sizeof(changed));
 }
 
 void chargfx_draw_focus_rect(uint8_t x, uint8_t y, uint8_t width, uint8_t height) {
@@ -281,6 +295,117 @@ void chargfx_draw_focus_rect(uint8_t x, uint8_t y, uint8_t width, uint8_t height
       RasterizeCharWithPulse(ch, fg, bg, pixel_x, pixel_y, pulse);
     }
   }
+}
+
+// ---- animated focus highlight ---------------------------------------------
+
+static uint32_t now_ms() {
+  using namespace std::chrono;
+  return (uint32_t)duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+}
+
+static bool highlight_drawn = false;
+static int drawn_x0, drawn_y0, drawn_x1, drawn_y1;
+
+// Pixels that were under the highlight last frame, saved at the same buffer
+// coordinates, so erasing restores exactly what the highlight overdrew (including
+// held cells, which the regular pass deliberately doesn't repaint).
+static uint32_t highlight_backup[CHARGFX_SCREEN_HEIGHT * CHARGFX_SCREEN_WIDTH];
+
+void chargfx_set_focus_highlight_duration_ms(uint32_t ms) {
+  highlight.SetDurationMs(ms);
+}
+
+void chargfx_erase_focus_highlight() {
+  if (!highlight_drawn) {
+    return;
+  }
+  for (int py = drawn_y0; py < drawn_y1; ++py) {
+    memcpy(&pixel_buffer[py * CHARGFX_SCREEN_WIDTH + drawn_x0], &highlight_backup[py * CHARGFX_SCREEN_WIDTH + drawn_x0],
+           (drawn_x1 - drawn_x0) * sizeof(uint32_t));
+  }
+  highlight_drawn = false;
+}
+
+// Draws ONLY the pixels inside the highlight rect: glyph pixels in the cell's
+// foreground color, the rest in the fill color. Pixels outside the core (the
+// half-character extension) are solid fill so they fully overdraw the text beneath.
+static void RasterizeCharHighlighted(ScreenCharacter ch, uint8_t fg, int screen_x, int screen_y,
+                                     const FocusHighlightAnimator::PixelRect &r) {
+  const uint16_t *glyph = font_bitmaps[ch.word];
+  const uint32_t fg_color = RGB565toRGB888(palette[fg]);
+
+  for (int py = 0; py < CHARGFX_CHAR_HEIGHT; ++py) {
+    const uint16_t row = glyph[py];
+    for (int px = 0; px < CHARGFX_CHAR_WIDTH; ++px) {
+      const int bx = screen_x + py;
+      const int by = screen_y + CHARGFX_CHAR_WIDTH - px - 1;
+      if (bx < r.x0 || bx >= r.x1 || by < r.y0 || by >= r.y1) {
+        continue;
+      }
+      // glyphs show in the moving rect's core, and always inside the target focus rect
+      const bool in_core = (bx >= r.coreX0 && bx < r.coreX1) ||
+                           (bx >= r.targetX0 && bx < r.targetX1 && by >= r.targetY0 && by < r.targetY1);
+      pixel_buffer[by * CHARGFX_SCREEN_WIDTH + bx] = (in_core && (row & (0x200 >> px))) ? fg_color : r.fill;
+    }
+  }
+}
+
+// Cancel the animation, the next begin places the highlight on its target at once.
+void chargfx_snap_focus_highlight() {
+  highlight.Snap();
+}
+
+void chargfx_begin_focus_highlight(uint8_t x, uint8_t y, uint8_t width, uint8_t height) {
+  // fill color: background color of the first character cell in the focus rect
+  const int fx = std::min((int)x, CHARGFX_TEXT_WIDTH - 1);
+  const int fy = std::min((int)y, CHARGFX_TEXT_HEIGHT - 1);
+  const uint32_t fill = RGB565toRGB888(palette[colors[fy * CHARGFX_TEXT_WIDTH + fx] & 0x0F]);
+
+  highlight.Update(x, y, width, height, fill, now_ms());
+
+  if (!highlight.Running()) {
+    // the highlight has arrived: draw the caps that were held back
+    for (int i = 0; i < CHARGFX_TEXT_HEIGHT * CHARGFX_TEXT_WIDTH; ++i) {
+      if (cap_suppressed[i]) {
+        cap_suppressed[i] = false;
+        changed[i] = true;
+      }
+    }
+  }
+}
+
+void chargfx_draw_focus_highlight() {
+  FocusHighlightAnimator::PixelRect r;
+  if (!highlight.GetPixelRect(r)) {
+    return;
+  }
+
+  // save what is underneath so the next frame can restore it exactly
+  for (int py = r.y0; py < r.y1; ++py) {
+    memcpy(&highlight_backup[py * CHARGFX_SCREEN_WIDTH + r.x0], &pixel_buffer[py * CHARGFX_SCREEN_WIDTH + r.x0],
+           (r.x1 - r.x0) * sizeof(uint32_t));
+  }
+
+  // render every character cell intersecting the animated rect (clipped to it)
+  const auto cells = highlight.CellsOf(r);
+  for (int cy = cells.y0; cy <= cells.y1; ++cy) {
+    for (int cx = cells.x0; cx <= cells.x1; ++cx) {
+      const int idx = cy * CHARGFX_TEXT_WIDTH + cx;
+      ScreenCharacter ch = screen[idx];
+      if (highlight.IsTargetCap(cx, cy, ch)) {
+        ch.word = ' '; // fill, not the cap glyph
+      }
+      RasterizeCharHighlighted(ch, (colors[idx] >> 4) & 0x0F, cx * CHARGFX_CHAR_WIDTH,
+                               cy * CHARGFX_CHAR_HEIGHT, r);
+    }
+  }
+
+  drawn_x0 = r.x0;
+  drawn_y0 = r.y0;
+  drawn_x1 = r.x1;
+  drawn_y1 = r.y1;
+  highlight_drawn = true;
 }
 
 void chargfx_draw_region(uint8_t x, uint8_t y, uint8_t width) {

@@ -585,6 +585,12 @@ void AppWindow::Flush() {
   }
 
   GUIWindow::SetFocusRect(currentView_->GetFocusRect());
+  // the focus rect keeps moving with the view while it transitions in, and the
+  // redraw after it changes the colors under the focus once more
+  if (transitionType_ != vtNone || snapFocusAfterTransition_) {
+    GUIWindow::SnapFocusRect();
+    snapFocusAfterTransition_ = false;
+  }
 
   GUIWindow::Flush();
 
@@ -824,6 +830,7 @@ void AppWindow::AnimationUpdate() {
 
   if (redrawAfterTransition_ && transitionType_ == vtNone) {
     redrawAfterTransition_ = false;
+    snapFocusAfterTransition_ = true;
     SetDirty();
   }
 
@@ -893,6 +900,7 @@ void AppWindow::AnimationUpdate() {
     // reinserted SD card means we need to either leave the view or reload the current directory in all views
     if (currentView_) {
       // todo: change this to just back out as little as possible, but for now just jump to the song view
+      GUIWindow::SnapFocusRect();
       views_->pool.Clear();
       currentView_ = &views_->songView;
       currentView_->OnFocus();
@@ -948,6 +956,7 @@ void AppWindow::SwitchToView(ViewType type, ViewTransition transition) {
   if (transition == vtRevealFromCenter) {
     originRect_ = GUIWindow::GetFocusRect();
   }
+  GUIWindow::SnapFocusRect();
   if (currentView_) {
     currentView_->LoseFocus();
   }
@@ -966,6 +975,7 @@ void AppWindow::SwitchToView(ViewType type, ViewTransition transition) {
 }
 
 void AppWindow::ShowBootView() {
+  GUIWindow::SnapFocusRect();
   views_->pool.Clear();
   currentView_ = &views_->bootView;
   currentView_->OnFocus();

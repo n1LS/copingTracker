@@ -44,7 +44,7 @@ template <uint8_t MaxLength> void UITextField<MaxLength>::Draw(GUIWindow &w, int
   // No character cursor: editing happens in the TextInputModal, so the field
   // only ever displays the whole value.
   DrawLabeledField(w, position, buffer, 0, 0);
-  focusWidth_ = MaxLength + 2;
+  focusWidth_ = MaxLength;
 }
 
 template <uint8_t MaxLength> void UITextField<MaxLength>::OnClick() {
@@ -160,7 +160,7 @@ template <uint8_t MaxLength> void UITextField<MaxLength>::SetVariable(Variable &
 }
 
 template <uint8_t MaxLength> int UITextField<MaxLength>::GetFocusOffset() {
-  return (int)strlen(label_.c_str());
+  return (int)strlen(label_.c_str()) + 1;
 }
 
 template <uint8_t MaxLength> int UITextField<MaxLength>::GetFocusWidth() {

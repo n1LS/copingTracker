@@ -26,6 +26,16 @@ void chargfx_clear();
 void chargfx_draw_screen();
 void chargfx_draw_changed();
 void chargfx_draw_focus_rect(uint8_t x, uint8_t y, uint8_t width, uint8_t height);
+// Animated focus highlight, see Foundation/Types/FocusHighlightAnimator.h. Per
+// frame call begin, then chargfx_draw_changed(), then draw.
+void chargfx_set_focus_highlight_duration_ms(uint32_t ms);
+void chargfx_snap_focus_highlight();
+void chargfx_begin_focus_highlight(uint8_t x, uint8_t y, uint8_t width, uint8_t height);
+void chargfx_draw_focus_highlight();
+#ifdef FOCUS_HIGHLIGHT_PROFILE
+uint32_t chargfx_profile_take_cells_sent();
+void chargfx_focus_highlight_benchmark();
+#endif
 void chargfx_draw_region(uint8_t x, uint8_t y, uint8_t width);
 void chargfx_fill_rect(uint16_t x, uint16_t y, uint16_t width, uint16_t height);
 void chargfx_set_foreground(Color color);

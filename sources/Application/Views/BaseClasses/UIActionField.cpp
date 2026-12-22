@@ -39,9 +39,6 @@ void UIActionField::Draw(GUIWindow &w, int offset) {
 
   w.SetBackgroundColor(backgroundColor_);
   w.SetColor(focus_ ? fieldConfig_.activeBackgroundColor : fieldConfig_.backgroundColor);
-
-  w.DrawChar(x - 1, y, char_button_left(pressed_));
-  w.DrawChar(x + (int)strlen(buffer), y, char_button_right(pressed_));
 }
 
 void UIActionField::OnClick() {
@@ -54,9 +51,9 @@ const char *UIActionField::GetString() {
 }
 
 int UIActionField::GetFocusOffset() {
-  return -1;
+  return 0;
 }
 
 int UIActionField::GetFocusWidth() {
-  return (int)strlen(name_) + 2;
+  return (int)strlen(name_);
 }

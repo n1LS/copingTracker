@@ -38,6 +38,21 @@ uint32_t *chargfx_get_pixel_buffer();
 void chargfx_draw_screen();
 void chargfx_draw_changed();
 void chargfx_draw_focus_rect(uint8_t x, uint8_t y, uint8_t width, uint8_t height);
+// Animated focus highlight, a replacement for the pulsing focus rect: a filled
+// rectangle behind the text, half a character wider than the focus rect on each
+// side. It animates position, size and color (the background color of the
+// focus rect's first cell) when the focus rect changes. The focus rect's cells
+// are skipped by chargfx_draw_changed() and drawn only by the highlight.
+//
+// Per frame, in this order:
+//   begin -> erase -> chargfx_draw_changed() -> draw
+void chargfx_set_focus_highlight_duration_ms(uint32_t ms);
+// Cancels a running animation (e.g. on a view change): the next begin jumps to the target.
+void chargfx_snap_focus_highlight();
+void chargfx_begin_focus_highlight(uint8_t x, uint8_t y, uint8_t width, uint8_t height);
+// Restores the pixels the highlight overdrew last frame.
+void chargfx_erase_focus_highlight();
+void chargfx_draw_focus_highlight();
 void chargfx_draw_region(uint8_t x, uint8_t y, uint8_t width);
 void chargfx_draw_highlight_region(uint8_t x, uint8_t y, uint8_t width);
 void chargfx_fill_rect(uint16_t x, uint16_t y, uint16_t width, uint16_t height);

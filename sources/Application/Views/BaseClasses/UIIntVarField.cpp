@@ -130,7 +130,7 @@ int UIIntVarField::GetFocusOffset() {
   char *colon = const_cast<char *>(strchr(format_, ':'));
 
   if (colon != NULL) {
-    return (int)(colon - format_);
+    return (int)(colon - format_ + 1);
   }
 
   return 0;

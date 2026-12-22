@@ -105,21 +105,17 @@ int UIField::DrawLabeledField(GUIWindow &w, GUIPoint position, char *buffer, int
     w.DrawString(position.x_, position.y_, buffer, font_);
   }
 
-  // draw field ends (rounded buttons when focused, square blocks when unfocused)
+  // draw field ends - square half blocks when unfocused)
 
-  char front = focus_ ? char_button_left(pressed_) : CHAR(char_block_left_s);
-  char end = focus_ ? char_button_right(pressed_) : CHAR(char_block_right_s);
+//  if (focus_) {
+//    return valueLength;
+//  }
 
   w.SetBackgroundColor(backgroundColor_);
+  w.SetColor(fieldConfig_.backgroundColor);
 
-  if (focus_) {
-    w.SetColor(fieldConfig_.activeBackgroundColor);
-  } else {
-    w.SetColor(fieldConfig_.backgroundColor);
-  }
+  w.DrawChar(basePosition.x_ + valueOffset - 1, basePosition.y_, CHAR(char_block_left_s));
+  w.DrawChar(basePosition.x_ + valueOffset + strlen(buffer), basePosition.y_, CHAR(char_block_right_s));
 
-  w.DrawChar(basePosition.x_ + valueOffset - 1, basePosition.y_, front);
-  w.DrawChar(basePosition.x_ + valueOffset + strlen(buffer), basePosition.y_, end);
-
-  return valueLength + 2;
+  return valueLength;
 }

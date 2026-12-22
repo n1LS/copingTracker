@@ -174,11 +174,17 @@ void picoTrackerGUIWindowImp::Flush() {
     mirrorUI_flush(scr, col, chg);
   }
 
-  chargfx_draw_changed();
-
-  // 2nd render pass for the focus rect
+  // Animated focus highlight: advance it before the regular text pass (which
+  // leaves the focus rect cells to it) and draw it as a 2nd render pass after.
+  // The pulse glow (chargfx_draw_focus_rect) is disabled for now.
   const GUIRect rect = _window->GetFocusRect();
-  chargfx_draw_focus_rect(rect.Left(), rect.Top(), rect.Width(), rect.Height());
+  if (_window->ConsumeFocusRectSnap()) {
+    chargfx_snap_focus_highlight();
+  }
+
+  chargfx_begin_focus_highlight(rect.Left(), rect.Top(), rect.Width(), rect.Height());
+  chargfx_draw_changed();
+  chargfx_draw_focus_highlight();
 }
 
 void picoTrackerGUIWindowImp::Invalidate() {

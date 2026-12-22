@@ -149,7 +149,6 @@ void InstrumentView::fillSlicerParameters() {
   addTitleLabel("Automation", 22);
   AddTableRow();
 
-  addTitleLabel("Volume", 20);
   AddVolumeRow();
 }
 

@@ -49,6 +49,16 @@ public: // I_GUIGraphics implementation
   virtual void SetCurrentRectColor(Color color);
   virtual GUIRect GetRect();
   const GUIRect GetFocusRect() const;
+  // The focus rect jumped (e.g. view change): display backends should move any
+  // focus rect animation to the new rect instantly instead of animating there.
+  void SnapFocusRect() {
+    focusRectSnap_ = true;
+  }
+  bool ConsumeFocusRectSnap() {
+    const bool snap = focusRectSnap_;
+    focusRectSnap_ = false;
+    return snap;
+  }
   virtual void Invalidate();
   virtual void Flush();
   virtual void Lock();
@@ -88,6 +98,7 @@ protected:
 
   virtual I_GUIGraphics *GetGraphics();
   GUIRect focusRect_;
+  bool focusRectSnap_ = false;
 
 private:
   I_GUIWindowImp *_imp; // the implementation system-dependant window

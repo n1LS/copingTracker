@@ -12,7 +12,6 @@
 #include "MixerView.h"
 #include "Application/Model/Mixer.h"
 #include "Application/Utils/char.h"
-#include "Application/Utils/mathutils.h"
 #include "Application/Views/SampleEditorView.h"
 #include "UIController.h"
 #include <Application/AppWindow.h>
@@ -192,6 +191,7 @@ void MixerView::initChannelVolumeFields() {
       // Format: %2.2d = 2-digit decimal number with leading zeros
       // Use xOffset=1 and yOffset=5 for small/large increments
       channelVolumeFields_.emplace_back(fieldPos, *v, ":%2.2d", 0, 99, 1, 5);
+      channelVolumeFields_.back().SetFieldConfiguration(defaultFieldConfiguration);
 
       // Add the field to the fieldList_ for proper field navigation
       fieldList_.insert(fieldList_.end(), &channelVolumeFields_.back());

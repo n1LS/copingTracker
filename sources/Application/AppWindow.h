@@ -38,7 +38,12 @@
 
 // number of frames a view transition (push, center reveal and collapse) takes, override with -DVIEW_TRANSITION_FRAMES=n
 #ifndef VIEW_TRANSITION_FRAMES
+#ifdef __PICO__
 #define VIEW_TRANSITION_FRAMES 4
+#else
+// host build has longer animations
+#define VIEW_TRANSITION_FRAMES 10
+#endif
 #endif
 static_assert(VIEW_TRANSITION_FRAMES >= 1, "VIEW_TRANSITION_FRAMES must be at least 1");
 
@@ -171,6 +176,7 @@ private:
   GUIRect originRect_;
   // the view is redrawn once after a transition, what it drew while the transition ran was painted over
   bool redrawAfterTransition_ = false;
+  bool snapFocusAfterTransition_ = false;
 
   void SetTransition(ViewTransition type);
 

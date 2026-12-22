@@ -77,7 +77,12 @@ inline FieldConfiguration command3Configuration(bool highlighted) {
   return commandConfiguration(Theme::Phrase::command3(highlighted));
 }
 
-static const FieldConfiguration defaultFieldConfiguration;
+static const FieldConfiguration defaultFieldConfiguration = {.backgroundColor = Theme::View::bg,
+                                                             .color = Theme::Input::fg(false),
+                                                             .activeBackgroundColor = Theme::View::bg,
+                                                             .activeColor = Theme::Input::fg(true),
+                                                             .cursor = Theme::Input::cursor,
+                                                             .inactiveColor = Theme::Input::placeholder};
 
 class UIField {
 public:

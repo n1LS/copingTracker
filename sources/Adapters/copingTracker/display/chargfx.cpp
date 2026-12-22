@@ -9,11 +9,13 @@
  */
 
 #include "chargfx.h"
+#include "Foundation/Types/FocusHighlightAnimator.h"
 #include "font.generated.h"
 #include "gpio.h"
 #include "hardware/dma.h"
 #include "hardware/spi.h"
 #include "ili9341.h"
+#include "pico/time.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -42,6 +44,19 @@ static Font ui_font = fRegular;
 // Using a bit array in order to save memory, there is a slight performance
 // hit in doing so vs a bool array
 static bool changed[TEXT_HEIGHT * TEXT_WIDTH] = {0};
+
+// What the regular draw pass last put on the LCD for each cell. The focus
+// highlight overlays the *current* text, but everything outside of it (and
+// everything it leaves behind) shows this, since held cells are not redrawn by
+// the regular pass while the highlight is on them.
+static ScreenCharacter shown_screen[TEXT_HEIGHT * TEXT_WIDTH] = {0};
+static uint8_t shown_colors[TEXT_HEIGHT * TEXT_WIDTH] = {0};
+
+static FocusHighlightAnimator highlight(CHAR_WIDTH, CHAR_HEIGHT, TEXT_WIDTH, TEXT_HEIGHT);
+static bool cap_suppressed[TEXT_HEIGHT * TEXT_WIDTH] = {false};
+// set when the regular pass drew over cells the highlight is on
+static bool highlight_overdrawn = false;
+static FocusHighlightAnimator::CellRect highlight_cells = {0, 0, -1, -1};
 
 // this is the ready to use rgb565 palette with swapped bytes
 static uint16_t palette[16];
@@ -186,6 +201,11 @@ void chargfx_fill_rect(uint16_t x, uint16_t y, uint16_t width, uint16_t height) 
 }
 
 inline void chargfx_draw_region(uint8_t x, uint8_t y, uint8_t width) {
+  if (y >= highlight_cells.y0 && y <= highlight_cells.y1 && x <= highlight_cells.x1 &&
+      x + width - 1 >= highlight_cells.x0) {
+    highlight_overdrawn = true;
+  }
+
   uint16_t screen_x = x * CHAR_WIDTH;
   uint16_t screen_y = (TEXT_HEIGHT - 1 - y) * CHAR_HEIGHT;
   uint16_t screen_width = width * CHAR_WIDTH;
@@ -204,7 +224,16 @@ inline void chargfx_draw_region(uint8_t x, uint8_t y, uint8_t width) {
     for (int col = y; col >= y; col--) {
       int idx = col * TEXT_WIDTH + page;
 
-      uint16_t character = screen[idx].word;
+      ScreenCharacter ch = screen[idx];
+      if (highlight.SuppressCap(page, col, ch)) {
+        // focus cap before the highlight arrived: plain background, drawn for real once it's there
+        cap_suppressed[idx] = true;
+        ch.word = ' ';
+      }
+      shown_screen[idx] = ch;
+      shown_colors[idx] = colors[idx];
+
+      uint16_t character = ch.word;
       uint16_t fg = palette[colors[idx] >> 4];
       uint16_t bg = palette[colors[idx] & 0x0f];
 
@@ -387,7 +416,9 @@ void chargfx_draw_changed() {
     for (uint8_t x = 0; x < TEXT_WIDTH; x++) {
       int idx = y * TEXT_WIDTH + x;
 
-      if (changed[idx]) {
+      // held cells (see FocusHighlightAnimator) keep their flag and are left to the
+      // highlight pass, they end a run just like unchanged ones
+      if (changed[idx] && !highlight.IsHeld(x, y)) {
         if (start < 0) {
           start = x;
         }
@@ -437,4 +468,180 @@ void chargfx_draw_focus_rect(uint8_t x, uint8_t y, uint8_t width, uint8_t height
   for (int dy = 0; dy < height; dy++) {
     chargfx_draw_highlight_region(x, y + dy, width, pulse);
   }
+}
+
+// ---- animated focus highlight ---------------------------------------------
+//
+// There is no framebuffer on the device, so instead of drawing over the screen
+// and restoring a backup (like the host does) every cell the highlight touches
+// now or touched last frame is composed from scratch and sent to the LCD: with
+// the highlight overlay for the pixels inside it, as it was last drawn by the
+// regular pass (shown_screen/shown_colors) everywhere else.
+
+static uint16_t rgb888_to_palette565(uint32_t rgb) {
+  const uint16_t r = (rgb >> 16) & 0xFF;
+  const uint16_t g = (rgb >> 8) & 0xFF;
+  const uint16_t b = rgb & 0xFF;
+  return SWAP_BYTES((uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)));
+}
+
+static uint32_t palette_to_rgb888(uint16_t swapped) {
+  const uint32_t c = SWAP_BYTES(swapped);
+  const uint32_t r = ((c >> 11) & 0x1F) << 3;
+  const uint32_t g = ((c >> 5) & 0x3F) << 2;
+  const uint32_t b = (c & 0x1F) << 3;
+  return (r << 16) | (g << 8) | b;
+}
+
+void chargfx_set_focus_highlight_duration_ms(uint32_t ms) {
+  highlight.SetDurationMs(ms);
+}
+
+// Cancel the animation, the next begin places the highlight on its target at once.
+void chargfx_snap_focus_highlight() {
+  highlight.Snap();
+}
+
+void chargfx_begin_focus_highlight(uint8_t x, uint8_t y, uint8_t width, uint8_t height) {
+  // fill color: background color of the first character cell in the focus rect
+  const int fx = x < TEXT_WIDTH ? x : TEXT_WIDTH - 1;
+  const int fy = y < TEXT_HEIGHT ? y : TEXT_HEIGHT - 1;
+  const uint32_t fill = palette_to_rgb888(palette[colors[fy * TEXT_WIDTH + fx] & 0x0F]);
+
+  highlight.Update(x, y, width, height, fill, to_ms_since_boot(get_absolute_time()));
+
+  if (!highlight.Running()) {
+    // the highlight has arrived: draw the caps that were held back
+    for (int i = 0; i < TEXT_HEIGHT * TEXT_WIDTH; ++i) {
+      if (cap_suppressed[i]) {
+        cap_suppressed[i] = false;
+        changed[i] = true;
+      }
+    }
+  }
+}
+
+// Sends one composed cell (CHAR_WIDTH * CHAR_HEIGHT pixels in `buffer`) to the LCD.
+static void chargfx_send_cell(int cx, int cy) {
+  const uint16_t screen_x = cx * CHAR_WIDTH;
+  const uint16_t screen_y = (TEXT_HEIGHT - 1 - cy) * CHAR_HEIGHT;
+
+  ili9341_transmit32(ILI9341_CASET, screen_y, screen_y + CHAR_HEIGHT - 1);
+  ili9341_transmit32(ILI9341_PASET, screen_x, screen_x + CHAR_WIDTH - 1);
+
+  ili9341_set_command(ILI9341_RAMWR);
+  ili9341_start_writing();
+
+  dma_channel_set_read_addr(DISPLAY_DMA_CH, buffer, false);
+  dma_channel_set_trans_count(DISPLAY_DMA_CH, CHAR_WIDTH * CHAR_HEIGHT * sizeof(uint16_t), true);
+  while (dma_channel_is_busy(DISPLAY_DMA_CH)) {
+  }
+  while (spi_is_busy(DISPLAY_SPI)) {
+  }
+
+  ili9341_stop_writing();
+}
+
+// Pixel (glyphY, glyphX) of cell (cx, cy) sits at visual (cx * CHAR_WIDTH + glyphY,
+// cy * CHAR_HEIGHT + glyphX), same as in chargfx_draw_region.
+static void chargfx_draw_highlight_cell(int cx, int cy, const FocusHighlightAnimator::PixelRect *r, uint16_t fill565) {
+  const int idx = cy * TEXT_WIDTH + cx;
+  // outside of the highlight: what the regular pass last drew
+  const uint16_t shown_fg = palette[shown_colors[idx] >> 4];
+  const uint16_t shown_bg = palette[shown_colors[idx] & 0x0f];
+  const uint16_t *shown_glyph = font_bitmaps[shown_screen[idx].word];
+  // inside of it: the current text
+  const uint16_t cur_fg = palette[colors[idx] >> 4];
+  ScreenCharacter cur = screen[idx];
+  if (highlight.IsTargetCap(cx, cy, cur)) {
+    cur.word = ' '; // fill, not the cap glyph
+  }
+  const uint16_t *cur_glyph = font_bitmaps[cur.word];
+
+  uint16_t *out = buffer;
+  for (int glyphY = 0; glyphY < CHAR_HEIGHT; glyphY++) {
+    const int vx = cx * CHAR_WIDTH + glyphY;
+    for (int glyphX = CHAR_WIDTH - 1; glyphX >= 0; glyphX--) {
+      const uint16_t bit = 1u << glyphX;
+      const int vy = cy * CHAR_HEIGHT + glyphX;
+      if (r && vx >= r->x0 && vx < r->x1 && vy >= r->y0 && vy < r->y1) {
+        // glyphs show in the moving rect's core, and always inside the target focus rect
+        const bool in_core = (vx >= r->coreX0 && vx < r->coreX1) ||
+                             (vx >= r->targetX0 && vx < r->targetX1 && vy >= r->targetY0 && vy < r->targetY1);
+        *out++ = (in_core && (cur_glyph[glyphY] & bit)) ? cur_fg : fill565;
+      } else {
+        *out++ = (shown_glyph[glyphY] & bit) ? shown_fg : shown_bg;
+      }
+    }
+  }
+
+  chargfx_send_cell(cx, cy);
+}
+
+static bool pixel_rect_hits_cell(const FocusHighlightAnimator::PixelRect &r, int cx, int cy) {
+  return cx * CHAR_WIDTH < r.x1 && (cx + 1) * CHAR_WIDTH > r.x0 && cy * CHAR_HEIGHT < r.y1 &&
+         (cy + 1) * CHAR_HEIGHT > r.y0;
+}
+
+// Last frame's highlight, what each cell under it showed, and whether it is valid.
+static bool have_prev = false;
+static FocusHighlightAnimator::PixelRect prev_rect;
+static ScreenCharacter prev_screen[TEXT_HEIGHT * TEXT_WIDTH] = {0};
+static uint8_t prev_colors[TEXT_HEIGHT * TEXT_WIDTH] = {0};
+
+void chargfx_draw_focus_highlight() {
+  FocusHighlightAnimator::PixelRect cur;
+  const bool have_cur = highlight.GetPixelRect(cur);
+
+  if (!have_cur && !have_prev) {
+    return;
+  }
+
+  const bool steady = have_cur && have_prev && cur == prev_rect && !highlight_overdrawn;
+
+  // bounding box of the cells touched now or last frame
+  FocusHighlightAnimator::CellRect box = {TEXT_WIDTH, TEXT_HEIGHT, -1, -1};
+  for (const auto *r : {have_cur ? &cur : nullptr, have_prev ? &prev_rect : nullptr}) {
+    if (!r)
+      continue;
+    const auto c = highlight.CellsOf(*r);
+    box.x0 = c.x0 < box.x0 ? c.x0 : box.x0;
+    box.y0 = c.y0 < box.y0 ? c.y0 : box.y0;
+    box.x1 = c.x1 > box.x1 ? c.x1 : box.x1;
+    box.y1 = c.y1 > box.y1 ? c.y1 : box.y1;
+  }
+
+  const uint16_t fill565 = have_cur ? rgb888_to_palette565(cur.fill) : 0;
+
+  for (int cy = box.y0; cy <= box.y1; ++cy) {
+    for (int cx = box.x0; cx <= box.x1; ++cx) {
+      const int idx = cy * TEXT_WIDTH + cx;
+      const bool in_cur = have_cur && pixel_rect_hits_cell(cur, cx, cy);
+      const bool in_prev = have_prev && pixel_rect_hits_cell(prev_rect, cx, cy);
+      if (!in_cur && !in_prev) {
+        continue;
+      }
+      if (in_cur) {
+        // nothing moved and the text under it is the same: still on the LCD
+        if (steady && screen[idx].word == prev_screen[idx].word && colors[idx] == prev_colors[idx]) {
+          continue;
+        }
+        chargfx_draw_highlight_cell(cx, cy, &cur, fill565);
+        prev_screen[idx] = screen[idx];
+        prev_colors[idx] = colors[idx];
+      } else {
+        // left behind by the highlight: back to what the regular pass drew
+        chargfx_draw_highlight_cell(cx, cy, nullptr, 0);
+      }
+    }
+  }
+
+  have_prev = have_cur;
+  if (have_cur) {
+    prev_rect = cur;
+    highlight_cells = highlight.CellsOf(cur);
+  } else {
+    highlight_cells = {0, 0, -1, -1};
+  }
+  highlight_overdrawn = false;
 }
