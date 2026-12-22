@@ -12,9 +12,16 @@
 #include "SyncMaster.h"
 #include "Services/Audio/Audio.h"
 #include "config/AudioConstants.h"
+#include <math.h>
 
 SyncMaster::SyncMaster() {
   tableRatio_ = 1;
+  // until SetTempo() is called: 120 BPM
+  tempo_ = 120;
+  playSampleCount_ = 60.0f * SAMPLE_RATE_F * 2.0f / tempo_ / 8.0f / float(AUDIO_SLICES_PER_STEP);
+  tickSampleCount_ = playSampleCount_;
+  samplesToSlice_ = 0.0f;
+  sliceStart_ = false;
 }
 
 void SyncMaster::Start() {
@@ -60,6 +67,32 @@ bool SyncMaster::MidiSlice() {
 
 float SyncMaster::GetPlaySampleCount() {
   return playSampleCount_;
+}
+
+bool SyncMaster::SliceDue() const {
+  return samplesToSlice_ <= 0.0f;
+}
+
+void SyncMaster::BeginSlice() {
+  samplesToSlice_ += (playSampleCount_ >= 1.0f) ? playSampleCount_ : 1.0f;
+  sliceStart_ = true;
+}
+
+int SyncMaster::SegmentLength(int maxSamples) const {
+  int n = (int)ceilf(samplesToSlice_);
+  if (n < 1) {
+    n = 1;
+  }
+  return (n < maxSamples) ? n : maxSamples;
+}
+
+void SyncMaster::EndSegment(int samples) {
+  samplesToSlice_ -= (float)samples;
+  sliceStart_ = false;
+}
+
+bool SyncMaster::TableTick() {
+  return sliceStart_ && TableSlice();
 }
 
 // Returns the number of sample per tick

@@ -137,9 +137,30 @@ bool AudioMixer::Render(fixed *buffer, int samplecount) {
     }
   }
 
-  // Always update peakMixerLevel_ regardless of whether we got data
+  // Always collect the peaks regardless of whether we got data
   // This ensures VU meters update properly in all scenarios
-  peakMixerLevel_ = fp2i(peakL) << 16 | fp2i(peakR);
+  int levelL = fp2i(peakL);
+  int levelR = fp2i(peakR);
+  if (levelL > 0xFFFF) {
+    levelL = 0xFFFF;
+  }
+  if (levelR > 0xFFFF) {
+    levelR = 0xFFFF;
+  }
+  if (levelL > windowPeakL_) {
+    windowPeakL_ = (uint16_t)levelL;
+  }
+  if (levelR > windowPeakR_) {
+    windowPeakR_ = (uint16_t)levelR;
+  }
+  windowSamples_ += samplecount;
+  if (windowSamples_ >= AUDIO_BLOCK_SAMPLES) {
+    levelL_ = windowPeakL_;
+    levelR_ = windowPeakR_;
+    windowPeakL_ = 0;
+    windowPeakR_ = 0;
+    windowSamples_ = 0;
+  }
 
   if (enableRendering_ && writer_.IsOpen()) {
     if (!gotData) {

@@ -57,7 +57,7 @@ bool PlayerChannel::Render(fixed *buffer, int samplecount) {
   // read once: the pointer is cleared when the instrument is released, it must not change while rendering
   I_Instrument *instr = instr_;
   if (instr) {
-    bool tableSlice = SyncMaster::GetInstance()->TableSlice();
+    bool tableSlice = SyncMaster::GetInstance()->TableTick();
     bool status = instr->Render(index_, buffer, samplecount, tableSlice) && !muted_;
     if (status) {
       instr->ProcessEqualizer(index_, buffer, samplecount);
