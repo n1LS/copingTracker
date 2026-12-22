@@ -861,7 +861,7 @@ void PhraseView::DrawEditingValue() {
         bool hilit = row_ % phraseDiv_ == 0;
         setTextProps(colNote, row_, Theme::Phrase::note(hilit), phraseLength);
 
-        int xStart = pos.x_ - 1;
+        int xStart = pos.x_;
         int xEnd = pos.x_ + 3;
 
         if (d == NO_NOTE) {
@@ -886,19 +886,15 @@ void PhraseView::DrawEditingValue() {
               buf[start + visibleLen] = '\0';
 
             int p = (visibleLen - 3) / 2;
-            xStart = pos.x_ - p - 1;
-            xEnd = xStart + visibleLen + 1;
+            xStart = pos.x_ - p;
+            xEnd = xStart + visibleLen;
 
             DrawString(pos.x_ - p, pos.y_, buf + start);
           }
         }
 
         if (!clipboard_.active_) {
-          SetColor(Theme::Phrase::note(hilit));
-          SetBackgroundColor(Theme::View::bg);
-          DrawChar(xStart, pos.y_, CHAR(char_cap_left_s));
-          DrawChar(xEnd, pos.y_, CHAR(char_cap_right_s));
-          focusRect_ = GUIRect(xStart, row_ + 3, xEnd - xStart + 1, 1);
+          focusRect_ = GUIRect(xStart, row_ + 3, xEnd - xStart, 1);
         }
         break;
       }
@@ -961,6 +957,7 @@ void PhraseView::DrawView() {
 
     unsigned char note = stepsBase[j].note;
     unsigned char instr = stepsBase[j].getInstrument();
+
     if (instr != NO_INSTRUMENT) {
       lastInstr = instr;
       instrObj = bank->GetInstrument(lastInstr);
@@ -1210,51 +1207,6 @@ void PhraseView::AnimationUpdate() {
 
     // not ideal, TODO nILS
     DrawEditingValue();
-
-    /*
-    // Piano Rool Temp
-    char black[8];
-    char white[8];
-
-    int lowest = HIGHEST_NOTE - 4 * 12;
-
-    int notes[SONG_CHANNEL_COUNT];
-    for (int c = 0; c < SONG_CHANNEL_COUNT; c++) {
-      int note = player->GetChannelNote(c);
-      if (note != NO_NOTE) {
-        notes[c] = note;
-        if (note < lowest) {
-          lowest = note;
-        }
-      } else {
-        notes[c] = -1;
-      }
-    }
-
-    lowest -= (lowest % 12);
-
-    int firstNote = lowest; // C3
-
-    for (int octave = 0; octave < 4; ++octave) {
-      uint16_t octaveNotes = 0;
-      const int octaveStart = firstNote + octave * 12;
-
-      for (int c = 0; c < SONG_CHANNEL_COUNT; ++c) {
-        const int note = notes[c];
-
-        if (note >= octaveStart && note < octaveStart + 12)
-          octaveNotes |= 1u << (note - octaveStart);
-      }
-
-      // TODO nILS: placeholder for future use
-      // drawPiano(octaveNotes, white, black);
-
-      SetColor(Theme::View::bg);
-      SetBackgroundColor(Theme::View::fg);
-      DrawString(5 + 7 * octave, 20, black, fGraphic);
-      DrawString(5 + 7 * octave, 19, white, fGraphic);
-    }
-    */
 
     // Create a memory barrier to ensure proper synchronization between cores
     createMemoryBarrier();

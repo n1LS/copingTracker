@@ -32,5 +32,11 @@ constexpr float NYQUIST_HZ = SAMPLE_RATE_F / 2.0f;
 // multiple of 6
 constexpr int AUDIO_SLICES_PER_STEP = 6;
 
+// Number of samples the engine renders per block, i.e. per pass of the audio
+// thread. Independent of the tempo: the sequencer ticks fall at sample accurate
+// positions inside a block (see SyncMaster::SegmentLength()). A block is also
+// the largest buffer any Render() call or driver slot ever has to hold.
+constexpr int AUDIO_BLOCK_SAMPLES = 512;
+
 // Number of channels in the song.
 constexpr int SONG_CHANNEL_COUNT = 8;

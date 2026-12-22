@@ -121,19 +121,40 @@ void MixerService::Update(Observable &o, I_ObservableData *d) {
   if (event->type_ == AudioDriver::Event::ADET_BUFFERNEEDED) {
     uint32_t start = System::GetInstance()->Micros();
     Lock();
-    SetChanged();
-    NotifyObservers();
-
-    out_->Trigger();
+    renderBlock();
     Unlock();
     updateRenderLoad(start);
   }
 }
 
+// Renders one block of AUDIO_BLOCK_SAMPLES. The sequencer ticks once per slice,
+// whose length depends on the tempo, so a block is rendered in segments: the
+// tick runs at the exact sample the slice starts on and the audio it triggers
+// starts there, whatever the block size is.
+void MixerService::renderBlock() {
+  SyncMaster *sync = SyncMaster::GetInstance();
+  int left = AUDIO_BLOCK_SAMPLES;
+
+  out_->BeginBlock();
+  while (left > 0) {
+    if (sync->SliceDue()) {
+      SetChanged();
+      NotifyObservers();
+      // after the notification: the sequencer may have changed the tempo
+      sync->BeginSlice();
+    }
+    int n = sync->SegmentLength(left);
+    out_->RenderSegment(n);
+    sync->EndSegment(n);
+    left -= n;
+  }
+  out_->EndBlock();
+}
+
 void MixerService::updateRenderLoad(uint32_t startUs) {
   uint32_t now = System::GetInstance()->Micros();
   // unsigned, so it survives the micros counter wrapping
-  uint32_t load = RenderLoadPercent(now - startUs, (uint32_t)SyncMaster::GetInstance()->GetPlaySampleCount());
+  uint32_t load = RenderLoadPercent(now - startUs, (uint32_t)AUDIO_BLOCK_SAMPLES);
 
   // peak hold: a late buffer comes from the slowest slice, not the average
   if (load >= loadPeak_ || (now - loadPeakTime_) > RENDER_LOAD_HOLD_US) {

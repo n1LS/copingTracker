@@ -10,6 +10,7 @@
  */
 
 #include "AudioOutDriver.h"
+#include "System/Console/n_assert.h"
 #include "System/System/System.h"
 
 fixed AudioOutDriver::primarySoundBuffer_[MIX_BUFFER_SIZE];
@@ -51,9 +52,24 @@ stereosample AudioOutDriver::GetLastPeakLevels() {
   return lastPeakVolume_;
 }
 
-void AudioOutDriver::Trigger() {
-  prepareMixBuffers();
-  hasSound_ = AudioMixer::Render(primarySoundBuffer_, sampleCount_) > 0;
+void AudioOutDriver::BeginBlock() {
+  sampleCount_ = 0;
+  hasSound_ = false;
+}
+
+void AudioOutDriver::RenderSegment(int samples) {
+  NAssert(sampleCount_ + samples <= MAX_SAMPLE_COUNT);
+  fixed *dst = primarySoundBuffer_ + sampleCount_ * 2;
+  if (AudioMixer::Render(dst, samples)) {
+    hasSound_ = true;
+  } else {
+    // a mixer without data leaves its buffer untouched
+    memset(dst, 0, samples * 2 * sizeof(fixed));
+  }
+  sampleCount_ += samples;
+}
+
+void AudioOutDriver::EndBlock() {
   clipToMix();
   driver_->AddBuffer(mixBuffer_, sampleCount_);
 }
@@ -61,10 +77,6 @@ void AudioOutDriver::Trigger() {
 void AudioOutDriver::Update(Observable &o, I_ObservableData *d) {
   SetChanged();
   NotifyObservers(d);
-}
-
-void AudioOutDriver::prepareMixBuffers() {
-  sampleCount_ = getPlaySampleCount();
 }
 
 void AudioOutDriver::clipToMix() {

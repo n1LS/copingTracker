@@ -32,7 +32,9 @@ public:
   virtual void Stop();
   void SetAudioActive(bool active) override;
 
-  virtual void Trigger();
+  void BeginBlock() override;
+  void RenderSegment(int samples) override;
+  void EndBlock() override;
 
   virtual stereosample GetLastPeakLevels();
 
@@ -50,8 +52,6 @@ public:
 protected:
   virtual void Update(Observable &o, I_ObservableData *d);
 
-  void prepareMixBuffers();
-  void mixToPrimary();
   void clipToMix();
 
 private:
@@ -67,6 +67,7 @@ private:
   __attribute__((section(".DTCMRAM")))
 #endif
   __attribute__((aligned(32))) static int16_t mixBuffer_[MIX_BUFFER_SIZE];
-  int sampleCount_;
+  // samples of the current block rendered so far
+  int sampleCount_ = 0;
 };
 #endif
