@@ -735,6 +735,10 @@ void View::ClearTextRect(int x, int y, int w, int h) {
   w_.ClearTextRect(rect);
 }
 
+bool View::IsTransitioning() {
+  return static_cast<AppWindow &>(w_).IsTransitioning();
+}
+
 void View::ForgetTextRect(GUIRect cells, Color fg, Color bg) {
   w_.ForgetTextRect(cells, fg, bg);
 }

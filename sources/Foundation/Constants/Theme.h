@@ -17,7 +17,7 @@
 
 #define KEY(x) (x ? LIGHT_BLUE : BLUE)
 #define INPUT(x) (x ? LIGHT_RED : WHITE)
-#define BUTTON(x) (x ? LIGHT_BLUE : BLUE)
+#define BUTTON(x) (x ? BLUE : BLUE)
 struct Theme {
 
   struct VU {

@@ -240,6 +240,11 @@ int32_t GraphField::SampleToPixel(uint32_t sample) const {
 }
 
 void GraphField::DrawGraph(View &view) {
+  // the transition draws the text cells over the pixels, the graph waits for it to be done
+  if (view.IsTransitioning()) {
+    return;
+  }
+
   if (needsFullRedraw_) {
     // The pixels are drawn over the text cells below, and the text layer still remembers the characters the previous
     // view had there: when such a cell is blank in this view it is repainted blank later, over the graph. The cells

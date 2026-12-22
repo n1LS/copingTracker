@@ -36,6 +36,12 @@
 #define MAX_FIELD_WIDTH 32
 #define SCREEN_REDRAW_RATE etClock_HZ
 
+// number of frames a view transition (push, center reveal and collapse) takes, override with -DVIEW_TRANSITION_FRAMES=n
+#ifndef VIEW_TRANSITION_FRAMES
+#define VIEW_TRANSITION_FRAMES 4
+#endif
+static_assert(VIEW_TRANSITION_FRAMES >= 1, "VIEW_TRANSITION_FRAMES must be at least 1");
+
 #define INDICATOR_BATTERY_GAUGE_X (SCREEN_WIDTH - BATTERY_GAUGE_WIDTH)
 #define INDICATOR_CPU_X (SCREEN_WIDTH - BATTERY_GAUGE_WIDTH - 1)
 #define INDICATOR_TITLE_VU_X (INDICATOR_CPU_X - 3)
@@ -100,6 +106,10 @@ public:
 public:
   void Flush();
   void FlushTransition();
+  // the screen is showing a view transition, pixels drawn over the text cells would be painted over by it
+  bool IsTransitioning() const {
+    return transitionType_ != vtNone;
+  }
   void DelayedProjectLoad();
 
   View *GetCurrentView() {
@@ -129,10 +139,8 @@ protected: // GUIWindow implementation
 private:
   bool AutoSave();
 
-  void DrawTransitionLeft(int previous, int width);
-  void DrawTransitionRight(int previous, int width);
-  void DrawTransitionUp(int previous, int height);
-  void DrawTransitionDown(int previous, int height);
+  void FlushPush();
+  void FlushWindow();
 
   Project project_;
   ViewData viewData_;
@@ -160,6 +168,9 @@ private:
 
   int transitionFrame_ = -1;
   ViewTransition transitionType_ = vtNone;
+  GUIRect originRect_;
+  // the view is redrawn once after a transition, what it drew while the transition ran was painted over
+  bool redrawAfterTransition_ = false;
 
   void SetTransition(ViewTransition type);
 

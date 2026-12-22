@@ -376,7 +376,6 @@ void AppWindow::DrawChar(int x, int y, char c, Font font, bool transparent) {
 void AppWindow::Clear() {
   color_t base = (color_t){.fg = Theme::View::fg, .bg = Theme::View::bg};
 
-  memset(_preScreen, ' ', SCREEN_CHARS * sizeof(ScreenCharacter));
   memset(_screen, 0, SCREEN_CHARS * sizeof(ScreenCharacter));
   memset(_screenColor, base.byte, SCREEN_CHARS);
 }
@@ -438,7 +437,93 @@ void AppWindow::ForgetTextRect(GUIRect r, Color fg, Color bg) {
   GUIWindow::ForgetTextRect(r, fg, bg);
 }
 
+static bool isAnimated(ViewTransition type) {
+  return type == vtRevealFromLeft || type == vtRevealFromRight || type == vtRevealFromTop ||
+         type == vtRevealFromBottom || type == vtRevealFromCenter || type == vtCollapse;
+}
+
+// Center reveal opens a window that grows from the focus rect the old view had to the full screen and shows the new
+// view. Collapse closes the window again onto the focus rect of the last center reveal and shows the old view inside
+// it. Nothing is scaled, both views stay at their own positions.
+void AppWindow::FlushWindow() {
+  const bool reveal = transitionType_ == vtRevealFromCenter;
+  const int step = transitionFrame_ + 1;
+  const int steps = VIEW_TRANSITION_FRAMES + 1;
+
+  // the origin is the remembered focus rect, the center of the screen when there is none
+  int ol = originRect_.Left();
+  int ot = originRect_.Top();
+  int orr = ol + originRect_.Width();
+  int ob = ot + originRect_.Height();
+  if (originRect_.Width() <= 0 || originRect_.Height() <= 0 || ol < 0 || ot < 0 || orr > SCREEN_WIDTH ||
+      ob > SCREEN_HEIGHT) {
+    ol = orr = SCREEN_WIDTH / 2;
+    ot = ob = SCREEN_HEIGHT / 2;
+  }
+
+  // the visible window, right and bottom are exclusive. It is the origin at 0 and the screen at steps.
+  const int grown = reveal ? step : steps - step;
+  const int left = ol - ol * grown / steps;
+  const int top = ot - ot * grown / steps;
+  const int right = orr + (SCREEN_WIDTH - orr) * grown / steps;
+  const int bottom = ob + (SCREEN_HEIGHT - ob) * grown / steps;
+
+  for (int y = 0; y < SCREEN_HEIGHT; y++) {
+    for (int x = 0; x < SCREEN_WIDTH; x++) {
+      const bool inside = x >= left && x < right && y >= top && y < bottom;
+      const bool isNew = (inside == reveal);
+      const int index = x + y * SCREEN_WIDTH;
+      const ScreenCharacter *c = isNew ? _screen + index : _preScreen + index;
+      const color_t *color = isNew ? _screenColor + index : _preScreenColor + index;
+      GUIWindow::SetColor(color->fg);
+      GUIWindow::SetBackgroundColor(color->bg);
+      GUIWindow::DrawChar(x, y, c->character, c->font);
+    }
+  }
+}
+
+// Directional transitions push the old view out while the new one slides in from the named side. The old view is the
+// snapshot taken when the switch happened, the offset grows by an equal step each frame.
+void AppWindow::FlushPush() {
+  const bool horizontal = transitionType_ == vtRevealFromLeft || transitionType_ == vtRevealFromRight;
+  const bool fromStart = transitionType_ == vtRevealFromLeft || transitionType_ == vtRevealFromTop;
+  const int extent = horizontal ? SCREEN_WIDTH : SCREEN_HEIGHT;
+  // how much of the new view is visible
+  const int shown = extent * (transitionFrame_ + 1) / (VIEW_TRANSITION_FRAMES + 1);
+
+  for (int y = 0; y < SCREEN_HEIGHT; y++) {
+    for (int x = 0; x < SCREEN_WIDTH; x++) {
+      const int pos = horizontal ? x : y;
+      bool isNew;
+      int source;
+      if (fromStart) {
+        isNew = pos < shown;
+        source = isNew ? pos + extent - shown : pos - shown;
+      } else {
+        isNew = pos >= extent - shown;
+        source = isNew ? pos - (extent - shown) : pos + shown;
+      }
+      const int sx = horizontal ? source : x;
+      const int sy = horizontal ? y : source;
+      const int index = sx + sy * SCREEN_WIDTH;
+      const ScreenCharacter *c = isNew ? _screen + index : _preScreen + index;
+      const color_t *color = isNew ? _screenColor + index : _preScreenColor + index;
+      GUIWindow::SetColor(color->fg);
+      GUIWindow::SetBackgroundColor(color->bg);
+      GUIWindow::DrawChar(x, y, c->character, c->font);
+    }
+  }
+}
+
 void AppWindow::FlushTransition() {
+  if (transitionType_ == vtRevealFromCenter || transitionType_ == vtCollapse) {
+    FlushWindow();
+    return;
+  }
+  if (transitionType_ != vtDissolve) {
+    FlushPush();
+    return;
+  }
   for (int y = 0; y < SCREEN_HEIGHT; y++) {
     for (int x = 0; x < SCREEN_WIDTH; x++) {
       ScreenCharacter *current = _screen + y * SCREEN_WIDTH + x;
@@ -507,10 +592,12 @@ void AppWindow::Flush() {
 
   // skip flipping during transitions
   if (transitionType_ != vtNone) {
-    if (transitionFrame_ < 1) {
+    const int lastFrame = isAnimated(transitionType_) ? VIEW_TRANSITION_FRAMES - 1 : 1;
+    if (transitionFrame_ < lastFrame) {
       transitionFrame_++;
     } else {
       transitionType_ = vtNone;
+      redrawAfterTransition_ = true;
     }
     return;
   }
@@ -735,6 +822,11 @@ void AppWindow::DelayedProjectLoad() {
 void AppWindow::AnimationUpdate() {
   ApplyPendingSwitch();
 
+  if (redrawAfterTransition_ && transitionType_ == vtNone) {
+    redrawAfterTransition_ = false;
+    SetDirty();
+  }
+
   // Increment the animation frame counter
   animationFrameCounter_++;
   char failedProjectName_[MAX_PROJECT_NAME_LENGTH + 1] = {0};
@@ -852,6 +944,10 @@ void AppWindow::SetTransition(ViewTransition type) {
 }
 
 void AppWindow::SwitchToView(ViewType type, ViewTransition transition) {
+  // the focus of the old view, the center reveal opens from there and a later collapse closes onto it again
+  if (transition == vtRevealFromCenter) {
+    originRect_ = GUIWindow::GetFocusRect();
+  }
   if (currentView_) {
     currentView_->LoseFocus();
   }
@@ -862,6 +958,9 @@ void AppWindow::SwitchToView(ViewType type, ViewTransition transition) {
   }
   currentView_->SetFocus(type);
   SetDirty();
+  // keep the old screen for the push transitions
+  memcpy(_preScreen, _screen, sizeof(_screen));
+  memcpy(_preScreenColor, _screenColor, sizeof(_screenColor));
   Clear();
   SetTransition(transition);
 }
