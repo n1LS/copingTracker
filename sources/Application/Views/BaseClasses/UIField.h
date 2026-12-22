@@ -61,7 +61,7 @@ static FieldConfiguration commandConfiguration(Color main) {
           .color = Theme::View::fg,
           .activeBackgroundColor = main,
           .activeColor = Theme::View::bg,
-          .cursor = LIGHT_GREEN,
+          .cursor = WHITE,
           .inactiveColor = Theme::Input::placeholder};
 }
 

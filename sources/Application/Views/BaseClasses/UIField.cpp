@@ -91,8 +91,8 @@ int UIField::DrawLabeledField(GUIWindow &w, GUIPoint position, char *buffer, int
 
     // overdraw the subselection
     for (int c = 0; c < subSelectionLength; c++) {
-      w.SetBackgroundColor(fieldConfig_.activeColor);
-      w.SetColor(fieldConfig_.activeBackgroundColor);
+      w.SetBackgroundColor(fieldConfig_.activeBackgroundColor);
+      w.SetColor(fieldConfig_.cursor);
 
       char character = buffer[c + subSelectionOffset];
       w.DrawChar(position.x_ + subSelectionOffset + c, position.y_, character);

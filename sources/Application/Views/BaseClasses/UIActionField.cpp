@@ -36,9 +36,13 @@ void UIActionField::Draw(GUIWindow &w, int offset) {
   w.SetBackgroundColor(focus_ ? fieldConfig_.activeBackgroundColor : fieldConfig_.backgroundColor);
   w.SetColor(focus_ ? fieldConfig_.activeColor : fieldConfig_.color);
   w.DrawString(x, y, buffer);
-
+  w.DrawString(x, y, buffer);
+  
   w.SetBackgroundColor(backgroundColor_);
   w.SetColor(focus_ ? fieldConfig_.activeBackgroundColor : fieldConfig_.backgroundColor);
+  
+  w.DrawChar(x - 1, y, CHAR(char_block_left_s));
+  w.DrawChar(x + strlen(buffer), y, CHAR(char_block_right_s));
 }
 
 void UIActionField::OnClick() {

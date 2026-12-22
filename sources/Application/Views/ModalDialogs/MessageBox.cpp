@@ -129,14 +129,16 @@ void MessageBox::DrawView() {
     int textLen = (int)strlen(text);
     int innerLen = textLen + 2 * kButtonPadding; // text including padding
 
+    const Color bgColor = down ? Theme::Dialog::Button::down : Theme::Dialog::Button::bg(sel);
+
     // Draw left border
-    SetColor(Theme::Dialog::Button::bg(sel));
+    SetColor(bgColor);
     SetBackgroundColor(Theme::Dialog::bg);
     DrawChar(buttonStartX, y, char_button_left(down));
 
     // Draw button text
     SetColor(Theme::Dialog::Button::fg(sel));
-    SetBackgroundColor(Theme::Dialog::Button::bg(sel));
+    SetBackgroundColor(bgColor);
     for (int p = 0; p < kButtonPadding; p++) {
       DrawChar(buttonStartX + 1 + p, y, ' ');
       DrawChar(buttonStartX + 1 + kButtonPadding + textLen + p, y, ' ');
@@ -144,12 +146,12 @@ void MessageBox::DrawView() {
     DrawString(buttonStartX + 1 + kButtonPadding, y, text);
 
     // Draw right border
-    SetColor(Theme::Dialog::Button::bg(sel));
+    SetColor(bgColor);
     SetBackgroundColor(Theme::Dialog::bg);
     DrawChar(buttonStartX + 1 + innerLen, y, char_button_right(down));
 
     if (sel) {
-      focusRect_ = GUIRect(buttonStartX + left_, y + top_, innerLen + 2, 1);
+      focusRect_ = GUIRect(buttonStartX + 1 + left_, y + top_, innerLen, 1);
     }
 
     buttonStartX += innerLen + 3; // padded text + left border + right border + 1 space between buttons

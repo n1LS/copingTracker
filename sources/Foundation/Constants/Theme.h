@@ -168,7 +168,6 @@ struct Theme {
     };
 
     struct SubPanel {
-
       struct Input {
         SWITCHABLE(fg, LIGHT_RED, WHITE)
         SWITCHABLE(bg, WHITE, Theme::Dialog::Panel::bg)
@@ -188,8 +187,9 @@ struct Theme {
     };
 
     struct Button {
-      SWITCHABLE(fg, WHITE, LIGHT_GRAY)
-      SWITCHABLE(bg, BUTTON(1), GRAY)
+      SWITCHABLE(fg, WHITE, WHITE)
+      SWITCHABLE(bg, BLUE, GRAY)
+      FIXED(down, LIGHT_BLUE)
     };
 
     struct Selectable {
