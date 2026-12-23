@@ -131,11 +131,6 @@ void MessageBox::DrawView() {
 
     const Color bgColor = down ? Theme::Dialog::Button::down : Theme::Dialog::Button::bg(sel);
 
-    // Draw left border
-    SetColor(bgColor);
-    SetBackgroundColor(Theme::Dialog::bg);
-    DrawChar(buttonStartX, y, char_button_left(down));
-
     // Draw button text
     SetColor(Theme::Dialog::Button::fg(sel));
     SetBackgroundColor(bgColor);
@@ -145,9 +140,10 @@ void MessageBox::DrawView() {
     }
     DrawString(buttonStartX + 1 + kButtonPadding, y, text);
 
-    // Draw right border
+    // Draw borders
     SetColor(bgColor);
     SetBackgroundColor(Theme::Dialog::bg);
+    DrawChar(buttonStartX, y, char_button_left(down));
     DrawChar(buttonStartX + 1 + innerLen, y, char_button_right(down));
 
     if (sel) {

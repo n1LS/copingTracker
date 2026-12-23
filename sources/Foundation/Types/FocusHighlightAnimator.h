@@ -39,14 +39,10 @@ public:
   };
 
   struct PixelRect {
-    int x0, y0, x1, y1;      // [x0,x1) x [y0,y1), clamped to the screen
-    int coreX0, coreX1;      // x range of the real focus rect, the rest is extension
-    int targetX0, targetY0, targetX1, targetY1; // the target focus rect, text always shows in it
-    uint32_t fill;           // 0xRRGGBB
+    int x0, y0, x1, y1; // [x0,x1) x [y0,y1), clamped to the screen
+    uint32_t fill;      // 0xRRGGBB
     bool operator==(const PixelRect &o) const {
-      return x0 == o.x0 && y0 == o.y0 && x1 == o.x1 && y1 == o.y1 && coreX0 == o.coreX0 && coreX1 == o.coreX1 &&
-             targetX0 == o.targetX0 && targetY0 == o.targetY0 && targetX1 == o.targetX1 && targetY1 == o.targetY1 &&
-             fill == o.fill;
+      return x0 == o.x0 && y0 == o.y0 && x1 == o.x1 && y1 == o.y1 && fill == o.fill;
     }
   };
 
@@ -129,11 +125,24 @@ public:
     return running_ && IsTargetCap(cx, cy, ch);
   }
 
+  // True for the block characters (0xDB-0xDF). The highlight draws fill over all of
+  // their pixels instead of keeping their foreground, so it covers them completely.
+  // Yes, this hardcodes CP437 mapping in here, but who's ever gonna change that, right? :-)
+  static bool IsBlockChar(ScreenCharacter ch) {
+    return ch.font != fGraphic && ch.character >= 0xDB && ch.character <= 0xDF;
+  }
+
+  // True if the highlight pass should draw this cell as plain background: a block
+  // character, or one of the target focus rect's caps.
+  bool CoveredByHighlight(int cx, int cy, ScreenCharacter ch) const {
+    return IsBlockChar(ch) || IsTargetCap(cx, cy, ch);
+  }
+
   // True if this cell holds one of the target focus rect's caps. The highlight
-  // pass draws fill instead of its glyph: in the travelling core the cap's filled
-  // half would otherwise show in the field color over the highlight.
+  // pass draws fill instead of its glyph: the cap's filled half counts as
+  // foreground, so it would otherwise stay in the field color on top of the highlight.
   bool IsTargetCap(int cx, int cy, ScreenCharacter ch) const {
-    if (!holdActive_ || cy < focus_.y0 || cy > focus_.y1 || ch.font != fRegular) {
+    if (!holdActive_ || cy < focus_.y0 || cy > focus_.y1 || ch.font == fGraphic) {
       return false;
     }
     return (cx == focus_.x0 - 1 && ch.character == (uint8_t)CHAR(char_block_left_s)) ||
@@ -156,13 +165,8 @@ public:
     if (out.x1 <= out.x0 || out.y1 <= out.y0) {
       return false;
     }
-    out.coreX0 = (int)std::lround(cur_.x0) + charW_ / 2;
-    out.coreX1 = (int)std::lround(cur_.x1) - charW_ / 2;
-    out.targetX0 = focus_.x0 * charW_;
-    out.targetY0 = focus_.y0 * charH_;
-    out.targetX1 = (focus_.x1 + 1) * charW_;
-    out.targetY1 = (focus_.y1 + 1) * charH_;
-    out.fill = ((uint32_t)std::lround(cur_.r) << 16) | ((uint32_t)std::lround(cur_.g) << 8) | (uint32_t)std::lround(cur_.b);
+    out.fill =
+        ((uint32_t)std::lround(cur_.r) << 16) | ((uint32_t)std::lround(cur_.g) << 8) | (uint32_t)std::lround(cur_.b);
     return true;
   }
 
@@ -194,7 +198,7 @@ private:
   }
 
   const int charW_, charH_, textW_, textH_, screenW_, screenH_;
-  uint32_t durationMs_ = 200;
+  uint32_t durationMs_ = 150;
 
   bool active_ = false;
   bool running_ = false;

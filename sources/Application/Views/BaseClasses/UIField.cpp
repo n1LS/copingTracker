@@ -105,11 +105,7 @@ int UIField::DrawLabeledField(GUIWindow &w, GUIPoint position, char *buffer, int
     w.DrawString(position.x_, position.y_, buffer, font_);
   }
 
-  // draw field ends - square half blocks when unfocused)
-
-//  if (focus_) {
-//    return valueLength;
-//  }
+  // draw field ends
 
   w.SetBackgroundColor(backgroundColor_);
   w.SetColor(fieldConfig_.backgroundColor);

@@ -480,6 +480,8 @@ void View::drawPlayTime(Player *player, GUIPoint pos) {
 }
 
 void View::DoModal(ModalView *view, ModalViewCallback cb) {
+  // the focus jumps to the modal, no focus animation
+  w_.SnapFocusRect();
   modalView_ = view;
   modalView_->OnFocus();
   modalViewCallback_ = cb;
@@ -491,6 +493,9 @@ void View::DismissModal() {
     ModalView *finishedModal = modalView_;
     const uint32_t finishedModalId = finishedModal->GetInstanceId();
     ModalViewCallback callback = modalViewCallback_;
+
+    // the focus jumps back from the modal, no focus animation
+    w_.SnapFocusRect();
 
     // Clear current modal first so callback can safely open another modal.
     modalView_ = nullptr;

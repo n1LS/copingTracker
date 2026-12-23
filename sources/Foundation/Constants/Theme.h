@@ -46,7 +46,7 @@ struct Theme {
   };
 
   struct InstrumentInput {
-    FIXED(cursor, LIGHT_YELLOW)
+    FIXED(cursor, BLACK)
     FIXED(placeholder, LIGHT_GRAY)
     SWITCHABLE(bg, WHITE, GRAY)
     SWITCHABLE(fg, LIGHT_RED, WHITE)
@@ -194,7 +194,7 @@ struct Theme {
 
     struct Selectable {
       SWITCHABLE(fg, WHITE, BLACK)
-      SWITCHABLE(bg, BLACK, LIGHT_GRAY)
+      SWITCHABLE(bg, LIGHT_BLUE, LIGHT_GRAY)
     };
   };
 

@@ -88,7 +88,7 @@ void GeneratorWizardModal::Destroy() {
   ModalStorage::Destroy(this);
 }
 
-// --- data --------------------------------------------------------------------
+// data -------
 
 InstrumentType GeneratorWizardModal::instrumentType() const {
   if (type_ == GT_BASSLINE) {
@@ -181,7 +181,7 @@ BasslineGenerator::Settings GeneratorWizardModal::GetBasslineSettings() const {
   return s;
 }
 
-// --- WizardModal hooks -------------------------------------------------------
+// WizardModal hooks
 
 const char *GeneratorWizardModal::GetTitle() {
   return "PhraseGen";
@@ -345,7 +345,7 @@ bool GeneratorWizardModal::OnAccept() {
   return true;
 }
 
-// --- drawing -----------------------------------------------------------------
+// drawing ----
 
 void GeneratorWizardModal::DrawStep(uint8_t step) {
   switch (kind(step)) {

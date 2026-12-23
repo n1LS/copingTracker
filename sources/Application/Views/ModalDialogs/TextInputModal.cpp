@@ -181,8 +181,8 @@ void TextInputModal::moveGrid(int8_t dx, int8_t dy) {
   }
 }
 
-void TextInputModal::drawHighlight(int x, int y, int width) {
-  SetColor(Theme::Dialog::Selectable::bg(true));
+void TextInputModal::drawFrame(int x, int y, int width) {
+  SetColor(Theme::Dialog::Panel::bg);
   SetBackgroundColor(Theme::Dialog::bg);
 
   // Bracket the focused character with a half wide border
@@ -201,29 +201,27 @@ void TextInputModal::drawHighlight(int x, int y, int width) {
 }
 
 void TextInputModal::DrawView() {
-  // DrawWindow paints the frame, the title bar and the body fill. Position the
-  // window via left_/top_ and draw at (0,0): ModalView's DrawChar/DrawString
-  // overrides add the offset, so every coordinate here is window relative.
+  // DrawWindow paints the frame, the title bar and the body fill.
   left_ = (SCREEN_WIDTH - WINDOW_W) / 2;
   top_ = (SCREEN_HEIGHT - WINDOW_H) / 2;
   DrawWindow(0, 0, WINDOW_W, WINDOW_H, label_.c_str());
 
-  // --- current value ------------------------------------------------------
-  // Same bracketed treatment as the highlighted grid cell, drawn permanently.
+  // text field
   const int fieldX = GRID_X0;
   const int fieldY = 4;
-  drawHighlight(fieldX, fieldY, FIELD_W);
+  drawFrame(fieldX, fieldY, FIELD_W);
 
   // Background runs the full field width even though only the first
   // maxLength_ cells are editable.
   SetColor(Theme::Dialog::Selectable::fg(true));
-  SetBackgroundColor(Theme::Dialog::Selectable::bg(true));
+  SetBackgroundColor(Theme::Dialog::Panel::bg);
+
   for (int i = 0; i < FIELD_W; i++) {
     char c = (i < (int)value_.size()) ? value_[i] : ' ';
     DrawChar(fieldX + i, fieldY, c);
   }
 
-  // --- character grid -----------------------------------------------------
+  // character grid
   const char *const *letterRows = upperCase_ ? kUpperRows : kLowerRows;
   for (uint8_t r = 0; r < ROW_LAST; r++) {
     for (uint8_t c = 0; c < GRID_COLS; c++) {
@@ -248,22 +246,22 @@ void TextInputModal::DrawView() {
     DrawChar(GRID_X0 + c * CELL_W, lastY, kLastRow[i]);
   }
 
-  // --- highlight ----------------------------------------------------------
+  // highlight
   int hx, hw;
   cellGeometry(gridRow_, gridCol_, hx, hw);
   int hy = GRID_Y0 + gridRow_ * CELL_H;
-  drawHighlight(hx, hy, hw);
-  focusRect_ = GUIRect(hx + left_ - 1, hy + top_ - 1, hw + 2, 3);
+  focusRect_ = GUIRect(hx + left_, hy + top_, hw, 1);
 
-  // --- legend -------------------------------------------------------------
+  // legends
   SetColor(Theme::Dialog::inactive);
   SetBackgroundColor(Theme::Dialog::bg);
   int ly = GRID_Y0 + (GRID_ROWS - 1) * CELL_H + 2;
-  DrawString(GRID_X0, ly, char_key_play_s " OK");
+  DrawString(GRID_X0, ly + 0, char_key_play_s " OK");
   DrawString(GRID_X0, ly + 1, char_key_enter_s " Use");
   DrawString(GRID_X0, ly + 2, upperCase_ ? char_key_edit_s " lower" : char_key_edit_s " UPPER");
-  DrawString(GRID_X0 + 9, ly + 1, char_key_nav_s "+" char_key_left_s " Abort");
-  DrawString(GRID_X0 + 9, ly + 2, char_key_alt_s "+" char_key_enter_s " Backspace");
+  DrawString(GRID_X0 + 9, ly + 0, char_key_nav_s "+" char_key_left_s " Abort");
+  DrawString(GRID_X0 + 9, ly + 1, char_key_alt_s "+" char_key_enter_s " Backspace");
+  DrawString(GRID_X0 + 9, ly + 2, char_key_alt_s " + " char_key_edit_s " Clear");
 }
 
 void TextInputModal::ButtonDown(ButtonMask newButton, ButtonMask mask) {
@@ -322,6 +320,6 @@ void TextInputModal::AnimationUpdate() {
   char character = visible ? CHAR(char_block_top_s) : CHAR(char_upper_cursor_s);
 
   SetBackgroundColor(Theme::Dialog::bg);
-  SetColor(Theme::Dialog::Selectable::bg(true));
+  SetColor(Theme::Dialog::Panel::bg);
   DrawChar(GRID_X0 + cursorColumn(), 5, character);
 }

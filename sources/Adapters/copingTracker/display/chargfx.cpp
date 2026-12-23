@@ -470,7 +470,7 @@ void chargfx_draw_focus_rect(uint8_t x, uint8_t y, uint8_t width, uint8_t height
   }
 }
 
-// ---- animated focus highlight ---------------------------------------------
+// animated focus highlight
 //
 // There is no framebuffer on the device, so instead of drawing over the screen
 // and restoring a backup (like the host does) every cell the highlight touches
@@ -506,7 +506,7 @@ void chargfx_begin_focus_highlight(uint8_t x, uint8_t y, uint8_t width, uint8_t 
   // fill color: background color of the first character cell in the focus rect
   const int fx = x < TEXT_WIDTH ? x : TEXT_WIDTH - 1;
   const int fy = y < TEXT_HEIGHT ? y : TEXT_HEIGHT - 1;
-  const uint32_t fill = palette_to_rgb888(palette[colors[fy * TEXT_WIDTH + fx] & 0x0F]);
+  const uint32_t fill = palette_to_rgb888(palette[colors[(fy + height / 2) * TEXT_WIDTH + (fx + width / 2)] & 0x0F]);
 
   highlight.Update(x, y, width, height, fill, to_ms_since_boot(get_absolute_time()));
 
@@ -553,8 +553,8 @@ static void chargfx_draw_highlight_cell(int cx, int cy, const FocusHighlightAnim
   // inside of it: the current text
   const uint16_t cur_fg = palette[colors[idx] >> 4];
   ScreenCharacter cur = screen[idx];
-  if (highlight.IsTargetCap(cx, cy, cur)) {
-    cur.word = ' '; // fill, not the cap glyph
+  if (highlight.CoveredByHighlight(cx, cy, cur)) {
+    cur.word = ' '; // block characters and the target's caps: fill, not their glyph
   }
   const uint16_t *cur_glyph = font_bitmaps[cur.word];
 
@@ -565,10 +565,8 @@ static void chargfx_draw_highlight_cell(int cx, int cy, const FocusHighlightAnim
       const uint16_t bit = 1u << glyphX;
       const int vy = cy * CHAR_HEIGHT + glyphX;
       if (r && vx >= r->x0 && vx < r->x1 && vy >= r->y0 && vy < r->y1) {
-        // glyphs show in the moving rect's core, and always inside the target focus rect
-        const bool in_core = (vx >= r->coreX0 && vx < r->coreX1) ||
-                             (vx >= r->targetX0 && vx < r->targetX1 && vy >= r->targetY0 && vy < r->targetY1);
-        *out++ = (in_core && (cur_glyph[glyphY] & bit)) ? cur_fg : fill565;
+        // only the cell's background gets replaced, glyph pixels keep their foreground color
+        *out++ = (cur_glyph[glyphY] & bit) ? cur_fg : fill565;
       } else {
         *out++ = (shown_glyph[glyphY] & bit) ? shown_fg : shown_bg;
       }

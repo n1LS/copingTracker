@@ -84,15 +84,16 @@ void UITabField::Draw(GUIWindow &window, int offset) {
     bool cutOnLeft = needsScroll && tabStart < tabAreaStart && tabEnd > tabAreaStart;
 
     if (index == t) {
-      Color bg = focus_ ? Theme::PanelInput::bg(true) : Theme::View::Tab::bg(true);
-      Color fg = focus_ ? Theme::PanelInput::fg(true) : Theme::View::Tab::fg(true);
+      Color bg = Theme::View::Tab::bg(true);
+      Color fg = Theme::View::Tab::fg(true);
 
+      // border characters
       w.SetBackgroundColor(backgroundColor_);
       w.SetColor(bg);
-
       w.DrawChar(x, position.y_, CHAR(char_block_left_s));
       w.DrawChar(x + 1 + len, position.y_, CHAR(char_block_right_s));
 
+      // title
       w.SetBackgroundColor(bg);
       w.SetColor(fg);
       w.DrawString(x + 1, position.y_, tabs_[t], font_);

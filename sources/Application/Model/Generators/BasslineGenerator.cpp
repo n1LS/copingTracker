@@ -381,7 +381,7 @@ bool generate(const Settings &s, Chain &out, uint32_t seed) {
     next[0] = first[0];
   }
 
-  // --- harmony ---
+  // harmony
   for (uint8_t p = 0; p < s.phraseCount; ++p) {
     uint8_t slots[kChordSlots];
     std::copy(s.chords[p], s.chords[p] + kChordSlots, slots);

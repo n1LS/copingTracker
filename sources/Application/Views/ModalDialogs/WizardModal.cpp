@@ -31,7 +31,7 @@ int WizardModal::valueWidth() {
   return width_ - VALUE_X - 4 - (scrolls() ? 1 : 0);
 }
 
-// --- drawing -----------------------------------------------------------------
+// drawing ----
 
 void WizardModal::DrawView() {
   SetBackgroundColor(Theme::Dialog::bg);
@@ -151,7 +151,7 @@ void WizardModal::drawButtons(const StepInfo &info) {
   }
 }
 
-// --- navigation --------------------------------------------------------------
+// navigation -
 
 // Keeps the focused row inside the visible window of the list.
 void WizardModal::updateScroll() {

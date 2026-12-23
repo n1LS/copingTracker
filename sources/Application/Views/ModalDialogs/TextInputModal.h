@@ -64,7 +64,7 @@ private:
   void insertChar(char c);
   void deleteChar();
   void moveGrid(int8_t dx, int8_t dy);
-  void drawHighlight(int x, int y, int width);
+  void drawFrame(int x, int y, int width);
   // Screen x and cell width of a grid cell. The SPACE cell on the last row
   // spans several columns, every other cell is one character wide.
   void cellGeometry(uint8_t row, uint8_t col, int &x, int &width) const;

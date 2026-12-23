@@ -37,7 +37,7 @@ typedef enum lsdjkit_clip_mode_e {
 enum lsdjkit_const {
   lsdjDefaultKit1 = 0,
   lsdjDefaultKit2 = 1,
-  lsdjDefaultBitDepth = 4,
+  lsdjDefaultBitDepth = 8,
   lsdjDefaultOffset = 0,
   lsdjDefaultLength = -1,
   lsdjDefaultSpeed = 2,

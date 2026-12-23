@@ -58,7 +58,7 @@ protected:
 
   WizardModal(View &view, int width = 26, int height = 14);
 
-  // --- hooks ---------------------------------------------------------------
+  // hooks --
 
   virtual const char *GetTitle() = 0;
   virtual uint8_t NumSteps() const = 0;
@@ -107,7 +107,7 @@ protected:
   // (like UIField). x/y are in window coordinates.
   void drawField(int x, int y, const char *text, int width, bool focused, char indicator = ' ');
 
-  // --- navigation for subclasses -------------------------------------------
+  // navigation for subclasses
 
   uint8_t step_ = 0;
   uint8_t row_ = 0;    // focused row, RowCount(step_) is the button row

@@ -191,7 +191,7 @@ void MixerView::initChannelVolumeFields() {
       // Format: %2.2d = 2-digit decimal number with leading zeros
       // Use xOffset=1 and yOffset=5 for small/large increments
       channelVolumeFields_.emplace_back(fieldPos, *v, ":%2.2d", 0, 99, 1, 5);
-      channelVolumeFields_.back().SetFieldConfiguration(defaultFieldConfiguration);
+      channelVolumeFields_.back().SetFieldConfiguration(mixerFieldConfiguration);
 
       // Add the field to the fieldList_ for proper field navigation
       fieldList_.insert(fieldList_.end(), &channelVolumeFields_.back());

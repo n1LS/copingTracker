@@ -56,6 +56,13 @@ static const FieldConfiguration instrumentFieldConfiguration = {.backgroundColor
                                                                 .cursor = Theme::InstrumentInput::cursor,
                                                                 .inactiveColor = Theme::Input::placeholder};
 
+static const FieldConfiguration mixerFieldConfiguration = {.backgroundColor = Theme::View::bg,
+                                                           .color = Theme::InstrumentInput::fg(false),
+                                                           .activeBackgroundColor = Theme::InstrumentInput::bg(true),
+                                                           .activeColor = Theme::InstrumentInput::fg(true),
+                                                           .cursor = Theme::InstrumentInput::cursor,
+                                                           .inactiveColor = Theme::Input::placeholder};
+
 static FieldConfiguration commandConfiguration(Color main) {
   return {.backgroundColor = Theme::View::bg,
           .color = Theme::View::fg,
@@ -79,8 +86,8 @@ inline FieldConfiguration command3Configuration(bool highlighted) {
 
 static const FieldConfiguration defaultFieldConfiguration = {.backgroundColor = Theme::View::bg,
                                                              .color = Theme::Input::fg(false),
-                                                             .activeBackgroundColor = Theme::View::bg,
-                                                             .activeColor = Theme::Input::fg(true),
+                                                             .activeBackgroundColor = Theme::Input::fg(true),
+                                                             .activeColor = Theme::Input::bg(true),
                                                              .cursor = Theme::Input::cursor,
                                                              .inactiveColor = Theme::Input::placeholder};
 
