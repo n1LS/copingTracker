@@ -57,13 +57,9 @@ void CommandView::DrawView() {
     int y = top + 4 + (cmd / commandsPerRow);
 
     if (active) {
-      SetColor(Theme::Dialog::Button::bg(true));
-      SetBackgroundColor(Theme::Dialog::Panel::sub);
-      DrawChar(x - 1, y, CHAR(char_button_border_left_s));
-      DrawChar(x + 3, y, CHAR(char_button_border_right_s));
-
-      SetColor(Theme::Dialog::Button::fg(active));
-      SetBackgroundColor(Theme::Dialog::Button::bg(true));
+      SetColor(Theme::PanelInput::fg(true));
+      SetBackgroundColor(Theme::PanelInput::bg(true));
+      focusRect_ = GUIRect(x, y, 3, 1);
     } else {
       SetColor(inactive ? Theme::View::legend : Theme::View::fg);
       SetBackgroundColor(Theme::Dialog::Panel::sub);
