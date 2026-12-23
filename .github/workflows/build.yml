@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # the release workflow builds the release files with these jobs
+  workflow_call:
 
 jobs:
   firmware:

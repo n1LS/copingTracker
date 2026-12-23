@@ -1,5 +1,188 @@
 F                             
 C                             
+v0.9.0a             2026-12-23
+0                             
+0                             
+                              
+F                             
+0                             
+- fixed various UI bugs       
+F                             
+0                             
+- added new UI paradigm for   
+F                             
+0                             
+  focused element with        
+F                             
+0                             
+  transient animation         
+F                             
+0                             
+- added AnimationPool feature;
+F                             
+0                             
+  random project name now     
+F                             
+0                             
+  animates letter by letter   
+F                             
+0                             
+- changed audio engine to     
+F                             
+0                             
+  render fixed 512-sample     
+F                             
+0                             
+  blocks instead of           
+F                             
+0                             
+  tempo-dependent chunks      
+F                             
+0                             
+- updated view navigation to  
+F                             
+0                             
+  push left/right/up/down,    
+F                             
+0                             
+  open from center or collapse
+F                             
+0                             
+- fixed ListView in instrument
+F                             
+0                             
+  import to show correct focus
+F                             
+0                             
+  rectangle                   
+F                             
+0                             
+- separated slicer instrument 
+F                             
+0                             
+  from rompler to reduce      
+F                             
+0                             
+  overlap and add dedicated   
+F                             
+0                             
+  instruments                 
+F                             
+0                             
+- removed sample instrument;  
+F                             
+0                             
+  rompler now occupies its    
+F                             
+0                             
+  slot, old projects load     
+F                             
+0                             
+  empty slots                 
+F                             
+0                             
+- added rompler instrument    
+F                             
+0                             
+  with clean sample playback, 
+F                             
+0                             
+  slides and arpeggio         
+F                             
+0                             
+  processed internally        
+F                             
+0                             
+- added filter off mode; new  
+F                             
+0                             
+  instruments start with      
+F                             
+0                             
+  filter disabled             
+F                             
+0                             
+- relocated filter to         
+F                             
+0                             
+  modulation screen and       
+F                             
+0                             
+  enabled it for all          
+F                             
+0                             
+  instruments                 
+F                             
+0                             
+- enabled retrigger command to
+F                             
+0                             
+  repeat notes on chiptune,   
+F                             
+0                             
+  stack, drum and LSDJ kit    
+F                             
+0                             
+- extended pan and filter     
+F                             
+0                             
+  commands to control MIDI    
+F                             
+0                             
+  instrument pan, cutoff and  
+F                             
+0                             
+  resonance                   
+F                             
+0                             
+- implemented GATE OFF to     
+F                             
+0                             
+  silence sample and MIDI     
+F                             
+0                             
+  instruments                 
+F                             
+0                             
+- updated command picker to   
+F                             
+0                             
+  display unsupported commands
+F                             
+0                             
+  as inactive                 
+F                             
+0                             
+- made EDIT+NAV toggle channel
+F                             
+0                             
+  mute in phrase view         
+F                             
+0                             
+  selection mode              
+F                             
+0                             
+- fixed toast icons to display
+F                             
+0                             
+  correctly; case setting no  
+F                             
+0                             
+  longer alters symbols       
+F                             
+0                             
+- added ALT+ENTER shortcut to 
+F                             
+0                             
+  copy rompler sample settings
+F                             
+0                             
+  to other samples            
+0                             
+0                             
+                              
+F                             
+C                             
 v0.8.1a             2026-12-14
 0                             
 0                             
