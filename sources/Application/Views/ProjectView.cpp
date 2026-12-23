@@ -18,6 +18,8 @@
 #include "Application/Views/SampleEditorView.h"
 #include "Application/Views/SampleImportView.h"
 #include "Application/Views/ToastView.h"
+#include "BaseClasses/AnimationPool.h"
+#include "BaseClasses/TextReplacementAnimation.h"
 #include "BaseClasses/UIActionField.h"
 #include "BaseClasses/UIIntVarField.h"
 #include "BaseClasses/UIStaticField.h"
@@ -25,6 +27,8 @@
 #include "BaseClasses/View.h"
 #include "BaseClasses/ViewEvent.h"
 #include "Services/Midi/MidiService.h"
+#include "System/System/System.h"
+#include "UIFramework/SimpleBaseClasses/EventManager.h"
 #include <nanoprintf.h>
 
 #define TOAST_SAVE_SUCCESS()                                                                                           \
@@ -397,9 +401,14 @@ void ProjectView::Update(Observable &, I_ObservableData *data) {
       }
     case Token::ActionRandomName:
       {
+        char previous[MAX_PROJECT_NAME_LENGTH + 1];
+        // an empty name shows as the default one
+        const auto shown = nameField_->GetString();
+        npf_snprintf(previous, sizeof(previous), "%s", shown.empty() ? UNNAMED_PROJECT_NAME : shown.c_str());
         char name[17];
         getRandomName(name, 17);
         project_->SetProjectName(name);
+        animateName(previous, name);
         saveAsFlag_ = true;
         break;
       }
@@ -430,6 +439,9 @@ void ProjectView::Update(Observable &, I_ObservableData *data) {
         break;
       }
     case Token::ActionProjectRename:
+      // a name typed in replaces the one that is still turning into the random one
+      AnimationPool::Cancel(nameAnimation_);
+      nameAnimation_ = AnimationPool::InvalidSlot;
       Trace::Log("PROJECTVIEW", "Project renamed! prev name:%s", nameField_->GetString().c_str());
       saveAsFlag_ = true;
       break;
@@ -510,6 +522,15 @@ void ProjectView::OnFocus() {
   if (!saveAsFlag_) {
     oldProjName_ = getProjectName();
   }
+}
+
+// the name is set already, the animation only shows the old one turning into it on the screen, in 1/4 second
+void ProjectView::animateName(const char *from, const char *to) {
+  AnimationPool::Cancel(nameAnimation_);
+  const GUIPoint position = nameField_->GetPosition();
+  const TextReplacementAnimation animation(position.x_ + nameField_->GetFocusOffset(), position.y_, from, to,
+                                           etClock_HZ / 4, System::GetInstance()->GetRandomNumber());
+  nameAnimation_ = AnimationPool::QueueAnimation(*this, animation);
 }
 
 void ProjectView::requestExit(ViewType target, ViewTransition transition) {

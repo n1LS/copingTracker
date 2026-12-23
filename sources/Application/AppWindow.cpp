@@ -30,6 +30,7 @@
 #include "Application/Player/TablePlayback.h"
 #include "Application/Utility/ProjectLoader.h"
 #include "Application/Utils/char.h"
+#include "Application/Views/BaseClasses/AnimationPool.h"
 #include "Application/Views/ViewPool.h"
 #include "Application/Views/Views.h"
 #include "BaseClasses/View.h"
@@ -559,6 +560,11 @@ void AppWindow::Flush() {
   if (transitionType_ != vtNone) {
     FlushTransition();
   } else {
+    // the animations are drawn over the view only for this flush, the screen is put back after it. A modal hides them.
+    const bool animate = !currentView_->HasModalView();
+    if (animate) {
+      AnimationPool::Apply(_screen, SCREEN_WIDTH, SCREEN_HEIGHT);
+    }
     // regular drawing
     for (int y = 0; y < SCREEN_HEIGHT; y++) {
       pos = {0, y};
@@ -581,6 +587,9 @@ void AppWindow::Flush() {
 
         GUIWindow::DrawChar(pos.x_, pos.y_, current->character, (Font)current->font);
       }
+    }
+    if (animate) {
+      AnimationPool::Restore();
     }
   }
 
@@ -687,6 +696,7 @@ void AppWindow::onLoadPhaseCComplete(bool success, const char *projectName) {
 
   views_->pool.Clear();
   currentView_ = &views_->songView;
+  AnimationPool::SetOwner(currentView_);
   currentView_->OnFocus();
 
   if (!playerOK) {
@@ -903,6 +913,7 @@ void AppWindow::AnimationUpdate() {
       GUIWindow::SnapFocusRect();
       views_->pool.Clear();
       currentView_ = &views_->songView;
+      AnimationPool::SetOwner(currentView_);
       currentView_->OnFocus();
     }
     SetDirty();
@@ -925,6 +936,11 @@ void AppWindow::AnimationUpdate() {
       modalView->AnimationUpdate();
       // Modal can complete from animation updates (e.g. timed hold confirms).
       currentView_->DismissModal();
+    }
+    // the animations belong to the view on the screen, they pause while a modal is open over it
+    AnimationPool::SetOwner(currentView_);
+    if (transitionType_ == vtNone && !currentView_->HasModalView()) {
+      AnimationPool::Tick();
     }
   }
 
@@ -965,6 +981,8 @@ void AppWindow::SwitchToView(ViewType type, ViewTransition transition) {
   if (next) {
     currentView_ = next;
   }
+  // the animations of the old view end, the new one can queue its own from SetFocus on
+  AnimationPool::SetOwner(currentView_);
   currentView_->SetFocus(type);
   SetDirty();
   // keep the old screen for the push transitions
@@ -978,6 +996,7 @@ void AppWindow::ShowBootView() {
   GUIWindow::SnapFocusRect();
   views_->pool.Clear();
   currentView_ = &views_->bootView;
+  AnimationPool::SetOwner(currentView_);
   currentView_->OnFocus();
   bootLoadTriggered_ = false;
   SetDirty();

@@ -2,8 +2,10 @@ add_library(application_views_baseclasses
 ../ScreenView.cpp
   ListView.cpp
   FileListView.cpp
+  AnimationPool.cpp
   I_Action.cpp
   ModalView.cpp
+  TextReplacementAnimation.cpp
   UIActionField.cpp
   UIBitmaskVarField.cpp
   UIField.cpp

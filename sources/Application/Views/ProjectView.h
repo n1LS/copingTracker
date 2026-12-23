@@ -93,6 +93,9 @@ private:
   // References to specific fields that need direct access
   UITextField<MAX_PROJECT_NAME_LENGTH> *nameField_;
   bool saveAsFlag_ = false;
+  // the slot of the animation that turns the old name into the random one, AnimationPool::InvalidSlot when none runs
+  int nameAnimation_ = -1;
+  void animateName(const char *from, const char *to);
   etl::string<MAX_PROJECT_NAME_LENGTH> oldProjName_;
 
   // navigation waiting for the answer of the rename dialog
