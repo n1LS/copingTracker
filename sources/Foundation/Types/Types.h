@@ -54,7 +54,8 @@ struct Token {
     InstrumentCommandChordDown = 29,              // CHD
     InstrumentCommandChordBidirectional = 30,     // CHB
     InstrumentCommandMaybe = 31,                  // MAY
-    // reserved 32..63 for future commands
+    InstrumentCommandTimeStretch = 32,            // STR
+    // reserved 33..63 for future commands
 
     InstrumentParameterVolume = 66,
     InstrumentParameterPan = 69,
@@ -344,6 +345,7 @@ struct Token {
   ETL_ENUM_TYPE_16(InstrumentCommandChordDown, "ChD")
   ETL_ENUM_TYPE_16(InstrumentCommandChordBidirectional, "ChB")
   ETL_ENUM_TYPE_16(InstrumentCommandVibrato, "Vib")
+  ETL_ENUM_TYPE_16(InstrumentCommandTimeStretch, "Str")
 
   ETL_ENUM_TYPE_16(InstrumentParameterVolume, "volume")
   ETL_ENUM_TYPE_16(InstrumentParameterPan, "pan")

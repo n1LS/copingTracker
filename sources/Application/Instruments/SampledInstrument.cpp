@@ -159,6 +159,7 @@ bool SampledInstrument::SupportsCommand(Token token) {
     case Token::InstrumentCommandPitchSlide:
     case Token::InstrumentCommandPlayOfset:
     case Token::InstrumentCommandRetrigger:
+    case Token::InstrumentCommandTimeStretch:
     case Token::InstrumentCommandVibrato:
     case Token::InstrumentCommandVolume:
     case Token::InstrumentCommandSetInstrumentParameter:
@@ -238,6 +239,10 @@ void SampledInstrument::ProcessCommand(int channel, Token token, uint16_t value)
 
     case Token::InstrumentCommandVibrato:
       v.command_vibrato(value);
+      break;
+
+    case Token::InstrumentCommandTimeStretch:
+      v.command_time_stretch(value);
       break;
 
     default:

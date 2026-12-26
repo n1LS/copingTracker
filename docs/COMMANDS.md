@@ -41,6 +41,7 @@ Current state of the phrase commands (`Token::InstrumentCommand*`, list in `sour
 | `InstrumentCommandSetInstrumentParameter` | x | x | x | x | x | x | x |
 | `InstrumentCommandTable` | p | p | p | p | p | p | p |
 | `InstrumentCommandTempo` | p | p | p | p | p | p | p |
+| `InstrumentCommandTimeStretch` | x | - | - | - | - | - | - |
 | `InstrumentCommandVelocity` | - | x | - | - | - | - | - |
 | `InstrumentCommandVibrato` | x | - | x | x | x | x | - |
 | `InstrumentCommandVolume` | x | x | x | x | x | x | - |
@@ -49,23 +50,23 @@ Counts (player commands are not counted, every instrument gets them; table-only 
 
 | Instrument | In the instrument | Not in the instrument |
 |---|---|---|
-| Rompler | 15 | 8 |
-| Midi | 17 | 7 |
-| Chiptune | 13 | 11 |
-| Stack | 16 | 8 |
-| Drum | 13 | 11 |
-| LSDJKit | 13 | 11 |
-| None | 1 | 22 |
+| Rompler | 16 | 8 |
+| Midi | 17 | 8 |
+| Chiptune | 13 | 12 |
+| Stack | 16 | 9 |
+| Drum | 13 | 12 |
+| LSDJKit | 13 | 12 |
+| None | 1 | 23 |
 
 ## Not in the instrument, per instrument
 
 - **Rompler** (8): ChordBidirectional, ChordDown, ChordUp, Crush, InstrumentRetrigger (table only), MidiCC, MidiPC, Velocity
-- **Midi** (7): Arpeggiator, Crush, InstrumentRetrigger (table only), LoopOffset, PitchFineTune, PlayOfset, Vibrato
-- **Chiptune** (11): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Velocity
-- **Stack** (8): FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Velocity
-- **Drum** (11): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Velocity
-- **LSDJKit** (11): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, Velocity
-- **None** (22): Arpeggiator, ChordBidirectional, ChordDown, ChordUp, Crush, FilterCut, FilterResonance, GateOff, InstrumentRetrigger, Legato, LoopOffset, LowPassFilter, MidiCC, MidiPC, Pan, PitchFineTune, PitchSlide, PlayOfset, Retrigger, Velocity, Vibrato, Volume
+- **Midi** (8): Arpeggiator, Crush, InstrumentRetrigger (table only), LoopOffset, PitchFineTune, PlayOfset, TimeStretch, Vibrato
+- **Chiptune** (12): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, TimeStretch, Velocity
+- **Stack** (9): FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, TimeStretch, Velocity
+- **Drum** (12): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, TimeStretch, Velocity
+- **LSDJKit** (12): ChordBidirectional, ChordDown, ChordUp, FilterCut, FilterResonance, LoopOffset, LowPassFilter, MidiCC, MidiPC, PlayOfset, TimeStretch, Velocity
+- **None** (23): Arpeggiator, ChordBidirectional, ChordDown, ChordUp, Crush, FilterCut, FilterResonance, GateOff, InstrumentRetrigger, Legato, LoopOffset, LowPassFilter, MidiCC, MidiPC, Pan, PitchFineTune, PitchSlide, PlayOfset, Retrigger, TimeStretch, Velocity, Vibrato, Volume
 
 ## Notes
 

@@ -13,7 +13,7 @@
 
 // Keep command entries grouped by displayed mnemonic first letter;
 // GetNextAlpha/GetPrevAlpha depend on this ordering.
-const int CommandList::CommandCount = 32;
+const int CommandList::CommandCount = 33;
 
 const Token CommandList::AllCommands[CommandCount] = {
     Token::InstrumentCommandNone,
@@ -42,6 +42,7 @@ const Token CommandList::AllCommands[CommandCount] = {
     Token::InstrumentCommandPitchSlide,
     Token::InstrumentCommandRetrigger,
     Token::InstrumentCommandStop,
+    Token::InstrumentCommandTimeStretch,
     Token::InstrumentCommandSetInstrumentParameter,
     Token::InstrumentCommandTable,
     Token::InstrumentCommandTempo,
