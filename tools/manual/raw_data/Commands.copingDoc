@@ -418,6 +418,21 @@ Max is 12C == 300bpm      ³
 8                             
 0                             
 ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+7    F  7             C A 8F  
+0                             
+Time Stretch          aabb³Str
+7          A 7        C 7 8   
+0                             
+Stretch by bb at rate aa. ³   
+A 87   A 87    A 87  A 87 878 
+0                             
+00>off 01>1/4x 80>1x FF>4x³   
+C 87           C 87       8   
+0                             
+00>instant     FF>slow    ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
 F  7                    A 8F  
 0                             
 Velocity              --bb³Vel

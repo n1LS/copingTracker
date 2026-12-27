@@ -968,13 +968,17 @@ typedef struct sampled_voice_t {
     mods |= smVibrato;
   }
 
-  // high byte: speed (0 jumps), low byte: signed stretch, 0x20 per octave from 0xC0 (0.25x, slower) over 0 (1x) to
-  // 0x40 (4x, faster), beyond that it is clamped
+  // high byte: speed (0 jumps), low byte: stretch on a log scale, 0x01 (0.25x, slower) over 0x80 (1x) to 0xFF (4x,
+  // faster), 63.5 steps per octave. 0x00 turns it off at once, the note goes on from where the read head is.
   void command_time_stretch(uint16_t value) {
-    const int steps = std::clamp<int>((int8_t)(value & 0xFF), -0x40, 0x40);
+    const int amount = value & 0xFF;
+    if (amount == 0) {
+      mods &= ~smStretch;
+      return;
+    }
     float rampSpeed = float(value >> 8);
     const float start = (mods & smStretch) ? fp2fl(stretch.current) : 1.0f;
-    const float target = powf(2.0f, float(steps) / 32.0f);
+    const float target = powf(2.0f, float(amount - 0x80) / 63.5f);
     rampSpeed = (rampSpeed == 0) ? 0.0f : float(1 + 50.0 / sampledTicksKrate / rampSpeed);
     stretch.set(target, rampSpeed, start);
     if (!(mods & smStretch)) {
