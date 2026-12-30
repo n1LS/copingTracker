@@ -58,6 +58,8 @@ public:
 protected:
   // the table view of the flow track of the song view
   bool isFlowMode() const;
+  // the command help of the mode
+  HelpContext helpContext() const;
   // the table that is shown
   int tableIndex() const;
   // sets the before / after flag under the cursor, the flags of the step stay in order (before, then after)

@@ -238,6 +238,21 @@ times.                    ³
 8                             
 0                             
 ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+F  7F                 CAE 8F  
+0                             
+Hopï                  abcc³Hop
+C7C7         C7           87  
+0                             
+a 0=relative,1=absolute   ³FLW
+A  7         A7           8   
+0                             
+b 0=in chain,1=in song    ³   
+E 7                  8        
+0                             
+cc steps (FF=-1,01=1)     ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
 F7         F7F7         A 8F  
 0                             
 Instrument Retrigger  --bb³IRt
@@ -253,33 +268,63 @@ bb semitones              ³
 8                             
 0                             
 ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
-F  7                  CAE 8F  
+F 7            F7     CAE 8F  
 0                             
-If> register greater  abcc³If>
-7   A7        C7  E 7     8   
+If register is >      abcc³If>
+7           A7C 70E C7    8   
 0                             
-reg b of bank a > cc ?    ³   
+If register b.a > cc run  ³   
 7                         8   
 0                             
-cmd 1: runs 2, else 3     ³   
+cmd2                      ³   
 7                         8   
 0                             
-cmd 2: runs 3 if true     ³   
+Ignored if used as cmd2   ³   
 8                             
 0                             
 ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
-F  7                  CAE 8F  
+F  7           F      CAE 8F  
+0                             
+If register is >      abcc³If>
+7      A7C 7 E  7         87  
+0                             
+If reg b.a > cc run cmdX+1³TBL
+7                         8   
+0                             
+else cmdX+2. No else if at³   
+7                         8   
+0                             
+cmd2. Ignored if at cmd3  ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+F   7                 CAE 8F  
 0                             
 If< register less     abcc³If<
-7   A7        C7  E 7     8   
+7           A7C 7 E  7    8   
 0                             
-reg b of bank a < cc ?    ³   
+If register b.a < cc run  ³   
 7                         8   
 0                             
-cmd 1: runs 2, else 3     ³   
+cmd2                      ³   
 7                         8   
 0                             
-cmd 2: runs 3 if true     ³   
+Ignored if used as cmd2   ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+F  7           F      CAE 8F  
+0                             
+If register is <      abcc³If<
+7      A7C 7 E  7         87  
+0                             
+If reg b.a < cc run cmdX+1³TBL
+7                         8   
+0                             
+else cmdX+2. No else if at³   
+7                         8   
+0                             
+cmd2. Ignored if at cmd3  ³   
 8                             
 0                             
 ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
@@ -508,15 +553,45 @@ bb                        ³
 8                             
 0                             
 ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+F 7F 7                    8F  
+0                             
+Stop Playback         ----³STP
+7                         87  
+0                             
+Instantly stop playback   ³   
+7                         8   
+0                             
+globally                  ³   
+8                             
+0                             
+                          ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
 F7   F7    F7             8F  
 0                             
 Stop Table Playback   ----³STP
+7                         87  
+0                             
+Instantly stop playing the³TBL
 7                         8   
 0                             
-Instantly stop playing the³   
+current table             ³   
+8                             
+0                             
+                          ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+F 7F7                     8F  
+0                             
+Stop Playback         ----³STP
+7                         87  
+0                             
+Instantly stop playback   ³FLW
 7                         8   
 0                             
-current table.            ³   
+globally                  ³   
 8                             
 0                             
                           ³   
@@ -564,7 +639,7 @@ set tempo to hex value aaa³
 Max is 12C == 300bpm      ³   
 8                             
 0                             
-                          ³   
+3C=60 5A=90 78=120 8a=138 ³   
 8                             
 0                             
 ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ

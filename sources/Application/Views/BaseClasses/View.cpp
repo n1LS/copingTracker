@@ -130,9 +130,10 @@ void View::drawMap() {
   // PIANO ROLL or PHRASE view
   const ViewType phraseType = PhraseEditingView::currentViewType();
   const char phraseChar = phraseType == VT_PHRASE ? 'P' : 'R';
-  // the flow track: the cursor of the song view is on it or its table is open. The map has F where C is, P, I, G and
-  // the T's are gone (the flow table is only reached from the song view)
-  const bool flow = (viewType_ == VT_SONG && viewData_->songFlow_) || viewType_ == VT_TABLE_FLOW;
+  // the flow track: the cursor of the song view is on it, its table or the register viewer is open. The map has F where
+  // C is and R right of M, P, I, G and the T's are gone (the flow table is only reached from the song view)
+  const bool flow =
+      (viewType_ == VT_SONG && viewData_->songFlow_) || viewType_ == VT_TABLE_FLOW || viewType_ == VT_REGISTER;
   // reachability of different portions
   bool chainReachable = flow ? *(viewData_->GetCurrentFlowPointer()) != EMPTY_SONG_VALUE
                              : *(viewData_->GetCurrentSongPointer()) != EMPTY_SONG_VALUE;
@@ -147,9 +148,9 @@ void View::drawMap() {
   DrawString(0, y + 1, "XX  ");
   DrawString(0, y + 2, flow ? "X    " : "X" char_dotted_arrow_left_s "X  ");
   DrawString(0, y + 3, flow ? "XX   " : "XXXX ");
-  DrawString(0, y + 4, flow ? "X    " : "X" char_dotted_arrow_left_s "XX ");
+  DrawString(0, y + 4, flow ? "XX   " : "X" char_dotted_arrow_left_s "XX ");
 
-  const int viewCount = 11;
+  const int viewCount = 12;
 
   // clang-format off
   struct MapEntry { ViewType viewType; uint8_t x; uint8_t y; char character; bool reachable = true; bool shown = true;};
@@ -165,7 +166,8 @@ void View::drawMap() {
     {VT_INSTRUMENT, 3, 3, 'I', phraseReachable, !flow},
     {VT_TABLE,      2, 4, 'T', phraseReachable, !flow},
     {VT_TABLE2,     3, 4, 'T', phraseReachable, !flow},
-    {VT_GROOVE,     2, 2, 'G', phraseReachable, !flow}
+    {VT_GROOVE,     2, 2, 'G', phraseReachable, !flow},
+    {VT_REGISTER,   1, 4, 'R', true, flow}
   };
   // clang-format on
 
@@ -1057,13 +1059,13 @@ void View::drawScrollBar(uint16_t x, uint16_t y, uint16_t height, uint16_t index
   }
 }
 
-void View::drawCommandLegend(uint8_t x, uint8_t y, Token command) {
+void View::drawCommandLegend(uint8_t x, uint8_t y, Token command, HelpContext context) {
   if (command == Token::InstrumentCommandNone) {
     // no command -> no help text
     return;
   }
 
-  CommandHelp help = getCommandHelp(command);
+  CommandHelp help = getCommandHelp(command, context);
 
   // highlight the letters that are the symbol for the command
   SetBackgroundColor(Theme::View::bg);

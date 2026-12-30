@@ -15,8 +15,8 @@
 
 const int commandsPerRow = 6;
 
-CommandView *CommandView::Create(View &view, Token command, I_Instrument *instrument) {
-  return new (ModalStorage::Acquire<CommandView>()) CommandView(view, command, instrument);
+CommandView *CommandView::Create(View &view, Token command, I_Instrument *instrument, HelpContext context) {
+  return new (ModalStorage::Acquire<CommandView>()) CommandView(view, command, instrument, context);
 }
 
 CommandView::~CommandView() {
@@ -29,8 +29,8 @@ void CommandView::Destroy() {
 void CommandView::OnFocus() {
 }
 
-CommandView::CommandView(View &view, Token command, I_Instrument *instrument)
-    : ModalView(view), instrument_(instrument) {
+CommandView::CommandView(View &view, Token command, I_Instrument *instrument, HelpContext context)
+    : ModalView(view), instrument_(instrument), context_(context) {
   SetCommand(command);
 }
 
@@ -69,7 +69,7 @@ void CommandView::DrawView() {
   }
 
   DrawFilledBorder(2, top + 12, 28, 6, Theme::Dialog::Panel::bg, true);
-  drawCommandLegend(3, top + 13, CommandList::AllCommands[index_]);
+  drawCommandLegend(3, top + 13, CommandList::AllCommands[index_], context_);
 }
 
 void CommandView::ProcessSelection(ButtonMask mask) {

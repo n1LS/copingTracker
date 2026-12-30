@@ -149,7 +149,19 @@ protected:
   void flowOnSongPos(int channel, int row, int prevRow, bool wasPlaying);
   // a channel starts / ends the phrase at a chain position
   void flowOnPhraseStart(int channel, int chainPos);
-  void flowOnPhraseEnd(int channel);
+  // returns true when the commands after the phrase hopped: the leader does not move on by itself
+  bool flowOnPhraseEnd(int channel);
+  // A HOP of the flow track moves every track. It is kept until the tracks have moved on in this tick and done then,
+  // still before the notes of the tick play (the target's before commands may hop again, up to kFlowHopsPerTick)
+  // the HOP / STP of the flow track that wait for the end of the tick's moves (STP wins)
+  void flowRunPending();
+  void flowRunPendingHop();
+  // stops everything from inside the player (the mixer is locked already, Stop() would lock it again)
+  void stopFromPlayer();
+  void flowHop(uint16_t param);
+  // the target of a HOP of the flow track (a chain step or a song row of the leader), false when it does nothing
+  bool flowHopTarget(uint16_t param, int &target);
+  static constexpr int kFlowHopsPerTick = 8;
   void flowStop();
   // runs the columns of the current step with the flag after (or before)
   void flowRunBlock(bool after);
@@ -181,6 +193,9 @@ private:
   int flowLeader_ = -1;
   bool flowAfterPending_ = false;
   CommandGate flowGate_;
+  bool flowHopPending_ = false;
+  bool flowStopPending_ = false;
+  uint16_t flowHopParam_ = 0;
 
   unsigned long startClock_; // Used to time display live queued chains for blinking effect
   unsigned long now_;

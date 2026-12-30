@@ -22,6 +22,13 @@ uint8_t Registers::Get(int bank, int reg) {
   return banks_[bank][reg];
 }
 
+void Registers::Set(int bank, int reg, uint8_t value) {
+  if (bank < 0 || bank >= REGISTER_BANKS || reg < 0 || reg >= REGISTERS_PER_BANK) {
+    return;
+  }
+  banks_[bank][reg] = value;
+}
+
 bool Registers::IsRegisterCommand(Token command) {
   const uint16_t c = command.raw();
   return c >= Token::InstrumentCommandRegisterAdd && c <= Token::InstrumentCommandRegisterIfNotEqual;

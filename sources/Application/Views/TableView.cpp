@@ -157,6 +157,10 @@ bool TableView::isFlowMode() const {
   return viewType_ == VT_TABLE_FLOW;
 }
 
+HelpContext TableView::helpContext() const {
+  return isFlowMode() ? HelpContext::FlowTable : HelpContext::Table;
+}
+
 int TableView::tableIndex() const {
   return isFlowMode() ? viewData_->currentFlowTable_ : viewData_->currentTable_;
 }
@@ -576,9 +580,11 @@ void TableView::pasteLast() {
 
 bool TableView::NavigationDown(ButtonMask direction) {
   if (isFlowMode()) {
-    // the flow table is reached from the song view, it only goes back there
+    // the flow table is reached from the song view, below it is the register viewer
     if (direction == BM_LEFT) {
       Navigate(VT_SONG, vtRevealFromLeft);
+    } else if (direction == BM_DOWN) {
+      Navigate(VT_REGISTER, vtRevealFromBottom);
     }
     return true;
   }
@@ -656,7 +662,7 @@ void TableView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
         }
 
         // a table can play on any instrument, so no instrument decides which commands are inactive here
-        CommandView *cv = CommandView::Create(*this, command, nullptr);
+        CommandView *cv = CommandView::Create(*this, command, nullptr, helpContext());
         DoModal(cv, ModalViewCallback::create<&SetCommandCallback>());
       }
     }
@@ -904,7 +910,7 @@ void TableView::DrawView() {
     // the legend for the current mode is shown
   } else if (helpLegendCommand != Token::InstrumentCommandNone) {
     infoAreaMode_ = InfoAreaDrawMode::HelpLegend;
-    drawCommandLegend(5, SCREEN_HEIGHT - 4, helpLegendCommand);
+    drawCommandLegend(5, SCREEN_HEIGHT - 4, helpLegendCommand, helpContext());
   } else {
     infoAreaMode_ = InfoAreaDrawMode::Notes;
     drawNotes();

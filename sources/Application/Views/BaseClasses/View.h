@@ -17,6 +17,7 @@
 #include "Application/Model/Config.h"
 #include "Application/Model/Project.h"
 #include "Application/Player/Player.h"
+#include "Application/Utils/HelpContext.h"
 #include "Application/Utils/TintChar.h"
 #include "Application/Utils/mathutils.h"
 #include "Application/Utils/updateData.h"
@@ -200,7 +201,7 @@ protected:
   // that is highlighted (-1: the current channel songX_, a value out of range: none)
   void drawNotes(int x = -1, int highlighted = -1);
   void drawRowNumbers(int x, int y, int start, int numRows, int limit = 256, int altRowNumber = ALT_ROW_NUMBER);
-  void drawCommandLegend(uint8_t x, uint8_t y, Token command);
+  void drawCommandLegend(uint8_t x, uint8_t y, Token command, HelpContext context = HelpContext::Phrase);
   // the live button/combo help for the current mode of a view, shown in the info area
   void drawContextLegend(uint8_t x, uint8_t y, ContextLegend legend);
   // Views that have context help override this and return the legend for their current mode

@@ -37,6 +37,8 @@ public:
 
   static void Clear();
   static uint8_t Get(int bank, int reg);
+  // the register viewer (core0) changes them as well, a byte at a time
+  static void Set(int bank, int reg, uint8_t value);
 
   static bool IsRegisterCommand(Token command);
   static bool IsConditional(Token command);

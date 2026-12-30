@@ -17,7 +17,7 @@ only EDIT is held. A combination no view defines does nothing, so holding
 RIGHT and pressing UP no longer moves in two directions at once and a second
 direction is ignored.
 
-> **Audit status:** sections 3.1–3.5 (Song, Chain, Phrase, Table, Groove) were checked
+> **Audit status:** sections 3.1–3.4 and 3.6 (Song, Chain, Phrase, Table, Groove) were checked
 > against the code on 2026-11-17. The other sections were written before the input
 > handler rewrite and have not been re-checked since.
 >
@@ -61,7 +61,7 @@ direction is ignored.
 >
 > **Chord hints:** while a single button is held in the song, chain, phrase, table or groove view (`ALT`, `NAV`, `EDIT` or `ENTER`,
 > not an arrow; `PLAY` has no chords) the info area shows the chords that can follow once the button has been held for 250 ms (a tap never shows it, `View::kChordHintDelayMs`), legends `SongChordsAlt` / `Nav` / `Edit` /
-> `Enter` and the same with `Chain`, `Phrase`, `Table`, `Groove` and `Roll` (the second table view has its own `Table2ChordsNav`, the flow table view `TableFlowChordsNav`; in the
+> `Enter` and the same with `Chain`, `Phrase`, `Table`, `Groove` and `Roll` (the second table view has its own `Table2ChordsNav`, the flow table view `TableFlowChordsNav`; the register viewer has `RegisterChordsAlt` / `Nav` / `Edit` / `Enter`; in the
 > piano roll they are only shown while the grid has the focus). Any other legend (menu, selection, mute / solo, loop) takes priority, and the hint is gone as soon as a
 > second button is down or the button is released. While a modal is open (the command picker) the part of the screen it does not
 > cover does not change: no hint is shown and the buttons of the modal do not change it.
@@ -208,7 +208,7 @@ Modes: `VM_NEW` (chain-to-create armed), `VM_CLONE` (clone armed),
 
 The phrase preview on the right of the chain shows each step's note and, next to it, the note as it is played: the transposition of the row, the scale-aware mapping and the project transposition applied (`???` when the result is out of range). Steps of instruments that are not transposable show the note unchanged.
 
-*Flow track* — the extra column right of the 8 channels, title `Fl`. It holds table numbers instead of chains: `00`..`5F`, the real table number is shown. A flow cell is never empty: every cell starts at table `20`, and cutting a cell sets it back to `20`. Data: `Song::flow_`, cursor state `ViewData::songFlow_`. Layout: master VU meter at x 0-1 (the loop marker is drawn over its right column), loop marker at x 1, row numbers at x 2-3, channels at x 5 + 3*i, flow column at x 29-30. `RIGHT` on channel 8 moves onto the flow track, `LEFT` on it goes back to channel 8. On the flow track the keys below act on the table cell instead of the chain.
+*Flow track* — the extra column right of the 8 channels, title `Fl`. It holds table numbers instead of chains: `00`..`5F`, the real table number is shown. A flow cell is never empty: every cell starts at table `20`, and cutting a cell sets it back to `20`. Data: `Song::flow_`, cursor state `ViewData::songFlow_`. Layout: loop marker at x 1, row numbers at x 2-3, channels at x 5 + 3*i, flow column at x 29-30. `RIGHT` on channel 8 moves onto the flow track, `LEFT` on it goes back to channel 8. On the flow track the keys below act on the table cell instead of the chain.
 
 | Combination | Type | Action |
 |-------------|------|--------|
@@ -225,9 +225,9 @@ The phrase preview on the right of the chain shows each step's note and, next to
 | `EDIT + PLAY` | chord | Nothing |
 | `PLAY` / `NAV + PLAY` | chord | As in song mode; nothing in live mode |
 
-The map shows `F` where `C` is while the cursor is on the flow track; `P`, `I`, `G` and the `T`'s are gone.
+The map shows `F` where `C` is and `R` (register viewer) right of `M` while the cursor is on the flow track, and also in the flow table view and the register viewer; `P`, `I`, `G` and the `T`'s are gone.
 
-Playback (song mode only): the flow track plays the table of the song row of the leading channel, the first channel to move on to the next chain (`Player::flowOnSongPos`). Step *n* of the table belongs to phrase *n* of that channel's chain: its commands flagged before run when the phrase starts, the ones flagged after once its last tick is over. The flow column has a play position marker like the channels (`ViewData::flowPlayRow_`). In live mode the flow track does not play and its cells are grayed out like the previews.
+Playback (song mode only): the flow track plays the table of the song row of the leading channel, the first channel to move on to the next chain (`Player::flowOnSongPos`). Step *n* of the table belongs to phrase *n* of that channel's chain: its commands flagged before run when the phrase starts, the ones flagged after once its last tick is over. The flow column has a play position marker like the channels (`ViewData::flowPlayRow_`). In live mode the flow track does not play and its cells are grayed out like the previews. `HOP` in a flow table moves every track in the chain or in the song, `STP` stops the playback (see `docs/COMMANDS.md`).
 
 A selection can hold the flow track, channels or both. `EDIT + ALT` (extend) widens it to all channels and keeps the flow track if the selection has it. `ENTER + EDIT + UP / DOWN` nudges the flow column as well; `ENTER + EDIT + LEFT / RIGHT` does nothing when the selection holds the flow track or would move onto it. Mute, solo and live queueing apply to the selected channels only.
 
@@ -553,7 +553,7 @@ until the roll is left.
 | `NAV + direction` | chord | Navigation, same as in normal mode |
 | arrows / `PLAY` | chord | Move cursor (resizes the selection) / start playback |
 
-*Flow table view (`VT_TABLE_FLOW`)* — opened with `NAV + RIGHT` on the flow track of the song view. It shows the table of that cell (`ViewData::currentFlowTable_`); the table of the Table / Table2 view stays as it is. The NAV chord hint uses the legend `TableFlowChordsNav`.
+*Flow table view (`VT_TABLE_FLOW`)* — opened with `NAV + RIGHT` on the flow track of the song view. It shows the table of that cell (`ViewData::currentFlowTable_`); the table of the Table / Table2 view stays as it is. The NAV chord hint uses the legend `TableFlowChordsNav` (`NAV + LEFT` song, `NAV + DOWN` registers).
 
 Before each command column there is a flag column: `char_before_s` = before (bit 7 of the command byte is 0), `char_after_s` = after (bit 7 is 1). The header is ` Cmd1Val  Cmd2Val  Cmd3Val`; flag, command and value are at x 5 / 6 / 9, 14 / 15 / 18 and 23 / 24 / 27. No play position markers are shown, the flow track is not played yet.
 
@@ -566,13 +566,51 @@ Before each command column there is a flag column: `char_before_s` = before (bit
 | `ENTER + EDIT` on a command | chord | Cut the command at cursor; its flag is cleared too |
 | `EDIT + LEFT / RIGHT / UP / DOWN` | chord | Change the **shown** flow table, not the cell in the song view |
 | `NAV + LEFT` | chord | Navigate → **Song view** |
-| `NAV + UP` / `NAV + RIGHT` / `NAV + DOWN` | chord | Nothing (the flow table is only reached from the song view; the map shows only `S`, `F` and the views around the song view) |
+| `NAV + DOWN` | chord | Navigate → **Register Viewer** |
+| `NAV + UP` / `NAV + RIGHT` | chord | Nothing (the flow table is only reached from the song view and the register viewer; the map shows only `S`, `F`, `R` and the views around the song view) |
 
 Everything else works as in the Table view above. Copy, paste and nudge move the flag with its command (the whole command byte). In all table views, changing a command keeps the flag of the step.
 
 The flags of a step always read before ... after from left to right (`TableView::setFlag`, `normalizeFlags`: after a paste, nudge or cut, once a column is after every column right of it is after too). While the song plays, the step the flow track is on has the play position marker in front of each command group when its table is shown (`ViewData::flowPlayTable_` / `flowPlayStep_`).
 
-### 3.5 `GrooveView` (`Views/GrooveView.cpp`)
+### 3.5 `RegisterView` (`Views/RegisterView.cpp`) — Register Viewer
+
+Shows and edits the registers: one column per track (`T1`..`T8` = banks 1..8, at x 5 + 3*i) and the flow track (`Fl` = bank 0, x 29), one row per register `0`..`F` (number at x 3). The values follow the player while the song plays; they are cleared when playback starts. No undo / redo, nothing is saved.
+
+The only way in is `NAV + DOWN` in the flow table view.
+
+*Normal mode*
+
+| Combination | Type | Action |
+|-------------|------|--------|
+| `DOWN / UP / LEFT / RIGHT` | chord | Move cursor (stops at the edges of the grid) |
+| `ENTER` alone | chord | On a `00` cell: paste the last value; otherwise remember the value of the cell as the last one |
+| `ENTER + LEFT / RIGHT` | chord | Value −/+ `0x01`, range `00`..`FF`, no wrap |
+| `ENTER + DOWN / UP` | chord | Value −/+ `0x10`, range `00`..`FF`, no wrap |
+| `ENTER + EDIT` | chord | Cut the cell: it goes to the clipboard and becomes `00`, nothing moves |
+| `ENTER + ALT` | chord | Paste: overwrites from the cursor on, cut off at the edges of the grid; the cursor stays |
+| `EDIT + ALT` | chord, either order | Open the **menu** (legend `RegisterMenu`; any other button or letting go of `ALT` starts the selection) |
+| `PLAY` / `NAV + PLAY` | chord | Start / stop as in the song view, with the column of the cursor as the channel |
+| `EDIT + PLAY` | chord | Live mode: start immediate (not on `Fl`) |
+| `ALT + PLAY` | chord | Start playing from the current song row |
+| `NAV + UP` | chord | Navigate → **Flow table view** |
+| `NAV + LEFT` | chord | Navigate → **Mixer view** |
+| `NAV + RIGHT` / `NAV + DOWN` | chord | Nothing |
+
+*Selection mode* — legend `SongSelection` (the same combos as in the song view):
+
+| Combination | Type | Action |
+|-------------|------|--------|
+| arrows | chord | Resize the selection |
+| `EDIT` alone | chord | Copy selection |
+| `ENTER + ALT` | chord | Cut selection: the values become `00`, nothing moves |
+| `EDIT + ALT` | chord, either order | Extend selection: all columns, then all rows |
+| `ENTER + EDIT + DOWN / UP / LEFT / RIGHT` (`ENTER` held first) | chord | **Nudge** the selection, the row or column in the way jumps to the other end; nothing happens at the edges |
+| `PLAY` / `NAV + PLAY` | chord | Start / stop |
+
+Copy, paste and nudge work across the whole grid, the `Fl` column included.
+
+### 3.6 `GrooveView` (`Views/GrooveView.cpp`)
 
 | Combination | Type | Action |
 |-------------|------|--------|
@@ -605,7 +643,7 @@ The flags of a step always read before ... after from left to right (`TableView:
 
 The clipboard is kept when another groove is opened, so values can be pasted into other grooves.
 
-### 3.6 `InstrumentView` (`Views/InstrumentView.cpp`)
+### 3.7 `InstrumentView` (`Views/InstrumentView.cpp`)
 
 | Combination | Type | Action |
 |-------------|------|--------|
@@ -624,7 +662,7 @@ The clipboard is kept when another groove is opened, so values can be pasted int
 | `PLAY` | chord | Start phrase playback (`PM_PHRASE`) |
 | bare arrows | chord | Field navigation (see §2.1) |
 
-### 3.7 `ModulationView` (`Views/ModulationView.cpp`)
+### 3.8 `ModulationView` (`Views/ModulationView.cpp`)
 
 | Combination | Type | Action |
 |-------------|------|--------|

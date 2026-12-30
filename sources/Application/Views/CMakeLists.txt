@@ -15,6 +15,7 @@ add_library(application_views
   DeviceView.cpp
   PhraseView.cpp
   ProjectView.cpp
+  RegisterView.cpp
   SelectProjectView.cpp
   SongView.cpp
   TableView.cpp
