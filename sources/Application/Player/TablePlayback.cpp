@@ -12,6 +12,8 @@
 #include "TablePlayback.h"
 #include "Application/Instruments/CommandList.h"
 #include "Application/Instruments/I_Instrument.h"
+#include "Application/Mixer/MixerService.h"
+#include "Application/Player/SyncMaster.h"
 
 TablePlayback TablePlayback::playback_[SONG_CHANNEL_COUNT];
 TablePlayback TablePlayback::automationPlayback_[SONG_CHANNEL_COUNT];
@@ -182,6 +184,12 @@ bool TablePlayback::ProcessLocalCommand(int row, const Table &table, TablePlayer
     case Token::InstrumentCommandStop:
       Stop();
       break;
+    case Token::InstrumentCommandTapeSlowdown:
+      {
+        int rampFrames = int((param >> 8) * SyncMaster::GetInstance()->GetPlaySampleCount());
+        MixerService::GetInstance()->GetAudioOut()->GetTapeSpeed().Set(param & 0xFF, rampFrames);
+        break;
+      }
   }
   return hopped;
 }

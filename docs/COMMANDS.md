@@ -5,7 +5,7 @@ Current state of the phrase commands (`Token::InstrumentCommand*`, list in `sour
 ## How a command is handled
 
 - **Instrument** (`x`): the instrument's `ProcessCommand(channel, token, value)` has a `case` for the command.
-- **Player** (`p`): handled before or outside the instrument, so it works for every instrument. `Tempo`, `Table`, `Groove`, `Stop` and `Kill` are in `Player::ProcessChannelCommand` and `TablePlayback`. `Delay` and `Maybe` are checked when a note starts (`Player.cpp`). `Hop` is positional in table playback. `Kill`, `Groove`, `Stop` and `Table` also run inside tables.
+- **Player** (`p`): handled before or outside the instrument, so it works for every instrument. `Tempo`, `TapeSlowdown`, `Table`, `Groove`, `Stop` and `Kill` are in `Player::ProcessChannelCommand` and `TablePlayback`. `Delay` and `Maybe` are checked when a note starts (`Player.cpp`). `Hop` is positional in table playback. `Kill`, `Groove`, `Stop`, `TapeSlowdown` and `Table` also run inside tables.
 - **Table only** (`t`): handled only inside table playback (`TablePlayback.cpp`), not in a phrase step.
 - **Not implemented** (`-`): no handling in the instrument or the player. The step is ignored.
 
@@ -40,6 +40,7 @@ Current state of the phrase commands (`Token::InstrumentCommand*`, list in `sour
 | `InstrumentCommandStop` | p | p | p | p | p | p | p |
 | `InstrumentCommandSetInstrumentParameter` | x | x | x | x | x | x | x |
 | `InstrumentCommandTable` | p | p | p | p | p | p | p |
+| `InstrumentCommandTapeSlowdown` | p | p | p | p | p | p | p |
 | `InstrumentCommandTempo` | p | p | p | p | p | p | p |
 | `InstrumentCommandTimeStretch` | x | - | - | - | - | - | - |
 | `InstrumentCommandVelocity` | - | x | - | - | - | - | - |
@@ -70,6 +71,7 @@ Counts (player commands are not counted, every instrument gets them; table-only 
 
 ## Notes
 
+- TapeSlowdown (`TAP aabb`) is global, whatever channel or table it is on: the whole engine (sequencer, instruments, delay, metronome) runs slower, so tempo and pitch drop together, like a slowing tape. `bb` is the speed, (bb + 1) / 256 (00 near standstill, FF normal), `aa` the ticks the ramp takes (at the tempo when the command runs, 00 jumps). It lasts until another `TAP` or the playback stops. `AudioOutDriver` renders fewer engine samples per block and `TapeSpeed` (`Services/Audio/TapeSpeed.h`) stretches them to the block length. MIDI out follows the slower timing but not the pitch, and rendering to a file (song render, stems) records the engine at full speed, without the slowdown.
 - `I_Instrument::SupportsCommand(token)` is implemented by every instrument and returns `true` for the `x` cells of this matrix (the same commands as the `case`s in its `ProcessCommand`; Rompler and None handle `SetInstrumentParameter` with an `if` before their `switch`), and for `InstrumentCommandNone`, the empty command, which every instrument supports. `p` and `t` cells return `false`, because the instrument does not handle them.
 - The command picker (`CommandView`) draws the commands that the effective instrument of the step does not support in the inactive color. The effective instrument is the one the step plays (the last instrument set in the phrase, or `None` if there is none). The player commands (`p`, see `CommandList::IsPlayerCommand`) are always active. Inactive commands can still be picked.
 - MIDI instrument: Pan, FilterCut, FilterResonance and LowPassFilter send control changes through `MidiInstrument::SendControlChange` (CC 10 pan, CC 74 cutoff, CC 71 resonance). The values are scaled to 7 bit (`value / 2` of the low byte). LowPassFilter sends cutoff and resonance together. The speed in the high byte of Pan and FilterCut is not sent, so there is no glide.

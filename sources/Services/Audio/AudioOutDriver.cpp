@@ -52,14 +52,17 @@ stereosample AudioOutDriver::GetLastPeakLevels() {
   return lastPeakVolume_;
 }
 
-void AudioOutDriver::BeginBlock() {
+int AudioOutDriver::BeginBlock() {
   sampleCount_ = 0;
   hasSound_ = false;
+  int samples = tape_.BeginBlock(MAX_SAMPLE_COUNT);
+  blockOffset_ = MAX_SAMPLE_COUNT - samples;
+  return samples;
 }
 
 void AudioOutDriver::RenderSegment(int samples) {
-  NAssert(sampleCount_ + samples <= MAX_SAMPLE_COUNT);
-  fixed *dst = primarySoundBuffer_ + sampleCount_ * 2;
+  NAssert(blockOffset_ + sampleCount_ + samples <= MAX_SAMPLE_COUNT);
+  fixed *dst = primarySoundBuffer_ + (blockOffset_ + sampleCount_) * 2;
   if (AudioMixer::Render(dst, samples)) {
     hasSound_ = true;
   } else {
@@ -70,6 +73,14 @@ void AudioOutDriver::RenderSegment(int samples) {
 }
 
 void AudioOutDriver::EndBlock() {
+  if (tape_.IsActive()) {
+    // the slowed down engine samples are stretched over the whole block
+    tape_.Process(primarySoundBuffer_, MAX_SAMPLE_COUNT);
+    sampleCount_ = MAX_SAMPLE_COUNT;
+    hasSound_ = true;
+  } else {
+    tape_.Process(primarySoundBuffer_, sampleCount_);
+  }
   clipToMix();
   driver_->AddBuffer(mixBuffer_, sampleCount_);
 }

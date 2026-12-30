@@ -33,7 +33,7 @@ DEFAULT_OUTPUT = ROOT / "sources/Application/Utils/CommandHelp.generated.h"
 TYPES_HEADER = ROOT / "sources/Foundation/Types/Types.h"
 
 TEXTROWS = 4  # text rows per command (before the separator row)
-COMMAND_COUNT = 32
+COMMAND_COUNT = 33
 GROUPS = TEXTROWS + 1  # 4 text rows + 1 separator
 LINEWIDTH = 30
 LEGEND_WIDTH = 26

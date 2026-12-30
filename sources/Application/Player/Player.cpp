@@ -721,6 +721,13 @@ bool Player::ProcessChannelCommand(int channel, Token cmd, uint16_t param) {
         return true;
         break;
       }
+    case Token::InstrumentCommandTapeSlowdown:
+      {
+        // aa: ticks to reach the speed, bb: speed (00 near standstill, FF normal), until another TAP or the stop
+        int rampFrames = int((param >> 8) * SyncMaster::GetInstance()->GetPlaySampleCount());
+        MixerService::GetInstance()->GetAudioOut()->GetTapeSpeed().Set(param & 0xFF, rampFrames);
+        return true;
+      }
     case Token::InstrumentCommandTable:
       {
         TableHolder *th = TableHolder::GetInstance();

@@ -403,6 +403,21 @@ Run table aa.             ³
 8                             
 0                             
 ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+F  7                  C A 8F  
+0                             
+Tape Slowdown         aabb³Tap
+7                      A 78   
+0                             
+Slow all down to speed bb ³   
+7  C 7                    8   
+0                             
+in aa ticks. Stop resets. ³   
+A 87         A 87         8   
+0                             
+00>near stop FF>normal    ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
 F7 F                  7C  8F  
 0                             
 Tempo                 -aaa³Tpo

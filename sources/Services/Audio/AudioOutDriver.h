@@ -32,7 +32,7 @@ public:
   virtual void Stop();
   void SetAudioActive(bool active) override;
 
-  void BeginBlock() override;
+  int BeginBlock() override;
   void RenderSegment(int samples) override;
   void EndBlock() override;
 
@@ -69,5 +69,8 @@ private:
   __attribute__((aligned(32))) static int16_t mixBuffer_[MIX_BUFFER_SIZE];
   // samples of the current block rendered so far
   int sampleCount_ = 0;
+  // where the rendered samples of the block start, they sit at the end of the
+  // buffer while the tape is slowed down
+  int blockOffset_ = 0;
 };
 #endif

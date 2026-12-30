@@ -133,9 +133,9 @@ void MixerService::Update(Observable &o, I_ObservableData *d) {
 // starts there, whatever the block size is.
 void MixerService::renderBlock() {
   SyncMaster *sync = SyncMaster::GetInstance();
-  int left = AUDIO_BLOCK_SAMPLES;
+  // fewer samples than the block while the tape (TAP) slows down
+  int left = out_->BeginBlock();
 
-  out_->BeginBlock();
   while (left > 0) {
     if (sync->SliceDue()) {
       SetChanged();
@@ -257,6 +257,10 @@ void MixerService::OnPlayerStop() {
   // with feedback the delay tail could ring forever, so silence it
   delay_.Clear();
   metronome_.Clear();
+  // a tape slowdown (TAP) lasts until the playback stops
+  if (out_) {
+    out_->GetTapeSpeed().Reset();
+  }
 }
 
 bool MixerService::configureRenderPaths() {

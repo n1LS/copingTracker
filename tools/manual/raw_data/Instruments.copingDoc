@@ -49,7 +49,7 @@ same SIP command identifiers:
 7                             
 0                             
                               
-8     7      A7              A
+8     7      F7              F
 0                             
 Volume       ™               ™
 B       0F  03 B        0F  03
@@ -61,7 +61,7 @@ Automation
 7       0F  037         0F  03
 0       8    0          8    0
 Table   Ý --Þ2 Automate Ý Œ Þ3
-7            A7              A
+7            F7              F
 0                             
              ˜               ˜
 7                             

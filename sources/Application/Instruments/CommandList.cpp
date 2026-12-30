@@ -13,7 +13,7 @@
 
 // Keep command entries grouped by displayed mnemonic first letter;
 // GetNextAlpha/GetPrevAlpha depend on this ordering.
-const int CommandList::CommandCount = 33;
+const int CommandList::CommandCount = 34;
 
 const Token CommandList::AllCommands[CommandCount] = {
     Token::InstrumentCommandNone,
@@ -45,6 +45,7 @@ const Token CommandList::AllCommands[CommandCount] = {
     Token::InstrumentCommandTimeStretch,
     Token::InstrumentCommandSetInstrumentParameter,
     Token::InstrumentCommandTable,
+    Token::InstrumentCommandTapeSlowdown,
     Token::InstrumentCommandTempo,
     Token::InstrumentCommandVelocity,
     Token::InstrumentCommandVibrato,
@@ -158,6 +159,7 @@ bool CommandList::IsPlayerCommand(Token command) {
     case Token::InstrumentCommandMaybe:
     case Token::InstrumentCommandStop:
     case Token::InstrumentCommandTable:
+    case Token::InstrumentCommandTapeSlowdown:
     case Token::InstrumentCommandTempo:
       return true;
     default:
