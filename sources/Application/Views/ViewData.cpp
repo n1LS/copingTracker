@@ -12,6 +12,7 @@
 #include "ViewData.h"
 #include "Application/Model/Table.h"
 #include "BaseClasses/View.h"
+#include <algorithm>
 
 ViewData::ViewData(Project *project) {
   Load(project);
@@ -26,11 +27,16 @@ void ViewData::Load(Project *project) {
   currentChain_ = 0;
   currentPhrase_ = 0;
   songX_ = 0;
+  songFlow_ = false;
   songY_ = 0;
   songOffset_ = 0;
   chainCol_ = 0;
   chainRow_ = 0;
   currentTable_ = 0;
+  currentFlowTable_ = FLOW_TABLE_START;
+  flowPlayRow_ = -1;
+  flowPlayTable_ = -1;
+  flowPlayStep_ = -1;
   currentInstrumentID_ = 0;
   currentGroove_ = 0;
   playMode_ = PM_SONG;
@@ -72,9 +78,9 @@ bool ViewData::SelectInstrumentOfPhraseStep(int step) {
 void ViewData::SelectTableOfPhraseStep(int step) {
   const PhraseStep &phraseStep = song_->phrase_.Step(currentPhrase_, step);
   if (Token::enum_type(phraseStep.getCmd1()) == Token::InstrumentCommandTable) {
-    currentTable_ = phraseStep.param1 & (TABLE_COUNT - 1);
+    currentTable_ = std::min<int>(phraseStep.param1 & 0x7F, TABLE_COUNT - 1);
   } else if (Token::enum_type(phraseStep.getCmd2()) == Token::InstrumentCommandTable) {
-    currentTable_ = phraseStep.param2 & (TABLE_COUNT - 1);
+    currentTable_ = std::min<int>(phraseStep.param2 & 0x7F, TABLE_COUNT - 1);
   }
 }
 
@@ -94,7 +100,8 @@ void ViewData::UpdateSongOffset(int offset) {
 }
 
 void ViewData::UpdateSongCursor(int dx, int dy) {
-  songX_ += dx;
+  // the flow track is the column right of the last channel
+  SetSongColumn(std::clamp(SongColumn() + dx, 0, SONG_FLOW_COLUMN));
   songY_ += dy;
   checkSongBoundaries();
 }
@@ -126,6 +133,14 @@ const unsigned char *ViewData::GetCurrentSongPointer() {
 
 unsigned char *ViewData::EditCurrentSongPointer() {
   return &song_->EditCell(songOffset_ + songY_, songX_);
+}
+
+const unsigned char *ViewData::GetCurrentFlowPointer() {
+  return &song_->FlowCell(songOffset_ + songY_);
+}
+
+unsigned char *ViewData::EditCurrentFlowPointer() {
+  return &song_->EditFlowCell(songOffset_ + songY_);
 }
 
 int ViewData::UpdateChainCursorValue(int offset, int dx, int dy) {

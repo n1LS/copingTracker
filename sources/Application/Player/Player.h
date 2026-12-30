@@ -17,6 +17,7 @@
 #include "Foundation/Observable.h"
 #include "Foundation/T_Singleton.h"
 #include "PlayerMixer.h"
+#include "Registers.h"
 #include "SyncMaster.h"
 #include "System/Timer/Timer.h"
 #include "config/StringLimits.h"
@@ -141,6 +142,32 @@ protected:
 
   void triggerLiveChains();
 
+  // The flow track (song mode only): it plays the table of the song row of the leading channel, one table step per
+  // phrase of that channel. The commands flagged before run when the leader starts the phrase of the step, the ones
+  // flagged after when it ends it.
+  // a channel enters a song row: prevRow / wasPlaying are where it was before
+  void flowOnSongPos(int channel, int row, int prevRow, bool wasPlaying);
+  // a channel starts / ends the phrase at a chain position
+  void flowOnPhraseStart(int channel, int chainPos);
+  // returns true when the commands after the phrase hopped: the leader does not move on by itself
+  bool flowOnPhraseEnd(int channel);
+  // A HOP of the flow track moves every track. It is kept until the tracks have moved on in this tick and done then,
+  // still before the notes of the tick play (the target's before commands may hop again, up to kFlowHopsPerTick)
+  // the HOP / STP of the flow track that wait for the end of the tick's moves (STP wins)
+  void flowRunPending();
+  void flowRunPendingHop();
+  // stops everything from inside the player (the mixer is locked already, Stop() would lock it again)
+  void stopFromPlayer();
+  // a STP 0000 in a phrase: only that track stops
+  void stopTrack(int channel);
+  void flowHop(uint16_t param);
+  // the target of a HOP of the flow track (a chain step or a song row of the leader), false when it does nothing
+  bool flowHopTarget(uint16_t param, int &target);
+  static constexpr int kFlowHopsPerTick = 8;
+  void flowStop();
+  // runs the columns of the current step with the flag after (or before)
+  void flowRunBlock(bool after);
+
   void SetAudioActive(bool active);
 
   bool isPlayable(int row, int col, int chainPos = 0);
@@ -158,6 +185,19 @@ private:
 
   int loopA_ = NO_LOOP;
   int loopB_ = NO_LOOP;
+
+  // the flow track: playing, its song row, table, step, the channel it follows, whether the after commands of the
+  // step are still to run, and the conditionals of the step (the before commands gate the after ones)
+  bool flowActive_ = false;
+  int flowRow_ = -1;
+  int flowTable_ = -1;
+  int flowStep_ = -1;
+  int flowLeader_ = -1;
+  bool flowAfterPending_ = false;
+  CommandGate flowGate_;
+  bool flowHopPending_ = false;
+  bool stopPending_ = false;
+  uint16_t flowHopParam_ = 0;
 
   unsigned long startClock_; // Used to time display live queued chains for blinking effect
   unsigned long now_;

@@ -25,6 +25,7 @@
 #include "Application/Views/PhraseView.h"
 #include "Application/Views/PianoRollView.h"
 #include "Application/Views/ProjectView.h"
+#include "Application/Views/RegisterView.h"
 #include "Application/Views/RomplerEditView.h"
 #include "Application/Views/RomplerPresetView.h"
 #include "Application/Views/SampleEditorView.h"

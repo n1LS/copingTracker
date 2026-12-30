@@ -9,6 +9,7 @@
  * This file is part of the copingTracker firmware
  */
 
+#include "Application/Utils/HelpContext.h"
 #include "Application/Utils/TintChar.h"
 #include <cstdio>
 #include <cstring>

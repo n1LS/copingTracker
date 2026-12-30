@@ -135,6 +135,7 @@ static constexpr ViewPoolEntry viewPoolTable[] = {
     poolEntry<ModulationView>(VT_MODULATION),
     poolEntry<MixerView>(VT_MIXER),
     poolEntry<GrooveView>(VT_GROOVE),
+    poolEntry<RegisterView>(VT_REGISTER),
 };
 static constexpr size_t viewPoolBytes = ViewPool::RequiredCapacity(viewPoolTable);
 static_assert(viewPoolBytes < ViewPool::kInvalid, "the parents of the pooled views are looping or nested too deep");
@@ -218,6 +219,7 @@ private:
         return &instrumentView;
       case VT_TABLE:
       case VT_TABLE2:
+      case VT_TABLE_FLOW:
         return &tableView;
       case VT_BOOT:
         return &bootView;

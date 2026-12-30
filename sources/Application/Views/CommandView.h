@@ -6,6 +6,7 @@
  * This file is part of the copingTracker firmware
  */
 
+#include "Application/Utils/HelpContext.h"
 #include "ModalView.h"
 
 #ifndef COMMAND_VIEW_H
@@ -17,7 +18,9 @@ class CommandView : public ModalView {
 
 public:
   // instrument: the instrument of the step. Commands it does not support are drawn as inactive (nullptr: all active)
-  static CommandView *Create(View &view, Token command, I_Instrument *instrument);
+  // context: where the command is edited, for its help
+  static CommandView *Create(View &view, Token command, I_Instrument *instrument,
+                             HelpContext context = HelpContext::Phrase);
   virtual void Destroy() override;
   virtual ~CommandView();
 
@@ -35,7 +38,7 @@ public:
   void Reset();
 
 protected:
-  CommandView(View &view, Token command, I_Instrument *instrument);
+  CommandView(View &view, Token command, I_Instrument *instrument, HelpContext context);
 
 private:
   void ProcessSelection(ButtonMask mask);
@@ -43,6 +46,7 @@ private:
 
   int index_ = 0;
   I_Instrument *instrument_ = nullptr;
+  HelpContext context_ = HelpContext::Phrase;
 };
 
 #endif

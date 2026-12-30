@@ -12,6 +12,7 @@
 #include "SongView.h"
 #include "Application/AppWindow.h"
 #include "Application/Mixer/MixerService.h"
+#include "Application/Model/Table.h"
 #include "Application/Player/Player.h"
 #include "Application/Utils/ContextLegend.generated.h"
 #include "Application/Utils/Core0Load.h"
@@ -28,6 +29,18 @@
 #include <nanoprintf.h>
 #include <string>
 
+// Screen columns of the song grid: master loop marker, row numbers, the channels and the flow track right of them
+// (3 characters each, the character left of a channel is for its play position)
+static constexpr int LOOP_MARKER_X = 1;
+static constexpr int ROW_NUMBER_X = 2;
+static constexpr int CHANNEL_X = 5;
+
+// The cell in a column of a song row, column SONG_FLOW_COLUMN is the flow track. Only the array of the columns that are
+// accessed has to be there.
+static uint8_t &songCell(SongRow *rows, uint8_t *flow, int column, int row) {
+  return column >= SONG_FLOW_COLUMN ? flow[row] : rows[row].chains[column];
+}
+
 /******************************************************************************
  Constructor
  ******************************************************************************/
@@ -35,11 +48,13 @@
 SongView::SongView(GUIWindow &w, ViewData *viewData) : ScreenView(w, viewData) {
 
   lastChain_ = 0;
+  lastTable_ = FLOW_TABLE_START;
 
   for (int i = 0; i < SONG_CHANNEL_COUNT; i++) {
     this->lastPlayedPosition_[i] = 0;
     this->lastQueuedPosition_[i] = 0;
   }
+  lastFlowPosition_ = -1;
   clipboard_.active_ = false;
   clipboard_.data_ = nullptr;
 }
@@ -57,15 +72,18 @@ SongView::~SongView() {
 
 void SongView::Reset() {
   lastChain_ = 0;
+  lastTable_ = FLOW_TABLE_START;
 
   for (int i = 0; i < SONG_CHANNEL_COUNT; i++) {
     lastPlayedPosition_[i] = 0;
     lastQueuedPosition_[i] = 0;
   }
+  lastFlowPosition_ = -1;
 
   clipboard_.active_ = false;
   clipboard_.data_ = nullptr;
   clipboard_.x_ = 0;
+  clipboard_.column_ = 0;
   clipboard_.y_ = 0;
   clipboard_.offset_ = 0;
   clipboard_.width_ = 0;
@@ -88,6 +106,16 @@ void SongView::Reset() {
 ******************************************************************************/
 
 void SongView::updateChain(int offset) {
+  // the flow track holds table numbers
+  if (viewData_->songFlow_) {
+    unsigned char *table = viewData_->EditCurrentFlowPointer();
+    updateDataValue(table, offset, TABLE_COUNT - 1, false);
+    TableHolder::GetInstance()->SetUsed(*table);
+    lastTable_ = *table;
+    isDirty_ = true;
+    return;
+  }
+
   unsigned char chain = viewData_->UpdateSongChain(offset);
   if (chain != 0xFF) {
     viewData_->song_->chain_.SetUsed(chain);
@@ -102,8 +130,14 @@ void SongView::updateChain(int offset) {
 ******************************************************************************/
 
 void SongView::setChain(unsigned char value) {
-  viewData_->SetSongChain(value);
-  lastChain_ = value;
+  if (viewData_->songFlow_) {
+    *viewData_->EditCurrentFlowPointer() = value;
+    TableHolder::GetInstance()->SetUsed(value);
+    lastTable_ = value;
+  } else {
+    viewData_->SetSongChain(value);
+    lastChain_ = value;
+  }
   isDirty_ = true;
 }
 
@@ -138,11 +172,11 @@ void SongView::updateCursor(int dx, int dy) {
 void SongView::cutPosition() {
 
   // prepare selection data
-  clipboard_.x_ = viewData_->songX_;
+  clipboard_.x_ = viewData_->SongColumn();
   clipboard_.y_ = viewData_->songY_;
   clipboard_.offset_ = viewData_->songOffset_;
 
-  saveX_ = viewData_->songX_;
+  saveX_ = viewData_->SongColumn();
   saveY_ = viewData_->songY_;
   saveOffset_ = viewData_->songOffset_;
 
@@ -157,6 +191,12 @@ void SongView::cutPosition() {
 ******************************************************************************/
 
 void SongView::pasteLast() {
+
+  // a flow cell always has a table, it becomes the last one
+  if (viewData_->songFlow_) {
+    lastTable_ = *viewData_->GetCurrentFlowPointer();
+    return;
+  }
 
   // If we're on an empty spot, we past the last chain
   // otherwise we take the current chain as last
@@ -178,6 +218,15 @@ void SongView::pasteLast() {
 ******************************************************************************/
 
 void SongView::clonePosition() {
+
+  if (viewData_->songFlow_) {
+    const unsigned char table = *viewData_->GetCurrentFlowPointer();
+    const int copy = TableHolder::GetInstance()->Clone(table, FLOW_TABLE_START);
+    if (copy != NO_MORE_TABLE) {
+      setChain((unsigned char)copy);
+    }
+    return;
+  }
 
   const unsigned char *pos = viewData_->GetCurrentSongPointer();
   unsigned char current = *pos;
@@ -221,30 +270,39 @@ void SongView::nudgeSelection(int dx, int dy) {
   const int width = r.Width();
   const int height = r.Height();
 
-  // the first / last row or channel
-  if (left + dx < 0 || left + width - 1 + dx >= SONG_CHANNEL_COUNT || top + dy < 0 ||
-      top + height - 1 + dy >= SONG_ROW_COUNT) {
+  // the first / last row or channel. Chains and tables don't mix: the flow track can't be moved sideways and
+  // nothing can be moved onto it
+  const bool hasFlow = left + width > SONG_FLOW_COLUMN;
+  if (dx != 0 && (hasFlow || left + dx < 0 || left + width - 1 + dx >= SONG_CHANNEL_COUNT)) {
+    return;
+  }
+  if (top + dy < 0 || top + height - 1 + dy >= SONG_ROW_COUNT) {
     return;
   }
 
   // the rows of the selection and the one next to them that can jump in
-  SongRow *rows = viewData_->song_->EditRows(std::max(0, top - 1), std::min(SONG_ROW_COUNT - 1, top + height));
+  const int firstRow = std::max(0, top - 1);
+  const int lastRow = std::min(SONG_ROW_COUNT - 1, top + height);
+  Song *song = viewData_->song_;
+  SongRow *rows = left < SONG_FLOW_COLUMN ? song->EditRows(firstRow, lastRow) : nullptr;
+  uint8_t *flow = hasFlow ? song->EditFlowRows(firstRow, lastRow) : nullptr;
 
   if (dy != 0) {
     // the row in the way jumps to the row that was just emptied, in the columns of the selection
-    unsigned char jumped[SONG_CHANNEL_COUNT];
-    memcpy(jumped, rows[dy > 0 ? top + height : top - 1].chains + left, width);
+    for (int column = left; column < left + width; ++column) {
+      const uint8_t jumped = songCell(rows, flow, column, dy > 0 ? top + height : top - 1);
 
-    if (dy > 0) {
-      for (int row = top + height - 1; row >= top; --row) {
-        memcpy(rows[row + 1].chains + left, rows[row].chains + left, width);
+      if (dy > 0) {
+        for (int row = top + height - 1; row >= top; --row) {
+          songCell(rows, flow, column, row + 1) = songCell(rows, flow, column, row);
+        }
+        songCell(rows, flow, column, top) = jumped;
+      } else {
+        for (int row = top; row < top + height; ++row) {
+          songCell(rows, flow, column, row - 1) = songCell(rows, flow, column, row);
+        }
+        songCell(rows, flow, column, top + height - 1) = jumped;
       }
-      memcpy(rows[top].chains + left, jumped, width);
-    } else {
-      for (int row = top; row < top + height; ++row) {
-        memcpy(rows[row - 1].chains + left, rows[row].chains + left, width);
-      }
-      memcpy(rows[top + height - 1].chains + left, jumped, width);
     }
   }
 
@@ -267,7 +325,9 @@ void SongView::nudgeSelection(int dx, int dy) {
   // the selection, the position it started at (the cursor goes back there after a copy) and the cursor move
   clipboard_.x_ += dx;
   saveX_ += dx;
-  viewData_->songX_ += dx;
+  if (dx != 0) {
+    viewData_->SetSongColumn(viewData_->SongColumn() + dx);
+  }
   if (dy != 0) {
     shiftSongRow(clipboard_.y_, clipboard_.offset_, dy);
     shiftSongRow(saveY_, saveOffset_, dy);
@@ -278,13 +338,16 @@ void SongView::nudgeSelection(int dx, int dy) {
 
 void SongView::extendSelection() {
   GUIRect rect = getSelectionRect();
-  if (rect.Left() > 0 || rect.Right() < SONG_CHANNEL_COUNT) {
-    if (viewData_->songX_ < clipboard_.x_) {
-      viewData_->songX_ = 0;
-      clipboard_.x_ = 7;
+  // all the channels, the flow track stays in if the selection has it
+  const int first = 0;
+  const int last = rect.Right() > SONG_FLOW_COLUMN ? SONG_FLOW_COLUMN : SONG_CHANNEL_COUNT - 1;
+  if (rect.Left() > first || rect.Right() - 1 < last) {
+    if (viewData_->SongColumn() < clipboard_.x_) {
+      viewData_->SetSongColumn(first);
+      clipboard_.x_ = last;
     } else {
-      viewData_->songX_ = 7;
-      clipboard_.x_ = 0;
+      viewData_->SetSongColumn(last);
+      clipboard_.x_ = first;
     }
     isDirty_ = true;
   } else {
@@ -306,6 +369,11 @@ void SongView::extendSelection() {
 
 void SongView::OnFocus() {
   clipboard_.active_ = false;
+
+  // another channel was picked elsewhere (mixer) while the cursor was on the flow track: the cursor follows
+  if (viewData_->songX_ != SONG_CHANNEL_COUNT - 1) {
+    viewData_->songFlow_ = false;
+  }
 
   // eg. if the user was in master channel in mixerview and came to songview
   // we need to make sure we're not outside channel range
@@ -337,8 +405,8 @@ GUIRect SongView::getSelectionRect() {
   // anchor and cursor in either order: the origin is the top left most point
   const int anchorY = clipboard_.y_ + clipboard_.offset_;
   const int cursorY = viewData_->songY_ + viewData_->songOffset_;
-  const int left = std::min<int>(clipboard_.x_, viewData_->songX_);
-  const int right = std::max<int>(clipboard_.x_, viewData_->songX_);
+  const int left = std::min<int>(clipboard_.x_, viewData_->SongColumn());
+  const int right = std::max<int>(clipboard_.x_, viewData_->SongColumn());
   const int top = std::min(anchorY, cursorY);
   const int bottom = std::max(anchorY, cursorY);
   return GUIRect(left, top, right - left + 1, bottom - top + 1);
@@ -362,17 +430,16 @@ void SongView::fillClipboardData() {
   // Set current selection  data
 
   // the selection rect already is inclusive (width/height are counts)
+  clipboard_.column_ = selRect.Left();
   clipboard_.width_ = selRect.Width();
   clipboard_.height_ = selRect.Height();
 
-  const unsigned char *src = viewData_->song_->Row(selRect.Top()).chains + selRect.Left();
   unsigned char *dst = clipboard_.data_;
 
-  for (int j = 0; j < clipboard_.height_; j++) {
-    for (int i = 0; i < clipboard_.width_; i++) {
-      *dst++ = *src++;
+  for (int row = selRect.Top(); row < selRect.Bottom(); row++) {
+    for (int column = selRect.Left(); column < selRect.Right(); column++) {
+      *dst++ = column >= SONG_FLOW_COLUMN ? viewData_->song_->FlowCell(row) : viewData_->song_->Cell(row, column);
     }
-    src += (SONG_CHANNEL_COUNT - clipboard_.width_);
   }
 }
 
@@ -386,7 +453,7 @@ void SongView::copySelection() {
   fillClipboardData();
   clipboard_.active_ = false;
   viewMode_ = VM_NORMAL;
-  viewData_->songX_ = saveX_;
+  viewData_->SetSongColumn(saveX_);
   viewData_->songY_ = saveY_;
   viewData_->songOffset_ = saveOffset_;
   isDirty_ = true;
@@ -407,31 +474,29 @@ void SongView::cutSelection() {
   // now move all rows up for cut
 
   // everything below moves up
-  unsigned char *dst =
-      viewData_->song_->EditRows(selRect.Top(), SONG_ROW_COUNT - 1)[selRect.Top()].chains + selRect.Left();
-  unsigned char *src = dst + SONG_CHANNEL_COUNT * clipboard_.height_;
+  Song *song = viewData_->song_;
+  SongRow *rows = selRect.Left() < SONG_FLOW_COLUMN ? song->EditRows(selRect.Top(), SONG_ROW_COUNT - 1) : nullptr;
+  uint8_t *flow =
+      selRect.Right() > SONG_FLOW_COLUMN ? song->EditFlowRows(selRect.Top(), selRect.Bottom() - 1) : nullptr;
 
-  int rowCount = SONG_ROW_COUNT - selRect.Bottom();
-
-  for (int j = 0; j < rowCount; j++) {
-
-    for (int i = 0; i < clipboard_.width_; i++) {
-      *dst++ = *src++;
+  for (int column = selRect.Left(); column < selRect.Right(); column++) {
+    // the flow cells go back to the default table where they are, nothing moves up
+    if (column == SONG_FLOW_COLUMN) {
+      for (int row = selRect.Top(); row < selRect.Bottom(); row++) {
+        flow[row] = FLOW_TABLE_START;
+      }
+      continue;
     }
-    src += (SONG_CHANNEL_COUNT - clipboard_.width_);
-    dst += (SONG_CHANNEL_COUNT - clipboard_.width_);
+    for (int row = selRect.Top(); row < SONG_ROW_COUNT; row++) {
+      const int below = row + selRect.Height();
+      songCell(rows, flow, column, row) =
+          below < SONG_ROW_COUNT ? songCell(rows, flow, column, below) : EMPTY_SONG_VALUE;
+    }
   }
-
-  for (int j = 0; j < clipboard_.height_; j++) {
-    for (int i = 0; i < clipboard_.width_; i++) {
-      *dst++ = 0xFF;
-    }
-    dst += (SONG_CHANNEL_COUNT - clipboard_.width_);
-  };
 
   clipboard_.active_ = false;
   viewMode_ = VM_NORMAL;
-  viewData_->songX_ = saveX_;
+  viewData_->SetSongColumn(saveX_);
   viewData_->songY_ = saveY_;
   viewData_->songOffset_ = saveOffset_;
 
@@ -448,47 +513,43 @@ void SongView::pasteClipboard() {
   if (!clipboard_.data_)
     return;
 
+  // the flow track holds tables, the channels hold chains: a copy goes back to the same kind of column
+  const bool hasFlow = clipboard_.column_ + clipboard_.width_ > SONG_FLOW_COLUMN;
+  if (hasFlow != viewData_->songFlow_) {
+    ToastView::GetInstance()->Show(hasFlow ? "Tables only paste on flow." : "Chains can't paste on flow.", &ttError,
+                                   ToastDuration::quick);
+    return;
+  }
+
   // Check we're not out of scope
 
-  int width = clipboard_.width_;
+  // a copy with the flow track goes back with its flow column on the flow track (its channels left of it), a copy of
+  // channels starts at the cursor and is cut at the last channel
+  const int column = hasFlow ? SONG_FLOW_COLUMN + 1 - clipboard_.width_ : viewData_->SongColumn();
+  const int width = hasFlow ? clipboard_.width_ : std::min(clipboard_.width_, SONG_CHANNEL_COUNT - column);
   int height = clipboard_.height_;
   Song *song = viewData_->song_;
   const int insertRow = viewData_->songY_ + viewData_->songOffset_;
-
-  if (viewData_->songX_ + width > SONG_CHANNEL_COUNT) {
-    width = SONG_CHANNEL_COUNT - viewData_->songX_;
+  const bool fits = insertRow + height <= SONG_ROW_COUNT;
+  if (!fits) {
+    height = SONG_ROW_COUNT - insertRow;
   }
-  if (viewData_->songY_ + viewData_->songOffset_ + height > SONG_ROW_COUNT) {
-    height = SONG_ROW_COUNT - viewData_->songY_ - viewData_->songOffset_;
-  } else {
 
+  const int lastRow = fits ? SONG_ROW_COUNT - 1 : insertRow + height - 1;
+  SongRow *rows = column < SONG_FLOW_COLUMN ? song->EditRows(insertRow, lastRow) : nullptr;
+  uint8_t *flow = hasFlow ? song->EditFlowRows(insertRow, lastRow) : nullptr;
+
+  for (int i = 0; i < width; i++) {
     // Move down from insert point
-
-    unsigned char *dst = song->EditRows(insertRow, SONG_ROW_COUNT - 1)[SONG_ROW_COUNT - 1].chains + viewData_->songX_;
-    unsigned char *src = dst - height * SONG_CHANNEL_COUNT;
-
-    int rowCount = SONG_ROW_COUNT - (viewData_->songY_ + viewData_->songOffset_);
-
-    for (int j = 0; j < rowCount; j++) {
-      for (int i = 0; i < width; i++) {
-        *dst++ = *src++;
+    if (fits) {
+      for (int row = SONG_ROW_COUNT - 1; row >= insertRow + height; row--) {
+        songCell(rows, flow, column + i, row) = songCell(rows, flow, column + i, row - height);
       }
-      dst -= (SONG_CHANNEL_COUNT + width);
-      src -= (SONG_CHANNEL_COUNT + width);
     }
-  }
 
-  // Prepare copy pointer
-
-  unsigned char *dst = song->EditRows(insertRow, insertRow + height - 1)[insertRow].chains + viewData_->songX_;
-  unsigned char *src = clipboard_.data_;
-
-  for (int j = 0; j < height; j++) {
-    for (int i = 0; i < width; i++) {
-      *dst++ = *src++;
+    for (int j = 0; j < height; j++) {
+      songCell(rows, flow, column + i, insertRow + j) = clipboard_.data_[j * clipboard_.width_ + i];
     }
-    dst += (SONG_CHANNEL_COUNT - width);
-    src += (clipboard_.width_ - width);
   }
 
   updateCursor(0, height);
@@ -500,42 +561,47 @@ void SongView::unMuteAll() {
   controller->UnMuteAll();
 }
 
-void SongView::toggleMute() {
-
-  UIController *controller = UIController::GetInstance();
-
-  int from = viewData_->songX_;
-  int to = from;
+bool SongView::cursorChannels(int &from, int &to) {
+  from = viewData_->SongColumn();
+  to = from;
   if (clipboard_.active_) {
     GUIRect r = getSelectionRect();
     from = r.Left();
     to = r.Right() - 1;
-  };
-  controller->BeginMute(from, to);
+  }
+  to = std::min(to, SONG_CHANNEL_COUNT - 1);
+  return from <= to;
+}
+
+void SongView::toggleMute() {
+
+  int from;
+  int to;
+  if (cursorChannels(from, to)) {
+    UIController::GetInstance()->BeginMute(from, to);
+  }
 }
 
 void SongView::switchSoloMode() {
 
-  UIController *controller = UIController::GetInstance();
-  int from = viewData_->songX_;
-  int to = from;
-  if (clipboard_.active_) {
-    GUIRect r = getSelectionRect();
-    from = r.Left();
-    to = r.Right() - 1;
-  };
-  controller->BeginSolo(from, to);
-  isDirty_ = true;
+  int from;
+  int to;
+  if (cursorChannels(from, to)) {
+    UIController::GetInstance()->BeginSolo(from, to);
+    isDirty_ = true;
+  }
 }
 
 void SongView::onStart() {
   Player *player = Player::GetInstance();
-  unsigned char from = viewData_->songX_;
-  unsigned char to = from;
-  if (clipboard_.active_) {
-    GUIRect r = getSelectionRect();
-    from = r.Left();
-    to = r.Right() - 1;
+  int from;
+  int to;
+  // song mode plays all the channels from the cursor row, live mode queues the channels of the cursor
+  if (!cursorChannels(from, to)) {
+    if (player->GetSequencerMode() == SM_LIVE) {
+      return;
+    }
+    to = from;
   }
   player->OnSongStartButton(from, to, false, false);
 }
@@ -543,10 +609,15 @@ void SongView::onStart() {
 void SongView::startCurrentRow() {
   Player *player = Player::GetInstance();
   player->SetSequencerMode(SM_LIVE);
+  // the title and the flow track show the mode
+  isDirty_ = true;
   player->OnSongStartButton(0, 7, false, false);
 }
 
 void SongView::startImmediate() {
+  if (viewData_->songFlow_) {
+    return;
+  }
   Player *player = Player::GetInstance();
 
   unsigned char from = viewData_->songX_;
@@ -556,26 +627,35 @@ void SongView::startImmediate() {
 
 void SongView::onStop() {
   Player *player = Player::GetInstance();
-  unsigned char from = viewData_->songX_;
-  unsigned char to = from;
-  if (clipboard_.active_) {
-    GUIRect r = getSelectionRect();
-    from = r.Left();
-    to = r.Right() - 1;
+  int from;
+  int to;
+  if (!cursorChannels(from, to)) {
+    if (player->GetSequencerMode() == SM_LIVE) {
+      return;
+    }
+    to = from;
   }
   player->OnSongStartButton(from, to, true, false);
 }
 
 void SongView::jumpToNextSection(int direction) {
 
+  // the value of the cursor column in a row
+  const int column = viewData_->SongColumn();
+  const Song *song = viewData_->song_;
+  auto value = [song, column](int row) {
+    return column >= SONG_FLOW_COLUMN ? song->FlowCell(row) : song->Cell(row, column);
+  };
+  // the gaps between the sections: empty chains, on the flow track the default table
+  const unsigned char gap = column >= SONG_FLOW_COLUMN ? FLOW_TABLE_START : EMPTY_SONG_VALUE;
+
   int current = viewData_->songY_ + viewData_->songOffset_;
   bool foundGap = false;
   for (int i = 0; i < SONG_ROW_COUNT; i++) {
-    const unsigned char *start = viewData_->song_->Row(current).chains + viewData_->songX_;
-    if (foundGap && (*start != 0xFF)) {
+    if (foundGap && (value(current) != gap)) {
       break;
     } else {
-      if (*start == 0xFF) {
+      if (value(current) == gap) {
         foundGap = true;
       }
     }
@@ -591,8 +671,7 @@ void SongView::jumpToNextSection(int direction) {
 
   if (direction < 0) {
     while (current > 0) {
-      const unsigned char *start = viewData_->song_->Row(current).chains + viewData_->songX_;
-      if (*start == 0xFF) {
+      if (value(current) == gap) {
         current++;
         break;
       };
@@ -623,7 +702,7 @@ void SongView::beginSelection() {
     return;
   }
   clipboard_.active_ = true;
-  clipboard_.x_ = viewData_->songX_;
+  clipboard_.x_ = viewData_->SongColumn();
   clipboard_.y_ = viewData_->songY_;
   clipboard_.offset_ = viewData_->songOffset_;
   saveX_ = clipboard_.x_;
@@ -651,7 +730,11 @@ void SongView::ButtonUp(ButtonMask button, ButtonMask mask) {
 bool SongView::NavigationDown(ButtonMask direction) {
   switch (direction) {
     case BM_RIGHT:
-      enterChainUnderCursor();
+      if (viewData_->songFlow_) {
+        enterFlowTableUnderCursor();
+      } else {
+        enterChainUnderCursor();
+      }
       return true;
     case BM_UP:
       switchTo(VT_PROJECT, vtRevealFromTop);
@@ -671,6 +754,14 @@ bool SongView::NavigationDown(ButtonMask direction) {
 void SongView::ButtonDown(ButtonMask newButton, ButtonMask mask) {
 
   if (viewMode_ == VM_NEW) {
+    if (IsChord(newButton, mask, BM_ENTER) && viewData_->songFlow_) {
+      const int table = TableHolder::GetInstance()->GetNext(FLOW_TABLE_START);
+      if (table != NO_MORE_TABLE) {
+        setChain((unsigned char)table);
+      }
+      viewMode_ = VM_NORMAL;
+      return;
+    }
     if (IsChord(newButton, mask, BM_ENTER)) {
       uint16_t next = viewData_->song_->chain_.GetNext();
       if (next != NO_MORE_CHAIN) {
@@ -731,6 +822,12 @@ void SongView::enterChainUnderCursor() {
   } else {
     ToastView::GetInstance()->Show("No chain selected to jump to.", &ttError, ToastDuration::quick);
   }
+}
+
+void SongView::enterFlowTableUnderCursor() {
+  // a flow cell always has a table
+  viewData_->currentFlowTable_ = *viewData_->GetCurrentFlowPointer();
+  switchTo(VT_TABLE_FLOW, vtRevealFromRight);
 }
 
 /*******************************************************************************
@@ -961,10 +1058,10 @@ void SongView::DrawView() {
 
   SetColor(Theme::View::inactive);
   SetBackgroundColor(Theme::View::bg);
-  DrawString(anchor.x_, anchor.y_ - 1, "T1 T2 T3 T4 T5 T6 T7 T8");
+  DrawString(CHANNEL_X, anchor.y_ - 1, "T1 T2 T3 T4 T5 T6 T7 T8 Fl");
 
   // Display row numbers
-  drawRowNumbers(anchor.x_ - 3, anchor.y_, viewData_->songOffset_, 16);
+  drawRowNumbers(ROW_NUMBER_X, anchor.y_, viewData_->songOffset_, 16);
 
   char row[3];
   GUIPoint pos = anchor;
@@ -978,9 +1075,10 @@ void SongView::DrawView() {
     char p = j + viewData_->songOffset_;
     bool isAlt = (p % ALT_ROW_NUMBER == 0);
 
-    pos.x_ = anchor.x_;
+    pos.x_ = CHANNEL_X;
 
-    for (int i = 0; i < SONG_CHANNEL_COUNT; i++) {
+    // the last column is the flow track
+    for (int i = 0; i <= SONG_FLOW_COLUMN; i++) {
       bool highlighted;
       bool nextHighlighted = false;
 
@@ -991,17 +1089,25 @@ void SongView::DrawView() {
         highlighted = selRect.Contains({i, j + viewData_->songOffset_});
         nextHighlighted = highlighted && selRect.Contains({i + 1, j + viewData_->songOffset_});
       } else {
-        highlighted = (i == viewData_->songX_ && j == viewData_->songY_);
+        highlighted = (i == viewData_->SongColumn() && j == viewData_->songY_);
       }
 
       // draw current step
-      unsigned char d = *data++;
+      unsigned char d = i == SONG_FLOW_COLUMN ? viewData_->song_->FlowCell(j + viewData_->songOffset_) : *data++;
       // last possible value gets special color to be more visible (typically this is the empty placeholder),
       // chains without content have their own colors: none for chains without phrases, the other for chains that
       // only have empty phrases
       SetBackgroundColor(Theme::View::bg);
       Color color = Theme::Song::fg(isAlt);
-      if (d != EMPTY_SONG_VALUE) {
+      if (i == SONG_FLOW_COLUMN) {
+        // the flow track does not play in live mode, it is grayed out like a preview. Otherwise a table without
+        // commands is shown like a chain without phrases
+        if (player->GetSequencerMode() == SM_LIVE) {
+          color = Theme::Song::preview(isAlt);
+        } else if (d != EMPTY_SONG_VALUE && TableHolder::GetInstance()->GetTable(d).IsEmpty()) {
+          color = Theme::View::empty(true);
+        }
+      } else if (d != EMPTY_SONG_VALUE) {
         switch (viewData_->song_->GetChainContent(d)) {
           case ChainContent::NoPhrases:
             color = Theme::View::empty(true);
@@ -1020,7 +1126,7 @@ void SongView::DrawView() {
       }
 
       // the focus follows the cursor, also while selecting
-      if (i == viewData_->songX_ && j == viewData_->songY_) {
+      if (i == viewData_->SongColumn() && j == viewData_->songY_) {
         focusRect_ = GUIRect(pos.x_, pos.y_, 2, 1);
       }
 
@@ -1054,10 +1160,9 @@ void SongView::DrawView() {
   // CPU load are less important than knowing what the buttons do right now
   if (!drawContextLegendInfoArea()) {
     infoAreaMode_ = InfoAreaDrawMode::Notes;
-    drawNotes();
+    drawSongNotes();
     drawRenderLoad(true);
   }
-  drawChainPreview();
 
   if (player->IsRunning()) {
     OnPlayerUpdate(PET_UPDATE);
@@ -1065,9 +1170,85 @@ void SongView::DrawView() {
 
   DrawLoopMarker();
 
+  chainPreview_ = wantsChainPreview();
+  if (chainPreview_) {
+    drawChainPreview();
+  }
+
   needsPlayTimeUpdate_ = true;
   needsUIUpdate_ = true;
   AnimationUpdate();
+}
+
+bool SongView::wantsChainPreview() const {
+  return (heldButtons_ & BM_ALT) && !viewData_->songFlow_ &&
+         viewData_->song_->Cell(viewData_->songY_ + viewData_->songOffset_, viewData_->songX_) != EMPTY_SONG_VALUE;
+}
+
+// the phrases of the chain under the cursor, over the column right of it (the flow track right of the last channel)
+void SongView::drawChainPreview() {
+  const unsigned char chain = viewData_->song_->Cell(viewData_->songY_ + viewData_->songOffset_, viewData_->songX_);
+  const int x = CHANNEL_X + 3 * (viewData_->songX_ + 1);
+  const GUIPoint anchor = GetAnchor();
+  char buffer[3];
+
+  SetBackgroundColor(Theme::View::bg);
+  SetColor(Theme::Song::preview(false));
+
+  for (int i = 0; i < PHRASES_PER_CHAIN; i++) {
+    SetColor(Theme::Song::preview((i % ALT_ROW_NUMBER) == 0));
+    const unsigned char phrase = viewData_->song_->chain_.Step(chain, i).phrase;
+    if (phrase == EMPTY_CHAIN_VALUE) {
+      DrawString(x, anchor.y_ + i, "--");
+    } else {
+      byteToHexString(phrase, buffer);
+      buffer[2] = 0;
+      DrawString(x, anchor.y_ + i, buffer);
+    }
+  }
+
+  drawChainPreviewBracket();
+}
+
+// a line down the column between the chain and the preview, with corners to the preview one row above the first and
+// one row below the last phrase and a branch to the chain in the row of the cursor:
+//   ┌     (header row)
+//   │ 00
+// 00┤ 01
+//   │ ..
+//   │ 0F
+//   └     (row below the grid)
+// The column is the play position of the next channel as well, it is drawn again after the positions.
+void SongView::drawChainPreviewBracket() {
+  const int x = CHANNEL_X + 3 * viewData_->songX_ + 2;
+  const int y = GetAnchor().y_;
+  const int cursor = viewData_->songY_;
+
+  bool isAlt = (cursor % ALT_ROW_NUMBER == 0);
+  SetColor(Theme::Song::fg(isAlt));
+  SetBackgroundColor(Theme::View::bg);
+
+  DrawString(x, y - 1,
+             char_border_single_topLeft_s char_border_single_horizontal_s char_border_single_horizontal_s
+                 char_border_single_topRight_s);
+  DrawString(x, y + PHRASES_PER_CHAIN,
+             char_border_single_bottomLeft_s char_border_single_horizontal_s char_border_single_horizontal_s
+                 char_border_single_bottomRight_s);
+
+  for (int i = 0; i < PHRASES_PER_CHAIN; i++) {
+    char c = CHAR(char_border_single_vertical_s);
+    if (i == cursor) {
+      c = CHAR(char_border_single_verticalLeft_s);
+    }
+    DrawChar(x, y + i, c);
+    DrawChar(x + 3, y + i, CHAR(char_border_single_vertical_s));
+  }
+}
+
+// The notes of the channels, under their columns
+void SongView::drawSongNotes() {
+  // on the flow track no channel is highlighted
+  drawNotes(CHANNEL_X, viewData_->songFlow_ ? SONG_CHANNEL_COUNT : viewData_->songX_);
 }
 
 ContextLegend SongView::currentContextLegend() const {
@@ -1128,47 +1309,13 @@ void SongView::DrawLoopMarker() {
       c = CHAR(char_border_single_rightBracket_s);
     }
 
-    DrawChar(pos.x_ - 4, pos.y_ + y, c);
+    DrawChar(LOOP_MARKER_X, pos.y_ + y, c);
   }
 
   if (visibleStart > 15) {
-    DrawChar(pos.x_ - 4, pos.y_ + 15, CHAR(char_indicator_down_s));
+    DrawChar(LOOP_MARKER_X, pos.y_ + 15, CHAR(char_indicator_down_s));
   } else if (visibleEnd <= 0) {
-    DrawChar(pos.x_ - 4, pos.y_, CHAR(char_indicator_up_s));
-  }
-}
-
-void SongView::drawChainPreview() {
-  // no preview when playing
-  if (Player::GetInstance()->IsRunning()) {
-    return;
-  }
-
-  char buffer[3];
-  buffer[2] = 0;
-
-  int row = viewData_->songY_ + viewData_->songOffset_;
-  unsigned char chainId = viewData_->song_->Cell(row, viewData_->songX_);
-
-  if (chainId == EMPTY_SONG_VALUE) {
-    return;
-  }
-
-  GUIPoint pos = GetAnchor();
-  SetBackgroundColor(Theme::View::bg);
-  SetColor(Theme::Song::preview(false));
-  DrawString(pos.x_ + 24, pos.y_ - 1, "Ch");
-
-  for (int i = 0; i < PHRASES_PER_CHAIN; i++) {
-    SetColor(Theme::Song::preview((i % ALT_ROW_NUMBER) == 0));
-    unsigned char phraseId = viewData_->song_->chain_.Step(chainId, i).phrase;
-
-    if (phraseId == EMPTY_CHAIN_VALUE) {
-      DrawString(pos.x_ + 24, pos.y_ + i, "--");
-    } else {
-      byteToHexString(phraseId, buffer);
-      DrawString(pos.x_ + 24, pos.y_ + i, buffer);
-    }
+    DrawChar(LOOP_MARKER_X, pos.y_, CHAR(char_indicator_up_s));
   }
 }
 
@@ -1270,8 +1417,13 @@ void SongView::AnimationUpdate() {
   // Handle any pending updates from OnPlayerUpdate
   // This ensures all UI drawing happens on the "main" thread (core0)
 
-  // Always update VU meter even if other parts of UI dont need updating
-  drawMasterVuMeter(player);
+  // ALT went down or up (or the cursor left the chain): the preview comes or goes with the next redraw
+  if (wantsChainPreview() != chainPreview_) {
+    isDirty_ = true;
+  }
+
+  // the loop marker shares a column with the meter
+  DrawLoopMarker();
   drawTitleVuMeter(player);
   drawTitleCPUMeter();
   if (infoAreaMode_ == InfoAreaDrawMode::Notes) {
@@ -1286,7 +1438,7 @@ void SongView::AnimationUpdate() {
   // Use the consolidated flag for all UI updates
   if (needsUIUpdate_) {
     if (infoAreaMode_ == InfoAreaDrawMode::Notes) {
-      drawNotes();
+      drawSongNotes();
     }
 
     // Only handle play time updates if needed
@@ -1305,7 +1457,7 @@ void SongView::AnimationUpdate() {
     // Handle position updates
     GUIPoint anchor = GetAnchor();
     GUIPoint pos = anchor;
-    pos.x_ -= 1;
+    pos.x_ = CHANNEL_X - 1;
 
     SetBackgroundColor(Theme::View::bg);
 
@@ -1358,6 +1510,30 @@ void SongView::AnimationUpdate() {
         }
       }
       pos.x_ += 3;
+    }
+
+    // play position of the flow track, pos is in the column left of it now
+    int y = lastFlowPosition_ - viewData_->songOffset_;
+    if (lastFlowPosition_ >= 0 && y >= 0 && y < View::songRowCount_) {
+      pos.y_ = anchor.y_ + y;
+      SetBackgroundColor(Theme::View::bg);
+      DrawChar(pos.x_, pos.y_, ' ', fRegular, true);
+    }
+    lastFlowPosition_ = -1;
+
+    const int flowRow = viewData_->flowPlayRow_; // written by core1
+    y = flowRow - viewData_->songOffset_;
+    if (player->IsRunning() && flowRow >= 0 && y >= 0 && y < View::songRowCount_) {
+      pos.y_ = anchor.y_ + y;
+      SetBackgroundColor(Theme::View::bg);
+      SetColor(Theme::Song::Playback::active);
+      DrawString(pos.x_, pos.y_, char_indicator_position_s);
+      lastFlowPosition_ = flowRow;
+    }
+
+    // the positions share a column with the bracket of the chain preview
+    if (chainPreview_) {
+      drawChainPreviewBracket();
     }
 
     // Create a memory barrier to ensure proper synchronization between cores

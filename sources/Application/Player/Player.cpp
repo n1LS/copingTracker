@@ -20,6 +20,7 @@
 #include "Application/Utils/char.h"
 #include "Application/Views/BaseClasses/ViewEvent.h"
 #include "PlayerMixer.h"
+#include "Registers.h"
 #include "Services/Midi/MidiService.h"
 #include "System/Console/n_assert.h"
 #include "System/System/System.h"
@@ -138,6 +139,10 @@ void Player::Start(PlayMode mode, bool forceSongMode, MixerServiceMode msmMode, 
     atp.Stop();
   }
 
+  // every playback starts with empty registers and the flow track waits for the first channel
+  Registers::Clear();
+  flowStop();
+
   // Tell the instruments we're starting
 
   project_->GetInstrumentBank()->OnStart();
@@ -218,6 +223,9 @@ void Player::Start(PlayMode mode, bool forceSongMode, MixerServiceMode msmMode, 
 
   isRunning_ = true; // keep last !!!!
 
+  // a HOP / STP of the flow track before the first phrase
+  flowRunPending();
+
   mixer_.Unlock();
 }
 
@@ -233,6 +241,7 @@ void Player::Stop() {
   }
   MidiService::GetInstance()->OnPlayerStop();
   mixer_.OnPlayerStop();
+  flowStop();
 
   SyncMaster::GetInstance()->Stop();
   isRunning_ = false;
@@ -303,6 +312,8 @@ void Player::SetSequencerMode(SequencerMode mode) {
     switch (mode) {
       case SM_LIVE:
         mode_ = PM_LIVE;
+        // the flow track only plays in song mode
+        flowStop();
         break;
       case SM_SONG:
         mode_ = PM_SONG;
@@ -540,8 +551,14 @@ void Player::Update(Observable &o, I_ObservableData *d) {
         retrigAllImmediate_ = false;
       }
       // Don't advance in audition mode
-      if (viewData_->playMode_ != PM_AUDITION)
+      if (viewData_->playMode_ != PM_AUDITION) {
         moveToNextStep();
+        flowRunPending();
+        // a STP of the flow track stopped everything
+        if (!isRunning_) {
+          return;
+        }
+      }
       if (triggerLiveChains_) {
         triggerLiveChains();
       };
@@ -583,8 +600,14 @@ void Player::Update(Observable &o, I_ObservableData *d) {
     }
 
     // Process commands in current phrase
-    if (viewData_->playMode_ != PM_AUDITION)
+    if (viewData_->playMode_ != PM_AUDITION) {
       ProcessCommands(delayExpired);
+      // a STP with a value in a phrase stops everything
+      flowRunPending();
+      if (!isRunning_) {
+        return;
+      }
+    }
 
     // Initialise retrigger table
     int32_t instrRetrigger[SONG_CHANNEL_COUNT];
@@ -669,7 +692,9 @@ void Player::ProcessCommands(bool delayExpired[SONG_CHANNEL_COUNT]) {
           // if there's any command to trigger, first pass it on the player
           // then pass it on to the instrument
 
-          if (token != Token::InstrumentCommandNone) {
+          // a conditional in the first column decides whether the second one runs (no else in a phrase)
+          CommandGate gate;
+          if (token != Token::InstrumentCommandNone && !gate.RunRegisterCommand(0, token, param, i + 1, false)) {
             if (!ProcessChannelCommand(i, token, param)) {
               I_Instrument *instrument = mixer_.GetInstrument(i);
               if (instrument) {
@@ -686,7 +711,9 @@ void Player::ProcessCommands(bool delayExpired[SONG_CHANNEL_COUNT]) {
           // if there's any command to trigger, first pass it on the player
           // then pass it on to the instrument
 
-          if (token != Token::InstrumentCommandNone) {
+          // nothing more happens on a track the first column has stopped
+          if (token != Token::InstrumentCommandNone && mixer_.IsChannelPlaying(i) && !stopPending_ && gate.Runs(1) &&
+              !gate.RunRegisterCommand(1, token, param, i + 1, false)) {
             if (!ProcessChannelCommand(i, token, param)) {
               I_Instrument *instrument = mixer_.GetInstrument(i);
               if (instrument) {
@@ -705,6 +732,14 @@ bool Player::ProcessChannelCommand(int channel, Token cmd, uint16_t param) {
   I_Instrument *instr = mixer_.GetInstrument(channel);
 
   switch (cmd) {
+    case Token::InstrumentCommandStop:
+      // 0000 stops the track, any other value the whole playback
+      if (param == 0) {
+        stopTrack(channel);
+      } else {
+        stopPending_ = true;
+      }
+      return true;
     case Token::InstrumentCommandKill:
       if (instr) {
         int timeToLive = (param & 0xFF);
@@ -752,6 +787,265 @@ bool Player::ProcessChannelCommand(int channel, Token cmd, uint16_t param) {
 }
 
 /********************************************************
+ The flow track
+ ********************************************************/
+
+void Player::flowStop() {
+  flowActive_ = false;
+  flowRow_ = flowTable_ = flowStep_ = flowLeader_ = -1;
+  flowAfterPending_ = false;
+  flowHopPending_ = false;
+  stopPending_ = false;
+  flowGate_.Reset();
+  if (viewData_) {
+    viewData_->flowPlayStep_ = -1;
+    viewData_->flowPlayTable_ = -1;
+    viewData_->flowPlayRow_ = -1;
+  }
+}
+
+void Player::flowOnSongPos(int channel, int row, int prevRow, bool wasPlaying) {
+  if (mode_ != PM_SONG) {
+    return;
+  }
+  // it follows the most forward channel: the first one to leave the row of the flow track for another one (or the
+  // leader itself, also when it plays the same row again). A channel that lags behind does not move it, one that
+  // comes to the same row only takes over when the leader stopped (and the step goes on where it is)
+  const bool leaderGone = flowLeader_ < 0 || !mixer_.IsChannelPlaying(flowLeader_);
+  const bool leaves = wasPlaying && prevRow == flowRow_ && row != flowRow_;
+  if (flowActive_ && channel != flowLeader_ && !leaves && !leaderGone) {
+    return;
+  }
+  const bool sameRow = flowActive_ && channel != flowLeader_ && row == flowRow_;
+  flowActive_ = true;
+  flowLeader_ = channel;
+  if (sameRow) {
+    return;
+  }
+  flowRow_ = row;
+  flowTable_ = viewData_->song_->FlowCell(row);
+  if (flowTable_ >= TABLE_COUNT) {
+    flowTable_ = FLOW_TABLE_START;
+  }
+  flowStep_ = -1;
+  flowAfterPending_ = false;
+  viewData_->flowPlayTable_ = flowTable_;
+  viewData_->flowPlayRow_ = row;
+  viewData_->flowPlayStep_ = -1;
+}
+
+void Player::flowOnPhraseStart(int channel, int chainPos) {
+  if (!flowActive_ || channel != flowLeader_ || mode_ != PM_SONG) {
+    return;
+  }
+  // the step of the phrase, a new step starts without conditionals
+  flowStep_ = chainPos & (TABLE_STEPS - 1);
+  viewData_->flowPlayStep_ = flowStep_;
+  flowGate_.Reset();
+  flowRunBlock(false);
+  flowAfterPending_ = true;
+}
+
+bool Player::flowOnPhraseEnd(int channel) {
+  if (!flowActive_ || channel != flowLeader_ || !flowAfterPending_ || mode_ != PM_SONG) {
+    return false;
+  }
+  flowAfterPending_ = false;
+  flowRunBlock(true);
+  return flowHopPending_ || stopPending_;
+}
+
+void Player::stopFromPlayer() {
+  // We're already inside a locked context, Stop() would lock again and deadlock
+  for (int i = 0; i < SONG_CHANNEL_COUNT; i++) {
+    mixer_.StopChannel(i);
+    TablePlayback::GetTablePlayback(i).Stop();
+    TablePlayback::GetAutomationPlayback(i).Stop();
+  }
+  MidiService::GetInstance()->OnPlayerStop();
+  mixer_.OnPlayerStop();
+  flowStop();
+
+  isRunning_ = false;
+  SetChanged();
+  PlayerEvent pe(PET_STOP);
+  NotifyObservers(&pe);
+}
+
+void Player::stopTrack(int channel) {
+  mixer_.StopChannel(channel);
+  TablePlayback::GetTablePlayback(channel).Stop();
+  TablePlayback::GetAutomationPlayback(channel).Stop();
+  timeToLive_[channel] = 0;
+
+  if (!flowActive_ || channel != flowLeader_) {
+    return;
+  }
+  // the flow track goes on with the most forward track left on its row, it does not wait for the next song row
+  for (int i = 0; i < SONG_CHANNEL_COUNT; i++) {
+    if (mixer_.IsChannelPlaying(i) && viewData_->songPlayPos_[i] == flowRow_ &&
+        (flowLeader_ == channel || viewData_->chainPlayPos_[i] > viewData_->chainPlayPos_[flowLeader_])) {
+      flowLeader_ = i;
+    }
+  }
+}
+
+void Player::flowRunPending() {
+  if (!stopPending_) {
+    flowRunPendingHop();
+  }
+  // the hop target's before commands may stop as well
+  if (stopPending_ && isRunning_) {
+    stopFromPlayer();
+  }
+  stopPending_ = false;
+}
+
+void Player::flowRunPendingHop() {
+  for (int n = 0; flowHopPending_ && !stopPending_ && n < kFlowHopsPerTick; n++) {
+    flowHopPending_ = false;
+    flowHop(flowHopParam_);
+  }
+  // more hops than that in one tick: the rest is left out (a step that hops to itself)
+  flowHopPending_ = false;
+}
+
+// HOP ABCD on the flow track: A 0 = relative, 1 = absolute; B 0 = chain steps, 1 = song rows; CD the value (signed
+// when relative). Every track moves: relative by the same offset from where it is, absolute to the same place, a
+// track that has nothing to play there stops. A target the leader cannot reach, a relative value of 00 or an A / B
+// that is not 0 / 1 make it do nothing.
+bool Player::flowHopTarget(uint16_t param, int &target) {
+  const int a = (param >> 12) & 0xF;
+  const int b = (param >> 8) & 0xF;
+  const int value = param & 0xFF;
+  const bool absolute = a == 1;
+  // a relative hop by 0 goes nowhere
+  if (a > 1 || b > 1 || (!absolute && value == 0) || !flowActive_ || flowLeader_ < 0) {
+    return false;
+  }
+  const int offset = static_cast<int8_t>(value);
+
+  if (b == 0) {
+    // chain steps: the target has to be a phrase in the leader's chain
+    const int phraseLength = project_->FindVariable(Token::VarPhraseLength)->GetInt();
+    const int leaderChain = viewData_->currentPlayChain_[flowLeader_];
+    target = absolute ? value : viewData_->chainPlayPos_[flowLeader_] + offset;
+    return leaderChain != EMPTY_SONG_VALUE && target >= 0 && target < phraseLength &&
+           viewData_->song_->chain_.Step(leaderChain, target).phrase != EMPTY_CHAIN_VALUE;
+  }
+  // song rows
+  target = absolute ? value : flowRow_ + offset;
+  return target >= 0 && target < SONG_ROW_COUNT;
+}
+
+void Player::flowHop(uint16_t param) {
+  int target;
+  if (!flowHopTarget(param, target)) {
+    return;
+  }
+  const bool absolute = ((param >> 12) & 0xF) == 1;
+  const bool chainSteps = ((param >> 8) & 0xF) == 0;
+  const int value = param & 0xFF;
+  const int offset = static_cast<int8_t>(value);
+  const int phraseLength = project_->FindVariable(Token::VarPhraseLength)->GetInt();
+
+  // the leader goes first, the flow track follows it
+  int order[SONG_CHANNEL_COUNT];
+  order[0] = flowLeader_;
+  for (int i = 0, n = 1; i < SONG_CHANNEL_COUNT; i++) {
+    if (i != flowLeader_) {
+      order[n++] = i;
+    }
+  }
+
+  if (chainSteps) {
+    for (int n = 0; n < SONG_CHANNEL_COUNT; n++) {
+      const int channel = order[n];
+      if (!mixer_.IsChannelPlaying(channel) || viewData_->currentPlayChain_[channel] == EMPTY_SONG_VALUE) {
+        continue;
+      }
+      const int step = absolute ? value : viewData_->chainPlayPos_[channel] + offset;
+      if (step < 0 || step >= phraseLength) {
+        mixer_.StopChannel(channel);
+      } else {
+        // an empty phrase there stops the track
+        updateChainPos(step, channel);
+      }
+    }
+    return;
+  }
+
+  // song rows, every track starts at the first step of its chain there
+  for (int n = 0; n < SONG_CHANNEL_COUNT; n++) {
+    const int channel = order[n];
+    const bool playing = mixer_.IsChannelPlaying(channel);
+    const int row = absolute || !playing ? target : viewData_->songPlayPos_[channel] + offset;
+    if (row < 0 || row >= SONG_ROW_COUNT || !isPlayable(row, channel, 0)) {
+      mixer_.StopChannel(channel);
+      continue;
+    }
+    if (!playing) {
+      mixer_.StartChannel(channel);
+    }
+    updateSongPos(row, channel, 0);
+  }
+}
+
+void Player::flowRunBlock(bool after) {
+  if (flowTable_ < 0 || flowStep_ < 0) {
+    return;
+  }
+  const Table &table = TableHolder::GetInstance()->GetTable(flowTable_);
+  for (int column = 0; column < TABLE_COLUMNS; column++) {
+    if (table.isAfter(flowStep_, column) != after || !flowGate_.Runs(column)) {
+      continue;
+    }
+    Token command = table.getCmd(flowStep_, column);
+    const uint16_t param = table.getParam(flowStep_, column);
+    if (command == Token::InstrumentCommandNone ||
+        flowGate_.RunRegisterCommand(column, command, param, REGISTER_BANK_FLOW)) {
+      continue;
+    }
+    // the flow track has no instrument: only the commands that are not about a channel do something
+    switch (command) {
+      case Token::InstrumentCommandTempo:
+        {
+          Variable *v = project_->FindVariable(Token::VarTempo);
+          v->SetInt(clamp(param, MIN_TEMPO, MAX_TEMPO));
+          SyncMaster::GetInstance()->SetTempo(project_->GetTempo());
+          break;
+        }
+      case Token::InstrumentCommandGroove:
+        {
+          // every channel
+          Groove *groove = Groove::GetInstance();
+          for (int i = 0; i < SONG_CHANNEL_COUNT; i++) {
+            groove->SetGroove(i, param & 0xFF);
+          }
+          break;
+        }
+      case Token::InstrumentCommandStop:
+        // stops the playback once the tracks have moved on in this tick, the columns after it don't run
+        stopPending_ = true;
+        return;
+      case Token::InstrumentCommandHop:
+        {
+          // done once the tracks have moved on in this tick, one that does nothing is left out right away
+          int target;
+          if (flowHopTarget(param, target)) {
+            flowHopPending_ = true;
+            flowHopParam_ = param;
+          }
+          break;
+        }
+      default:
+        // the instrument commands
+        break;
+    }
+  }
+}
+
+/********************************************************
  triggerLiveChains:
         look if there's any chain needed to be started
                 i.e. they're queued but on a channel that is not
@@ -784,6 +1078,7 @@ void Player::triggerLiveChains() {
 
 void Player::updateSongPos(int pos, int channel, int chainPos, int hop) {
   const uint8_t *data = &viewData_->song_->Row(pos).chains[channel];
+  flowOnSongPos(channel, pos, viewData_->songPlayPos_[channel], mixer_.IsChannelPlaying(channel));
   viewData_->songPlayPos_[channel] = pos;
   viewData_->currentPlayChain_[channel] = *data;
   updateChainPos(chainPos, channel, hop);
@@ -802,6 +1097,8 @@ void Player::updateChainPos(int pos, int channel, int hop) {
     if (viewData_->currentPlayPhrase_[channel] == EMPTY_CHAIN_VALUE) {
       // This could happen if starting in song mode on a row where a chain contains no phrase
       mixer_.StopChannel(channel);
+    } else {
+      flowOnPhraseStart(channel, pos);
     }
   } else {
     viewData_->currentPlayPhrase_[channel] = EMPTY_CHAIN_VALUE;
@@ -1139,6 +1436,11 @@ void Player::moveToNextStep() {
 
 void Player::moveToNextPhrase(int channel, int hop) {
 
+  // the phrase of the channel ended, a HOP of the flow track after it decides where all the tracks go
+  if (flowOnPhraseEnd(channel)) {
+    return;
+  }
+
   // First check if we're in live mode and the channel
   // has been trigged in immediate mode. In which case we
   // do the action straight away (START/STOP)
@@ -1275,19 +1577,7 @@ void Player::moveToNextChain(int channel, int hop) {
     if (loopBack) {
       // If stopAtEnd is enabled and we need to loop back, stop playback instead
       if (stopAtEnd_) {
-        // Stop all channels
-        for (int i = 0; i < SONG_CHANNEL_COUNT; i++) {
-          mixer_.StopChannel(i);
-        }
-        MidiService::GetInstance()->OnPlayerStop();
-        mixer_.OnPlayerStop();
-
-        isRunning_ = false;
-        SetChanged();
-        PlayerEvent pe(PET_STOP);
-        NotifyObservers(&pe);
-        // We're already inside a locked context, so we don't need to call
-        // Stop() as that will cause a deadlock
+        stopFromPlayer();
         return;
       }
 
