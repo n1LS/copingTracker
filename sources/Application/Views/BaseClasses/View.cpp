@@ -881,18 +881,28 @@ void View::DrawBorder(int32_t x, int32_t y, int32_t width, int32_t height, bool 
 }
 
 int View::DrawButton(int x, int y, const char *title, bool selected, bool down, Color background) {
+  return drawButtonShape(x, y, title, Theme::View::Button::bg(selected), Theme::View::Button::fg(selected), down,
+                         background);
+}
+
+int View::DrawDialogButton(int x, int y, const char *title, bool selected, bool down) {
+  return drawButtonShape(x, y, title, Theme::Dialog::Button::bg(selected), Theme::Dialog::Button::fg(selected), down,
+                         Theme::Dialog::bg);
+}
+
+int View::drawButtonShape(int x, int y, const char *title, Color face, Color text, bool down, Color background) {
   int len = (int)strlen(title);
 
   SetBackgroundColor(background);
-  SetColor(Theme::View::Button::bg(selected));
+  SetColor(face);
   DrawChar(x, y, char_button_left(down));
 
-  SetBackgroundColor(Theme::View::Button::bg(selected));
-  SetColor(Theme::View::Button::fg(selected));
+  SetBackgroundColor(face);
+  SetColor(text);
   DrawString(x + 1, y, title);
 
   SetBackgroundColor(background);
-  SetColor(Theme::View::Button::bg(selected));
+  SetColor(face);
   DrawChar(x + 1 + len, y, char_button_right(down));
 
   return len + 2;

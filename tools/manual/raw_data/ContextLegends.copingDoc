@@ -691,12 +691,12 @@ F 7         F  7           8
 0                          8  
 4                          8  
 RegisterChordsAlt             
-F707     9    79     7     8  
+F7       9    79     7     8  
 0                             
-ú  Paste                   ∞∞∞
+ú Paste                    ∞∞∞
 F7       0                 8  
 0                             
-ü  Menu                    ∞∞∞
+ü Menu                     ∞∞∞
 0                          8  
 0                             
                            ∞∞∞
@@ -732,4 +732,19 @@ ACTIONS                    ∞∞∞
                            ∞∞∞
 F 7                        8  
 0                             
-ù  up or other key: select ∞∞∞
+ù up or other key: select  ∞∞∞
+0                          8  
+4                          8  
+RomplerChordsAlt              
+F      7                   8  
+0                             
+ACTIONS                    ∞∞∞
+7      0                   8  
+0                             
+                           ∞∞∞
+0                          8  
+0                             
+                           ∞∞∞
+F 7         0              8  
+0                             
+ú Clone slot               ∞∞∞

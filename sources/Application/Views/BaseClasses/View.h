@@ -232,6 +232,8 @@ protected:
   void DrawWindow(int32_t x, int32_t y, int32_t width, int32_t height, const char *title);
   // returns width of the drawn button
   int DrawButton(int x, int y, const char *title, bool selected, bool down = false, Color background = Theme::View::bg);
+  // a button inside a dialog window, all dialogs share these colours
+  int DrawDialogButton(int x, int y, const char *title, bool selected, bool down);
   // returns width of the drawn tab
   int DrawTab(int x, int y, const char *title, bool selected);
 
@@ -280,6 +282,8 @@ protected:
   GUIRect focusRect_;
 
 private:
+  int drawButtonShape(int x, int y, const char *title, Color face, Color text, bool down, Color background);
+
   uint16_t mask_;
   bool locked_;
 

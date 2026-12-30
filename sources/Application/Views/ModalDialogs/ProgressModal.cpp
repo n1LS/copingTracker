@@ -102,8 +102,8 @@ void ProgressModal::AnimationUpdate() {
 
   // action button, blanked while the work can not be stopped
   if (done_ || cancelable_) {
-    DrawButton(x + 6, y + 10, done_ ? "  OK  " : "Cancel", true, enterDown_, Theme::Dialog::bg);
-    focusRect_ = GUIRect(x + 6, y + 10, 8, 1);
+    DrawDialogButton(x + 6, y + 10, done_ ? "  OK  " : "Cancel", true, enterDown_);
+    focusRect_ = GUIRect(x + 7, y + 10, 6, 1);
   } else {
     DrawString(x + 6, y + 10, "        ");
   }

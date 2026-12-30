@@ -107,7 +107,7 @@ void WizardModal::drawListItem(int line, const char *text, bool focused) {
 
 void WizardModal::drawLabeledField(int line, const char *label, const char *value, bool focused) {
   SetBackgroundColor(Theme::Dialog::Panel::bg);
-  SetColor(Theme::Dialog::fg);
+  SetColor(Theme::Dialog::Panel::fg);
   DrawString(LABEL_X, ROWS_Y + line, label);
 
   drawField(VALUE_X, ROWS_Y + line, value, valueWidth(), focused);
@@ -119,7 +119,7 @@ void WizardModal::drawListScrollBar(uint8_t total) {
 
 void WizardModal::drawPanelText(int line, const char *text) {
   SetBackgroundColor(Theme::Dialog::Panel::bg);
-  SetColor(Theme::Dialog::fg);
+  SetColor(Theme::Dialog::Panel::fg);
   DrawString(LABEL_X, ROWS_Y + line, text);
 }
 
@@ -135,18 +135,18 @@ void WizardModal::drawButtons(const StepInfo &info) {
 
   const char *left = info.leftLabel ? info.leftLabel : (step_ == 0 ? "Cancel" : "Back");
   npf_snprintf(label, sizeof(label), " %s ", left);
-  DrawButton(LABEL_X, y, label, leftSel, leftSel && enterDown_, Theme::Dialog::bg);
+  DrawDialogButton(LABEL_X, y, label, leftSel, leftSel && enterDown_);
   if (leftSel) {
-    focusRect_ = GUIRect(LABEL_X + left_, y + top_, (int)strlen(label) + 2, 1);
+    focusRect_ = GUIRect(LABEL_X + 1 + left_, y + top_, (int)strlen(label), 1);
   }
 
   if (info.rightLabel) {
     npf_snprintf(label, sizeof(label), " %s ", info.rightLabel);
     const int len = (int)strlen(label);
     const int x = width_ - len - 4;
-    DrawButton(x, y, label, rightSel, rightSel && enterDown_, Theme::Dialog::bg);
+    DrawDialogButton(x, y, label, rightSel, rightSel && enterDown_);
     if (rightSel) {
-      focusRect_ = GUIRect(x + left_, y + top_, len + 2, 1);
+      focusRect_ = GUIRect(x + 1 + left_, y + top_, len, 1);
     }
   }
 }

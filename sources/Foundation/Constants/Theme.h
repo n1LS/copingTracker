@@ -159,6 +159,7 @@ struct Theme {
 
     struct Panel {
       FIXED(bg, BLACK);
+      FIXED(fg, LIGHT_GRAY);
       FIXED(sub, GRAY);
 
       struct Input {
