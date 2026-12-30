@@ -3,746 +3,748 @@
 SongClone                     
 F           7             F8  
 0                             
-ACTIONS                    ÔøΩÔøΩÔøΩ
+ACTIONS                    ∞∞∞
 F  7                       8  
 0                             
-ÔøΩ  Clone chain             ÔøΩÔøΩÔøΩ
+ú  Clone chain             ∞∞∞
 F9 7        F              8  
 0                             
-ÔøΩÔøΩ Undo/Redo               ÔøΩÔøΩÔøΩ
+ùù Undo/Redo               ∞∞∞
 F 7                        8  
 0                             
-ÔøΩ  up or other key: select ÔøΩÔøΩÔøΩ
+ù  up or other key: select ∞∞∞
 0                          8  
 4                          8  
 SongSelection                 
 F        7                 8  
 0                             
-SELECTION                  ÔøΩÔøΩÔøΩ
+SELECTION                  ∞∞∞
 F7          F        7     8  
 0                             
-ÔøΩ   Copy    ÔøΩ+ÔøΩ+ÔøΩÔøΩÔøΩÔøΩ Nudge ÔøΩÔøΩÔøΩ
+ü   Copy    ú+ü+öòôó Nudge ∞∞∞
 F   7       F           7  8  
 0                             
-ÔøΩ+ÔøΩ Cut                    ÔøΩÔøΩÔøΩ
+ù+ú Cut                    ∞∞∞
 F   7       F           7  8  
 0                             
-ÔøΩ+ÔøΩ Extend                 ÔøΩÔøΩÔøΩ
+ù+ü Extend                 ∞∞∞
 0                          8  
 4                          8  
 ChainClone                    
 F           7              8  
 0                             
-ACTIONS                    ÔøΩÔøΩÔøΩ
+ACTIONS                    ∞∞∞
 F  7                       8  
 0                             
-ÔøΩ  Clone phrase            ÔøΩÔøΩÔøΩ
+ú  Clone phrase            ∞∞∞
 F9 7           F           8  
 0                             
-ÔøΩÔøΩ Undo/Redo               ÔøΩÔøΩÔøΩ
+ùù Undo/Redo               ∞∞∞
 F 7                        8  
 0                             
-ÔøΩ  up or other key: select ÔøΩÔøΩÔøΩ
+ù  up or other key: select ∞∞∞
 0                          8  
 4                          8  
 ChainSelection                
 F        7  F            7 8  
 0                             
-SELECTION                  ÔøΩÔøΩÔøΩ
+SELECTION                  ∞∞∞
 F7          F      7       8  
 0                             
-ÔøΩ   Copy    ÔøΩ+ÔøΩÔøΩÔøΩÔøΩ Adjust  ÔøΩÔøΩÔøΩ
+ü   Copy    ú+öòôó Adjust  ∞∞∞
 F  7     F         7       8  
 0                             
-ÔøΩ+ÔøΩ Cut     ÔøΩ+ÔøΩ+ÔøΩÔøΩ Nudge   ÔøΩÔøΩÔøΩ
+ù+ú Cut     ú+ü+òô Nudge   ∞∞∞
 F   7     F                8  
 0                             
-ÔøΩ+ÔøΩ Extend                 ÔøΩÔøΩÔøΩ
+ù+ü Extend                 ∞∞∞
 0                          8  
 4                          8  
 PhraseSelection               
 F                          8  
 0                             
-SELECTION                  ÔøΩÔøΩÔøΩ
+SELECTION                  ∞∞∞
 F   7       F      7       8  
 0                             
-ÔøΩ   Copy    ÔøΩ+ÔøΩ+ÔøΩÔøΩ Nudge   ÔøΩÔøΩÔøΩ
+ü   Copy    ú+ü+òô Nudge   ∞∞∞
 F   7       F      7       8  
 0                             
-ÔøΩ+ÔøΩ Cut     ÔøΩ+ÔøΩÔøΩÔøΩÔøΩ Adjust  ÔøΩÔøΩÔøΩ
+ù+ú Cut     ú+öòôó Adjust  ∞∞∞
 F   7                      8  
 0                             
-ÔøΩ+ÔøΩ Extend                 ÔøΩÔøΩÔøΩ
+ù+ü Extend                 ∞∞∞
 0                          8  
 4                          8  
 TableSelection                
 F                          8  
 0                             
-SELECTION                  ÔøΩÔøΩÔøΩ
+SELECTION                  ∞∞∞
 F   7       F      7       8  
 0                             
-ÔøΩ   Copy    ÔøΩ+ÔøΩ+ÔøΩÔøΩ Nudge   ÔøΩÔøΩÔøΩ
+ü   Copy    ú+ü+òô Nudge   ∞∞∞
 F   7       F      7       8  
 0                             
-ÔøΩ+ÔøΩ Cut     ÔøΩ+ÔøΩ    Extend  ÔøΩÔøΩÔøΩ
+ù+ú Cut     ù+ü    Extend  ∞∞∞
 8           F      7       8  
 0                             
-            ÔøΩÔøΩÔøΩÔøΩ   Select  ÔøΩÔøΩÔøΩ
+            öôòó   Select  ∞∞∞
 0                          8  
 4                          8  
 RollSelection                 
 F                          8  
 0                             
-SELECTION                  ÔøΩÔøΩÔøΩ
+SELECTION                  ∞∞∞
 F   7       F      7       8  
 0                             
-ÔøΩ   Copy    ÔøΩ+ÔøΩ+ÔøΩÔøΩ Nudge   ÔøΩÔøΩÔøΩ
+ü   Copy    ú+ü+öó Nudge   ∞∞∞
 F   7       F      7       8  
 0                             
-ÔøΩ+ÔøΩ Cut     ÔøΩ+ÔøΩÔøΩÔøΩÔøΩ TranspseÔøΩÔøΩÔøΩ
+ù+ú Cut     ú+öòôó Transpse∞∞∞
 F   7       F   7          8  
 0                             
-ÔøΩÔøΩ  Extend  ÔøΩ+ÔøΩ Extend all ÔøΩÔøΩÔøΩ
+öó  Extend  ù+ü Extend all ∞∞∞
 0                             
 4                          8  
 SongLoop                      
 F                          8  
 0                             
-SONG LOOPING               ÔøΩÔøΩÔøΩ
+SONG LOOPING               ∞∞∞
 F   7                      8  
 0                             
-ÔøΩÔøΩ  Select the loop range  ÔøΩÔøΩÔøΩ
+òô  Select the loop range  ∞∞∞
 F   7                      8  
 0                             
-ÔøΩ+ÔøΩ Finish selection       ÔøΩÔøΩÔøΩ
+û+ö Finish selection       ∞∞∞
 F   7                      8  
 0                             
-ÔøΩ+ÔøΩ when looping: remove   ÔøΩÔøΩÔøΩ
+û+ö when looping: remove   ∞∞∞
 0                          8  
 4                          8  
 SoloMute                      
 F                          8  
 0                             
-SOLO / MUTE                ÔøΩÔøΩÔøΩ
+SOLO / MUTE                ∞∞∞
 F 7F7         A        7   8  
 0                             
-ÔøΩÔøΩ  up first: momentary    ÔøΩÔøΩÔøΩ
+üú  up first: momentary    ∞∞∞
 F   7         9    7       8  
 0                             
-ÔøΩ   up first: latch        ÔøΩÔøΩÔøΩ
+û   up first: latch        ∞∞∞
 F   7                      8  
 0                             
-ÔøΩ+ÔøΩ Un-mute all            ÔøΩÔøΩÔøΩ
+û+ù Un-mute all            ∞∞∞
 0                          8  
 4                          8  
 PhraseCloneTable              
 F           7              8  
 0                             
-ACTIONS                    ÔøΩÔøΩÔøΩ
+ACTIONS                    ∞∞∞
 F  7                       8  
 0                             
-ÔøΩ  Clone table             ÔøΩÔøΩÔøΩ
+ú  Clone table             ∞∞∞
 F9 7        F              8  
 0                             
-ÔøΩÔøΩ Undo/Redo               ÔøΩÔøΩÔøΩ
+ùù Undo/Redo               ∞∞∞
 F 7                        8  
 0                             
-ÔøΩ  up or other key: select ÔøΩÔøΩÔøΩ
+ù  up or other key: select ∞∞∞
 0                             
 4                          8  
 PhraseCloneInstrument         
 F         7                8  
 0                             
-ACTIONS                    ÔøΩÔøΩÔøΩ
+ACTIONS                    ∞∞∞
 F  7                       8  
 0                             
-ÔøΩ  Clone instrument        ÔøΩÔøΩÔøΩ
+ú  Clone instrument        ∞∞∞
 F9 7          F            8  
 0                             
-ÔøΩÔøΩ Undo/Redo               ÔøΩÔøΩÔøΩ
+ùù Undo/Redo               ∞∞∞
 F 7                        8  
 0                             
-ÔøΩ  up or other key: select ÔøΩÔøΩÔøΩ
+ù  up or other key: select ∞∞∞
 0                          8  
 4                          8  
 TableMenu                     
 F           7      F       8  
 0                             
-ACTIONS                    ÔøΩÔøΩÔøΩ
+ACTIONS                    ∞∞∞
 7                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 F9 7                    F  8  
 0                             
-ÔøΩÔøΩ Undo/Redo               ÔøΩÔøΩÔøΩ
+ùù Undo/Redo               ∞∞∞
 F 7                        8  
 0                             
-ÔøΩ  up or other key: select ÔøΩÔøΩÔøΩ
+ù  up or other key: select ∞∞∞
 0                          8  
 4                          8  
 RollMenu                      
 F           7      F       8  
 0                             
-ACTIONS                    ÔøΩÔøΩÔøΩ
+ACTIONS                    ∞∞∞
 9                 7        8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 F                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 F 7                        8  
 0                             
-ÔøΩ  up or other key: select ÔøΩÔøΩÔøΩ
+ù  up or other key: select ∞∞∞
 0                          8  
 4                          8  
 GrooveMenu                    
 F                          8  
 0                             
-ACTIONS                    ÔøΩÔøΩÔøΩ
+ACTIONS                    ∞∞∞
 7                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 F9 7                    F  8  
 0                             
-ÔøΩÔøΩ Undo/Redo               ÔøΩÔøΩÔøΩ
+ùù Undo/Redo               ∞∞∞
 F 7                       08  
 0                             
-ÔøΩ  up or other key: select ÔøΩÔøΩÔøΩ
+ù  up or other key: select ∞∞∞
 0                          8  
 4                          8  
 PhraseMenu                    
 F           7      9       8  
 0                             
-ACTIONS                    ÔøΩÔøΩÔøΩ
+ACTIONS                    ∞∞∞
 7                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 F9 7        F              8  
 0                             
-ÔøΩÔøΩ Undo/Redo               ÔøΩÔøΩÔøΩ
+ùù Undo/Redo               ∞∞∞
 F 7                        8  
 0                             
-ÔøΩ  up or other key: select ÔøΩÔøΩÔøΩ
+ù  up or other key: select ∞∞∞
 0                          8  
 4                          8  
 UndoMenu                      
 F 9   7       F            8  
 0                             
-ÔøΩ Undo                     ÔøΩÔøΩÔøΩ
+ö Undo                     ∞∞∞
 F A   78    7      9       8  
 0                             
-ÔøΩ Redo                     ÔøΩÔøΩÔøΩ
+ó Redo                     ∞∞∞
 7      8    7      A       8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 F 7                        8  
 0                             
-ÔøΩ up: close                ÔøΩÔøΩÔøΩ
+ù up: close                ∞∞∞
 0                          8  
 4                          8  
 GrooveSelection               
 F                          8  
 0                             
-SELECTION                  ÔøΩÔøΩÔøΩ
+SELECTION                  ∞∞∞
 F   7       F      7       8  
 0                             
-ÔøΩ   Copy    ÔøΩ+ÔøΩ+ÔøΩÔøΩ Nudge   ÔøΩÔøΩÔøΩ
+ü   Copy    ú+ü+òô Nudge   ∞∞∞
 F   7       F      7       8  
 0                             
-ÔøΩ+ÔøΩ Cut     ÔøΩ+ÔøΩ    Extend  ÔøΩÔøΩÔøΩ
+ù+ú Cut     ù+ü    Extend  ∞∞∞
 7           F  7           8  
 0                             
-            ÔøΩÔøΩ     Select  ÔøΩÔøΩÔøΩ
+            òô     Select  ∞∞∞
 0                          8  
 4                          8  
 SongChordsAlt                 
 F 7         F  7           8  
 0                             
-ÔøΩ Unmute *  ÔøΩÔøΩ Tempo       ÔøΩÔøΩÔøΩ
+û Unmute *  öó Tempo       ∞∞∞
 F 7         F  7           8  
 0                             
-ÔøΩ Play row  ÔøΩÔøΩ Section     ÔøΩÔøΩÔøΩ
+õ Play row  òô Section     ∞∞∞
 F 7                        8  
 0                             
-ÔøΩ Menu                     ÔøΩÔøΩÔøΩ
+ü Menu                     ∞∞∞
 F 7         F9 7           8  
 0                             
-ÔøΩ Paste     ÔøΩÔøΩ Undo/Redo   ÔøΩÔøΩÔøΩ
+ú Paste     ùù Undo/Redo   ∞∞∞
 0                             
 4                          8  
 SongChordsNav                 
 F 7         F  C        9  8  
 0                             
-ÔøΩ Unmute *  ÔøΩ  Workspace   ÔøΩÔøΩÔøΩ
+ù Unmute *  ò  Workspace   ∞∞∞
 F 7         F  C      9    8  
 0                             
-ÔøΩ Stop      ÔøΩ  Chain       ÔøΩÔøΩÔøΩ
+õ Stop      ó  Chain       ∞∞∞
 F 7         F  C    9      8  
 0                             
-ÔøΩ Mute      ÔøΩ  Mixer       ÔøΩÔøΩÔøΩ
+ü Mute      ô  Mixer       ∞∞∞
 F 7         F  7           8  
 0                             
-ÔøΩ Solo      ÔøΩ  Toggle Loop ÔøΩÔøΩÔøΩ
+ú Solo      ö  Toggle Loop ∞∞∞
 0                          8  
 4                          8  
 SongChordsEdit                
 F 7         F  7           8  
 0                             
-ÔøΩ Menu      ÔøΩÔøΩ Page        ÔøΩÔøΩÔøΩ
+ù Menu      òô Page        ∞∞∞
 F 7         F  7           8  
 0                             
-ÔøΩ Run live  ÔøΩÔøΩ Song/Live   ÔøΩÔøΩÔøΩ
+õ Run live  öó Song/Live   ∞∞∞
 F 7                        8  
 0                             
-ÔøΩ Mute                     ÔøΩÔøΩÔøΩ
+û Mute                     ∞∞∞
 8                             
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 4                          8  
 SongChordsEnter               
 F 7         F  7           8  
 0                             
-ÔøΩ Cut       ÔøΩ  Chain +1    ÔøΩÔøΩÔøΩ
+ü Cut       ó  Chain +1    ∞∞∞
 8           F  7           8  
 0                             
-            ÔøΩ  Chain -1    ÔøΩÔøΩÔøΩ
+            ö  Chain -1    ∞∞∞
 8           F  7           8  
 0                             
-            ÔøΩ  Chain +10   ÔøΩÔøΩÔøΩ
+            ò  Chain +10   ∞∞∞
 8           F  7           8  
 0                             
-            ÔøΩ  Chain -10   ÔøΩÔøΩÔøΩ
+            ô  Chain -10   ∞∞∞
 0                          8  
 4                          8  
 ChainChordsAlt                
 F 97                       8  
 0                             
-ÔøΩ  Paste                   ÔøΩÔøΩÔøΩ
+ú  Paste                   ∞∞∞
 F 97                       8  
 0                             
-ÔøΩ  Unmute *                ÔøΩÔøΩÔøΩ
+û  Unmute *                ∞∞∞
 F 97            0          8  
 0                             
-ÔøΩ  Menu                    ÔøΩÔøΩÔøΩ
+ü  Menu                    ∞∞∞
 F9 7        0              8  
 0                             
-ÔøΩÔøΩ Undo/Redo               ÔøΩÔøΩÔøΩ
+ùù Undo/Redo               ∞∞∞
 0                          8  
 4                          8  
 ChainChordsNav                
 F 7    9    F 7C     9  79 8  
 0                             
-ÔøΩ Play      ÔøΩ  Song        ÔøΩÔøΩÔøΩ
+õ Play      ö  Song        ∞∞∞
 F 7   9    7F C      9  79 8  
 0                             
-ÔøΩ Mute      ÔøΩ  Phrase      ÔøΩÔøΩÔøΩ
+ü Mute      ó  Phrase      ∞∞∞
 F 7         F 7C        79 8  
 0                             
-ÔøΩ Solo      ÔøΩ  Generator   ÔøΩÔøΩÔøΩ
+ú Solo      ô  Generator   ∞∞∞
 F 7            9     7     8  
 0                             
-ÔøΩ Unmute *                 ÔøΩÔøΩÔøΩ
+ù Unmute *                 ∞∞∞
 0                          8  
 4                          8  
 ChainChordsEdit               
 F 7   F 7   F  7           8  
 0                             
-ÔøΩ Mute      ÔøΩÔøΩ Channel     ÔøΩÔøΩÔøΩ
+û Mute      öó Channel     ∞∞∞
 F 7         F  7           8  
 0                             
-ÔøΩ Menu      ÔøΩÔøΩ Chain       ÔøΩÔøΩÔøΩ
+ù Menu      òô Chain       ∞∞∞
 7                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 4                          8  
 ChainChordsEnter              
 F 7    F 7  F7F7           8  
 0                             
-ÔøΩ Cut       ÔøΩ  Value +1    ÔøΩÔøΩÔøΩ
+ü Cut       ó  Value +1    ∞∞∞
 7           F  7           8  
 0                             
-            ÔøΩ  Value -1    ÔøΩÔøΩÔøΩ
+            ö  Value -1    ∞∞∞
 7           F7F7           8  
 0                             
-            ÔøΩ  Value +10   ÔøΩÔøΩÔøΩ
+            ò  Value +10   ∞∞∞
 0           F  7        0  8  
 0                             
-            ÔøΩ  Value -10   ÔøΩÔøΩÔøΩ
+            ô  Value -10   ∞∞∞
 0                             
 4                          8  
 PhraseChordsAlt               
 F 7                        8  
 0                             
-ÔøΩ  Paste                   ÔøΩÔøΩÔøΩ
+ú  Paste                   ∞∞∞
 F 7                        8  
 0                             
-ÔøΩ  Unmute *                ÔøΩÔøΩÔøΩ
+û  Unmute *                ∞∞∞
 F 7          F             8  
 0                             
-ÔøΩ  Menu                    ÔøΩÔøΩÔøΩ
+ü  Menu                    ∞∞∞
 F9 7        0              8  
 0                             
-ÔøΩÔøΩ Undo/Redo               ÔøΩÔøΩÔøΩ
+ùù Undo/Redo               ∞∞∞
 0                          8  
 4                          8  
 PhraseChordsNav               
 F 7   F9    F  C           8  
 0                             
-ÔøΩ Mute      ÔøΩÔøΩ Piano Roll  ÔøΩÔøΩÔøΩ
+ü Mute      ûû Piano Roll  ∞∞∞
 F 7   9 7   F  C           8  
 0                             
-ÔøΩ Play      ÔøΩ  Groove      ÔøΩÔøΩÔøΩ
+õ Play      ò  Groove      ∞∞∞
 F 7    9    F  C           8  
 0                             
-ÔøΩ Solo      ÔøΩ  Chain       ÔøΩÔøΩÔøΩ
+ú Solo      ö  Chain       ∞∞∞
 F 7         F  C    F C    8  
 0                             
-ÔøΩ Unmute    ÔøΩ  Inst ÔøΩ TableÔøΩÔøΩÔøΩ
+ù Unmute    ó  Inst ô Table∞∞∞
 0                          8  
 4                          8  
 PhraseChordsEdit              
 F 7   F 9   F  7      9  7 8  
 0                             
-ÔøΩ Mute      ÔøΩÔøΩ Channel     ÔøΩÔøΩÔøΩ
+û Mute      öó Channel     ∞∞∞
 F 7   9  7  F  7      9  7 8  
 0                             
-ÔøΩ Menu      ÔøΩÔøΩ Phrase      ÔøΩÔøΩÔøΩ
+ù Menu      òô Phrase      ∞∞∞
 9     7        9     7     8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 4                          8  
 PhraseChordsEnter             
 F 7  9      F 97           8  
 0                             
-ÔøΩ Cut       ÔøΩÔøΩ Change valueÔøΩÔøΩÔøΩ
+ü Cut       öó Change value∞∞∞
 9       7   F 7            8  
 0                             
-            ÔøΩÔøΩ             ÔøΩÔøΩÔøΩ
+            òô             ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 4                          8  
 TableChordsAlt                
 F707     9    79     7     8  
 0                             
-ÔøΩ  Paste                   ÔøΩÔøΩÔøΩ
+ú  Paste                   ∞∞∞
 F7       0                 8  
 0                             
-ÔøΩ  Menu                    ÔøΩÔøΩÔøΩ
+ü  Menu                    ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 F9 7        0              8  
 0                             
-ÔøΩÔøΩ Undo/Redo               ÔøΩÔøΩÔøΩ
+ùù Undo/Redo               ∞∞∞
 0                          8  
 4                          8  
 TableChordsNav                
 F 7   9     F 9C      9 7  8  
 0                             
-ÔøΩ Play      ÔøΩ  Phrase      ÔøΩÔøΩÔøΩ
+õ Play      ò  Phrase      ∞∞∞
 9       7   F C       9 7  8  
 0                             
-            ÔøΩ  Mixer       ÔøΩÔøΩÔøΩ
+            ö  Mixer       ∞∞∞
 0           F C      9  0  8  
 0                             
-            ÔøΩ  Table       ÔøΩÔøΩÔøΩ
+            ó  Table       ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 4                          8  
 Table2ChordsNav               
 F 7   F9    F  C          78  
 0                             
-ÔøΩ Play      ÔøΩ  Instrument  ÔøΩÔøΩÔøΩ
+õ Play      ò  Instrument  ∞∞∞
 9           F  C     9   7 8  
 0                             
-            ÔøΩ  Table       ÔøΩÔøΩÔøΩ
+            ö  Table       ∞∞∞
 9            0             8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 4                          8  
 TableFlowChordsNav            
 F 7   F9    F  C          78  
 0                             
-            ÔøΩ  Song        ÔøΩÔøΩÔøΩ
+            ö  Song        ∞∞∞
 F 7   F9    F  C          78  
 0                             
-            ÔøΩ  Registers   ÔøΩÔøΩÔøΩ
+            ô  Registers   ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                             
 4                          8  
 TableChordsEdit               
 F 7    F7   F 7            8  
 0                             
-ÔøΩ Menu      ÔøΩ  Table + 1   ÔøΩÔøΩÔøΩ
+ù Menu      ó  Table + 1   ∞∞∞
 7           F7             8  
 0                             
-            ÔøΩ  Table - 1   ÔøΩÔøΩÔøΩ
+            ö  Table - 1   ∞∞∞
 7           F7             8  
 0                             
-            ÔøΩ  Table + 10  ÔøΩÔøΩÔøΩ
+            ò  Table + 10  ∞∞∞
 0           F0 7         0 8  
 0                             
-            ÔøΩ  Table - 10  ÔøΩÔøΩÔøΩ
+            ô  Table - 10  ∞∞∞
 0                          8  
 4                          8  
 TableChordsEnter              
 F 7    F 9  F  7           8  
 0                             
-ÔøΩ Cut       ÔøΩÔøΩ Change valueÔøΩÔøΩÔøΩ
+ü Cut       òô Change value∞∞∞
 9    7     9F              8  
 0                             
-            ÔøΩÔøΩ             ÔøΩÔøΩÔøΩ
+            öó             ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 4                          8  
 GrooveChordsAlt               
 F 7                        8  
 0                             
-ÔøΩ  Paste                   ÔøΩÔøΩÔøΩ
+ú  Paste                   ∞∞∞
 F 7       0                8  
 0                             
-ÔøΩ  Menu                    ÔøΩÔøΩÔøΩ
+ü  Menu                    ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 F9 7        0              8  
 0                             
-ÔøΩÔøΩ Undo/Redo               ÔøΩÔøΩÔøΩ
+ùù Undo/Redo               ∞∞∞
 0                          8  
 4                          8  
 GrooveChordsNav               
 F 7   F9    F C          978  
 0                             
-ÔøΩ Play      ÔøΩ  Workspace   ÔøΩÔøΩÔøΩ
+õ Play      ö  Workspace   ∞∞∞
 9     7     F C       9   78  
 0                             
-            ÔøΩ  Phrase      ÔøΩÔøΩÔøΩ
+            ô  Phrase      ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 4                          8  
 GrooveChordsEdit              
 F 7   F 7   F7F7           8  
 0                             
-ÔøΩ Menu      ÔøΩ  Groove + 1  ÔøΩÔøΩÔøΩ
+ù Menu      ó  Groove + 1  ∞∞∞
 F 7         F7             8  
 0                             
-ÔøΩ Cut       ÔøΩ  Groove - 1  ÔøΩÔøΩÔøΩ
+ú Cut       ö  Groove - 1  ∞∞∞
 7           F7             8  
 0                             
-            ÔøΩ  Groove + 10 ÔøΩÔøΩÔøΩ
+            ò  Groove + 10 ∞∞∞
 0           F0 7          08  
 0                             
-            ÔøΩ  Groove - 10 ÔøΩÔøΩÔøΩ
+            ô  Groove - 10 ∞∞∞
 0                             
 4                          8  
 GrooveChordsEnter             
 F 7    F 7  F  7           8  
 0                             
-ÔøΩ Cut       ÔøΩÔøΩ Change valueÔøΩÔøΩÔøΩ
+ü Cut       òô Change value∞∞∞
 7           F              8  
 0                             
-            ÔøΩÔøΩ             ÔøΩÔøΩÔøΩ
+            öó             ∞∞∞
 0          7               8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 4                          8  
 RollChordsAlt                 
 F 7         F 7            8  
 0                             
-ÔøΩ  Paste    ÔøΩ  Go to fieldsÔøΩÔøΩÔøΩ
+ú  Paste    ó  Go to fields∞∞∞
 F 7                        8  
 0                             
-ÔøΩ  Menu                    ÔøΩÔøΩÔøΩ
+ü  Menu                    ∞∞∞
 F 7        0               8  
 0                             
-ÔøΩ  Unmute                  ÔøΩÔøΩÔøΩ
+û  Unmute                  ∞∞∞
 F9 7        C        0     8  
 0                             
-ÔøΩÔøΩ Undo/Redo               ÔøΩÔøΩÔøΩ
+ùù Undo/Redo               ∞∞∞
 0                          8  
 4                          8  
 RollChordsNav                 
 F 7   9     F  C           8  
 0                             
-ÔøΩ Mute      ÔøΩÔøΩ Piano Roll  ÔøΩÔøΩÔøΩ
+ü Mute      ûû Piano Roll  ∞∞∞
 F 7   9 7   F  C           8  
 0                             
-ÔøΩ Play      ÔøΩ  Groove      ÔøΩÔøΩÔøΩ
+õ Play      ò  Groove      ∞∞∞
 F 7       9 F  C           8  
 0                             
-ÔøΩ Solo      ÔøΩ  Chain       ÔøΩÔøΩÔøΩ
+ú Solo      ö  Chain       ∞∞∞
 F 7       9 F  C    F C    8  
 0                             
-ÔøΩ Unmute    ÔøΩ  Inst ÔøΩ TableÔøΩÔøΩÔøΩ
+ù Unmute    ó  Inst ô Table∞∞∞
 0                          8  
 4                          8  
 RollChordsEdit                
 F 7   F 9   F  7           8  
 0                             
-ÔøΩ Mute      ÔøΩÔøΩ Channel     ÔøΩÔøΩÔøΩ
+û Mute      öó Channel     ∞∞∞
 F 7         F  7           8  
 0                             
-ÔøΩ Del note  ÔøΩÔøΩ Phrase      ÔøΩÔøΩÔøΩ
+ú Del note  òô Phrase      ∞∞∞
 F 7         97             8  
 0                             
-ÔøΩ Menu                     ÔøΩÔøΩÔøΩ
+ù Menu                     ∞∞∞
 9           7  9     7     8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 4                          8  
 RollChordsEnter               
 F7          F  7           8  
 0                             
-ÔøΩ Del note  ÔøΩÔøΩ Note        ÔøΩÔøΩÔøΩ
+ü Del note  òô Note        ∞∞∞
 7           F  7           8  
 0                             
-            ÔøΩÔøΩ Move in timeÔøΩÔøΩÔøΩ
+            öó Move in time∞∞∞
 7F7                        8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0 7          0        7    8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                             
 4                          8  
 InstrumentSample              
 E       F                 E8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 F 7 E7        E      7    E8  
 0                             
-ÔøΩÔøΩ   Load new sample       ÔøΩÔøΩÔøΩ
+ùú   Load new sample       ∞∞∞
 F7F7E7       E       7    E8  
 0                             
-ÔøΩ>ÔøΩ  Load new sample       ÔøΩÔøΩÔøΩ
+ú>ú  Load new sample       ∞∞∞
 F    7    E      7        E8  
 0                             
-ÔøΩ+ÔøΩÔøΩ Load sample from pool ÔøΩÔøΩÔøΩ
+ú+öó Load sample from pool ∞∞∞
 0                          8  
 4                          8  
 RegisterChordsNav             
 F 7         F  C           8  
 0                             
-ÔøΩ Play      ÔøΩ  Flow table  ÔøΩÔøΩÔøΩ
+õ Play      ò  Flow table  ∞∞∞
 0           F  C           8  
 0                             
-            ÔøΩ  Mixer       ÔøΩÔøΩÔøΩ
+            ö  Mixer       ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 4                          8  
 RegisterChordsEnter           
 F 7         F  7           8  
 0                             
-ÔøΩ Cut       ÔøΩ  Value +1    ÔøΩÔøΩÔøΩ
+ü Cut       ó  Value +1    ∞∞∞
 8           F  7           8  
 0                             
-            ÔøΩ  Value -1    ÔøΩÔøΩÔøΩ
+            ö  Value -1    ∞∞∞
 8           F  7           8  
 0                             
-            ÔøΩ  Value +10   ÔøΩÔøΩÔøΩ
+            ò  Value +10   ∞∞∞
 8           F  7           8  
 0                             
-            ÔøΩ  Value -10   ÔøΩÔøΩÔøΩ
+            ô  Value -10   ∞∞∞
 0                          8  
 4                          8  
 RegisterChordsAlt             
-F707     9    79     7     8  
+F7       9    79     7     8  
 0                             
-ÔøΩ  Paste                   ÔøΩÔøΩÔøΩ
+ú Paste                    ∞∞∞
 F7       0                 8  
 0                             
-ÔøΩ  Menu                    ÔøΩÔøΩÔøΩ
+ü Menu                     ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                             
 4                          8  
 RegisterChordsEdit            
 F 7    F7   F 7            8  
 0                             
-ÔøΩ Menu                     ÔøΩÔøΩÔøΩ
+ù Menu                     ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 0                          8  
 4                          8  
 RegisterMenu                  
 F           7      F       8  
 0                             
-ACTIONS                    ÔøΩÔøΩÔøΩ
+ACTIONS                    ∞∞∞
 7                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 7                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+                           ∞∞∞
 F 7                        8  
 0                             
-ÔøΩ  up or other key: select ÔøΩÔøΩÔøΩ
+ù up or other key: select  ∞∞∞
+0                          8  
+4                          8  
 RomplerChordsAlt              
-F  7                       8  
+F      7                   8  
 0                             
-ÔøΩ  Clone slot              ÔøΩÔøΩÔøΩ
-                           8  
+ACTIONS                    ∞∞∞
+7      0                   8  
 0                             
-                           ÔøΩÔøΩÔøΩ
-                           8  
+                           ∞∞∞
+0                          8  
 0                             
-                           ÔøΩÔøΩÔøΩ
-                           8  
+                           ∞∞∞
+F 7         0              8  
 0                             
-                           ÔøΩÔøΩÔøΩ
+ú Clone slot               ∞∞∞
