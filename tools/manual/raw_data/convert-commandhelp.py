@@ -19,6 +19,11 @@ followed by a 3-letter command abbreviation at columns 27..29 (e.g. 'Arp').
 The legend only has room for 26 columns, so those 4 bytes are trimmed off;
 the abbreviation is used to map each block to its Token.
 
+A command can have more than one block: its help in an instrument table or in
+the flow table can differ from the one in a phrase. Such a block has a tag at
+columns 27..29 of its second text line: 'TBL' (instrument table) or 'FLW'
+(flow table). The block without a tag is the default, every command needs one.
+
 Usage:
   python3 convert-commandhelp.py [Commands.copingDoc] [output.generated.h]
 """
@@ -33,12 +38,14 @@ DEFAULT_OUTPUT = ROOT / "sources/Application/Utils/CommandHelp.generated.h"
 TYPES_HEADER = ROOT / "sources/Foundation/Types/Types.h"
 
 TEXTROWS = 4  # text rows per command (before the separator row)
-COMMAND_COUNT = 33
 GROUPS = TEXTROWS + 1  # 4 text rows + 1 separator
 LINEWIDTH = 30
 LEGEND_WIDTH = 26
 ABBR_START = 27  # 3-letter command abbreviation at columns 27..29
 BREAKER = 0xB3  # manual-page line-break marker at column 26
+TAG_ROW = 1  # the text row that holds the context tag of an overload block
+# tag -> HelpContext
+TAGS = {"TBL": "Table", "FLW": "FlowTable"}
 
 TOKEN_RE = re.compile(r'ETL_ENUM_TYPE_16\((\w+),\s*"([^"]*)"\)')
 
@@ -109,11 +116,11 @@ def load_lines(source):
     lines = [ln.rstrip(b"\r") for ln in content.split(b"\n")]
     while lines and lines[-1] == b"":
         lines.pop()
-    expected = COMMAND_COUNT * GROUPS * 3
-    if len(lines) != expected:
+    block_lines = GROUPS * 3
+    if not lines or len(lines) % block_lines != 0:
         raise RuntimeError(
-            f"{source}: expected {expected} lines "
-            f"({COMMAND_COUNT} commands x {GROUPS} rows x 3 channels), got {len(lines)}"
+            f"{source}: expected blocks of {block_lines} lines "
+            f"({GROUPS} rows x 3 channels), got {len(lines)} lines"
         )
     for idx, ln in enumerate(lines, 1):
         if len(ln) != LINEWIDTH:
@@ -133,18 +140,13 @@ def make_tint_block(fg, bg, txt, is_last, indent=8):
     ]
 
 
-def generate(source, output):
-    tokens = load_tokens()
+def read_blocks(source, tokens):
+    """token -> {context (None: the default) -> text rows}, in file order."""
     lines = load_lines(source)
-
-    out = [HEADER_BANNER, "", "// clang-format off", "",
-           "CommandHelp getCommandHelp(Token command) {",
-           "  switch (command) {"]
-
-    covered = set()
-    breaker_mismatch = 0
-    for block in range(COMMAND_COUNT):
+    blocks = {}
+    for block in range(len(lines) // (GROUPS * 3)):
         base = block * GROUPS * 3
+        where = f"{source}, block {block + 1} (line {base + 1})"
         groups = []
         for g in range(GROUPS):
             off = base + g * 3
@@ -152,7 +154,7 @@ def generate(source, output):
         separator = groups[TEXTROWS]
         if separator[2][0] != 0xC4:
             raise RuntimeError(
-                f"{source}, command {block + 1}: the row after the fourth text row "
+                f"{where}: the row after the fourth text row "
                 f"must be a box-drawing separator (starts with 0xC4); "
                 f"is the source file intact?"
             )
@@ -163,33 +165,73 @@ def generate(source, output):
         token = tokens.get(abbr.upper())
         if token is None:
             raise RuntimeError(
-                f"{source}, command {block + 1}: abbreviation {raw_abbr!r} "
+                f"{where}: abbreviation {raw_abbr!r} "
                 f"(columns 28-30) does not match any instrument command in Types.h"
             )
-        if token in covered:
-            raise RuntimeError(
-                f"{source}, command {block + 1}: duplicate command '{token}'"
-            )
-        covered.add(token)
-        print(f"  - added {token}")
 
-        for fg, bg, txt in text_rows:
-            if len(txt) >= ABBR_START and txt[26] != BREAKER:
-                breaker_mismatch += 1
+        context = None
+        for r in range(1, TEXTROWS):
+            raw_tag = text_rows[r][2][ABBR_START:ABBR_START + 3]
+            if not raw_tag.strip():
+                continue
+            tag = raw_tag.decode("ascii", errors="replace").upper()
+            if r != TAG_ROW or tag not in TAGS:
+                raise RuntimeError(
+                    f"{where}: unexpected {raw_tag!r} in columns 28-30 of text line {r + 1}. "
+                    f"Only {sorted(TAGS)} on text line {TAG_ROW + 1} are allowed there."
+                )
+            context = TAGS[tag]
+
+        variants = blocks.setdefault(token, {})
+        if context in variants:
+            raise RuntimeError(
+                f"{where}: second block for '{token}'"
+                + (f" in context {context}" if context else " without a tag")
+            )
+        variants[context] = text_rows
+    return blocks
+
+
+def make_return(text_rows, indent):
+    pad = " " * indent
+    out = [pad + "return CommandHelp("]
+    for r, (fg, bg, txt) in enumerate(text_rows):
+        out.extend(make_tint_block(fg, bg, txt, is_last=(r == TEXTROWS - 1), indent=indent + 2))
+    out.append(pad + ");")
+    return out
+
+
+def generate(source, output):
+    tokens = load_tokens()
+    blocks = read_blocks(source, tokens)
+
+    missing = set(tokens.values()) - {t for t, variants in blocks.items() if None in variants}
+    if missing:
+        raise RuntimeError(
+            f"{source} is missing command help for: {sorted(missing)}. "
+            f"Every instrument command needs a block without a tag on the Commands manual page."
+        )
+
+    out = [HEADER_BANNER, "", "// clang-format off", "",
+           "CommandHelp getCommandHelp(Token command, HelpContext context) {",
+           "  switch (command) {"]
+
+    breaker_mismatch = 0
+    for token, variants in blocks.items():
+        print(f"  - added {token}" + "".join(f" +{c}" for c in variants if c))
+        for text_rows in variants.values():
+            for fg, bg, txt in text_rows:
+                if len(txt) >= ABBR_START and txt[26] != BREAKER:
+                    breaker_mismatch += 1
 
         out.append(f"    case Token::{token}:")
-        out.append("      return CommandHelp(")
-        for r, (fg, bg, txt) in enumerate(text_rows):
-            out.extend(make_tint_block(fg, bg, txt, is_last=(r == TEXTROWS - 1)))
-        out.append("      );")
+        for context, text_rows in variants.items():
+            if context:
+                out.append(f"      if (context == HelpContext::{context}) {{")
+                out.extend(make_return(text_rows, 8))
+                out.append("      }")
+        out.extend(make_return(variants[None], 6))
         out.append("")
-
-    leftover = set(tokens.values()) - covered
-    if leftover:
-        raise RuntimeError(
-            f"{source} is missing command help for: {sorted(leftover)}. "
-            f"Every instrument command needs a block on the Commands manual page."
-        )
 
     out.append("      default:")
     out.append("        break;")
@@ -211,7 +253,8 @@ def generate(source, output):
     out.append("")
 
     output.write_text("\n".join(out) + "\n")
-    print(f"Wrote {output} ({len(covered)} commands)")
+    overloads = sum(len(v) - 1 for v in blocks.values())
+    print(f"Wrote {output} ({len(blocks)} commands, {overloads} overloads)")
     if breaker_mismatch:
         print(f"  note: {breaker_mismatch} text row(s) missing a 0xB3 break marker at column 26")
 

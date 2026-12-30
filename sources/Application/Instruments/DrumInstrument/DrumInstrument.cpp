@@ -102,7 +102,6 @@ void DrumInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
     case Token::InstrumentCommandArpeggiator:
       break;
 
-    case Token::InstrumentCommandKill:
     case Token::InstrumentCommandGateOff:
       Stop(channel);
       break;

@@ -13,16 +13,20 @@
 
 // Keep command entries grouped by displayed mnemonic first letter;
 // GetNextAlpha/GetPrevAlpha depend on this ordering.
-const int CommandList::CommandCount = 34;
+const int CommandList::CommandCount = 44;
 
 const Token CommandList::AllCommands[CommandCount] = {
     Token::InstrumentCommandNone,
+    Token::InstrumentCommandRegisterAdd,
     Token::InstrumentCommandArpeggiator,
     Token::InstrumentCommandChordBidirectional,
     Token::InstrumentCommandChordDown,
     Token::InstrumentCommandChordUp,
     Token::InstrumentCommandCrush,
+    Token::InstrumentCommandRegisterCopy,
     Token::InstrumentCommandDelay,
+    Token::InstrumentCommandRegisterDiv,
+    Token::InstrumentCommandRegisterIfEqual,
     Token::InstrumentCommandFilterCut,
     Token::InstrumentCommandLowPassFilter,
     Token::InstrumentCommandFilterResonance,
@@ -30,12 +34,16 @@ const Token CommandList::AllCommands[CommandCount] = {
     Token::InstrumentCommandGroove,
     Token::InstrumentCommandHop,
     Token::InstrumentCommandInstrumentRetrigger,
+    Token::InstrumentCommandRegisterIfGreater,
+    Token::InstrumentCommandRegisterIfLess,
     Token::InstrumentCommandKill,
     Token::InstrumentCommandLegato,
     Token::InstrumentCommandLoopOffset,
     Token::InstrumentCommandMaybe,
     Token::InstrumentCommandMidiCC,
     Token::InstrumentCommandMidiPC,
+    Token::InstrumentCommandRegisterMul,
+    Token::InstrumentCommandRegisterIfNotEqual,
     Token::InstrumentCommandPan,
     Token::InstrumentCommandPitchFineTune,
     Token::InstrumentCommandPlayOfset,
@@ -44,6 +52,8 @@ const Token CommandList::AllCommands[CommandCount] = {
     Token::InstrumentCommandStop,
     Token::InstrumentCommandTimeStretch,
     Token::InstrumentCommandSetInstrumentParameter,
+    Token::InstrumentCommandRegisterSet,
+    Token::InstrumentCommandRegisterSub,
     Token::InstrumentCommandTable,
     Token::InstrumentCommandTapeSlowdown,
     Token::InstrumentCommandTempo,
@@ -132,7 +142,7 @@ Token CommandList::GetPrevAlpha(Token current) {
       }
     } else {
       if (tLetter != letter) {
-        if (tReturn == 0xFF) {
+        if (tReturn == Token::Default) {
           tReturn = AllCommands[i];
         } else {
           if (tLetter != GetCommandGroupLetter(tReturn)) {
@@ -144,7 +154,7 @@ Token CommandList::GetPrevAlpha(Token current) {
       }
     };
   };
-  if (tReturn != 0xFF) {
+  if (tReturn != Token::Default) {
     return tReturn;
   }
   return current;
@@ -157,6 +167,16 @@ bool CommandList::IsPlayerCommand(Token command) {
     case Token::InstrumentCommandHop:
     case Token::InstrumentCommandKill:
     case Token::InstrumentCommandMaybe:
+    case Token::InstrumentCommandRegisterAdd:
+    case Token::InstrumentCommandRegisterSub:
+    case Token::InstrumentCommandRegisterMul:
+    case Token::InstrumentCommandRegisterDiv:
+    case Token::InstrumentCommandRegisterSet:
+    case Token::InstrumentCommandRegisterCopy:
+    case Token::InstrumentCommandRegisterIfGreater:
+    case Token::InstrumentCommandRegisterIfLess:
+    case Token::InstrumentCommandRegisterIfEqual:
+    case Token::InstrumentCommandRegisterIfNotEqual:
     case Token::InstrumentCommandStop:
     case Token::InstrumentCommandTable:
     case Token::InstrumentCommandTapeSlowdown:

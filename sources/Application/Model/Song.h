@@ -69,6 +69,23 @@ public:
     return rows_[row].chains[channel];
   }
 
+  // The flow track: a table per song row (never empty, FLOW_TABLE_START by default), right of the channels in the
+  // song view. Changes go
+  // through EditFlowCell / EditFlowRows like the chains.
+  const uint8_t &FlowCell(int row) const {
+    return flow_[row];
+  }
+  uint8_t &EditFlowCell(int row) {
+    UndoJournal::RecordChange(&flow_[row], sizeof(uint8_t));
+    return flow_[row];
+  }
+  // The flow cells of the rows firstRow..lastRow are recorded in the undo history, the array of all of them is handed
+  // out.
+  uint8_t *EditFlowRows(int firstRow, int lastRow) {
+    UndoJournal::RecordChange(&flow_[firstRow], sizeof(uint8_t) * (lastRow - firstRow + 1));
+    return flow_;
+  }
+
   // The rows firstRow..lastRow are recorded in the undo history, the array of all rows is handed out (for the
   // operations that move whole blocks of the song around).
   SongRow *EditRows(int firstRow, int lastRow) {
@@ -103,6 +120,7 @@ private:
   int loopStart_ = -1;
   int loopEnd_ = -1;
   SongRow rows_[SONG_ROW_COUNT];
+  uint8_t flow_[SONG_ROW_COUNT];
 };
 
 #endif

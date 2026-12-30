@@ -16,6 +16,7 @@
 #include "Application/Model/Song.h"
 #include "Application/Model/Table.h"
 
+class CommandGate;
 class I_Instrument;
 
 class TablePlayerChange {
@@ -40,6 +41,9 @@ public:
   static TablePlayback &GetAutomationPlayback(int channel);
 
 private:
+  // runs the command of the column if it is a register command (false: it is not)
+  bool RunRegisterCommand(int column, CommandGate &gate);
+
   Table *table_;
   int position_[TABLE_COLUMNS];
   int previous_[TABLE_COLUMNS];

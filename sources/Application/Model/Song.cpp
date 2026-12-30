@@ -53,6 +53,7 @@ void Song::Reset() {
     for (int j = 0; j < SONG_CHANNEL_COUNT; j++) {
       rows_[i].chains[j] = EMPTY_SONG_VALUE;
     }
+    flow_[i] = FLOW_TABLE_START;
   }
   chain_.Reset();
   phrase_.Reset();
@@ -62,6 +63,8 @@ void Song::Reset() {
 // only what is there is saved, empty chains and phrases are left out and so are the steps of the others that are
 // as a reset leaves them:
 //   "rows": [[chain of each channel] per row, up to the last row that is not empty],
+//   "flow": [table of the flow track per row, up to the last row that is not FLOW_TABLE_START] (left out when they all
+//   are),
 //   "chains": [{"id": 4, "scale-aware": 5, "steps": [[step, phrase, transpose], ...]}], (the mask has a bit per step)
 //   "phrases": [{"id": 3, "steps": [[step, note, instrument, volume, command 1, value 1, command 2, value 2], ...]}]
 // the instrument is 255 for none and the volume 0 for none, the commands are the numbers of the Tokens
@@ -89,6 +92,16 @@ void Song::SaveContent(JsonWriter &writer) {
     writer.IntArray(nullptr, rows_[i].chains, SONG_CHANNEL_COUNT);
   }
   writer.EndArray();
+
+  int flowCount = 0;
+  for (int i = 0; i < SONG_ROW_COUNT; i++) {
+    if (flow_[i] != FLOW_TABLE_START) {
+      flowCount = i + 1;
+    }
+  }
+  if (flowCount > 0) {
+    writer.IntArray(JSON_KEY_FLOW, flow_, flowCount);
+  }
 
   if (HasLoop()) {
     const int loop[2] = {loopStart_, loopEnd_};
@@ -184,6 +197,9 @@ void Song::RestoreContent(JsonReader &reader) {
         }
         row++;
       }
+    } else if (reader.KeyIs(JSON_KEY_FLOW)) {
+      // older projects have none, the flow track stays at its default
+      reader.ReadIntArray(flow_, SONG_ROW_COUNT);
     } else if (reader.KeyIs(JSON_KEY_LOOP)) {
       int loop[2] = {-1, -1};
       const size_t count = reader.ReadIntArray(loop, 2);
@@ -262,6 +278,14 @@ void Song::RebuildAllocation(bool afterEdit) {
         chain_.SetUsed(v);
       }
     }
+  }
+
+  // the tables of the flow track, a table that is not there (a loaded project) is the default
+  for (int i = 0; i < SONG_ROW_COUNT; i++) {
+    if (!afterEdit && flow_[i] >= TABLE_COUNT) {
+      flow_[i] = FLOW_TABLE_START;
+    }
+    th->SetUsed(flow_[i]);
   }
 
   for (int i = 0; i < CHAIN_COUNT; i++) {

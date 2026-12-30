@@ -410,11 +410,6 @@ void MidiInstrument::ProcessCommand(int channel, Token token, uint16_t value) {
         }
       };
       break;
-    case Token::InstrumentCommandKill:
-      {
-        Stop(channel);
-      };
-      break;
   }
 }
 

@@ -17,6 +17,9 @@
 #include "Foundation/Types/ViewType.h"
 #include "System/Console/Trace.h"
 
+// the column of the flow track in the song view, right of the channels
+#define SONG_FLOW_COLUMN SONG_CHANNEL_COUNT
+
 enum PlayMode { PM_SONG, PM_CHAIN, PM_PHRASE, PM_LIVE, PM_AUDITION };
 
 class ViewData {
@@ -30,9 +33,21 @@ public:
   void UpdateSongOffset(int offset);
   void UpdateSongCursor(int dx, int dy);
   void SetSongChain(unsigned char);
+  // the column of the song view cursor: 0.. are the channels, SONG_FLOW_COLUMN (right of the last channel) is the
+  // flow track
+  int SongColumn() const {
+    return songFlow_ ? SONG_FLOW_COLUMN : songX_;
+  }
+  void SetSongColumn(int column) {
+    songFlow_ = column >= SONG_FLOW_COLUMN;
+    songX_ = songFlow_ ? SONG_CHANNEL_COUNT - 1 : column;
+  }
   // the chain under the cursor of the song view, Edit... records it in the undo history first
   const unsigned char *GetCurrentSongPointer();
   unsigned char *EditCurrentSongPointer();
+  // the table of the flow track in the row of the song view cursor, Edit... records it in the undo history first
+  const unsigned char *GetCurrentFlowPointer();
+  unsigned char *EditCurrentFlowPointer();
 
   void UpdateChainCursor(int dx, int dy);
   int UpdateChainCursorValue(int offset, int dx, int dy);
@@ -74,6 +89,10 @@ public:
   int songX_;      // Current song screen position in the editor
   int songY_;      //
   int songOffset_; // Current song offset (top screen row) in editor
+  // The cursor of the song view is on the flow track (right of the last channel). songX_ stays a valid channel (the
+  // last one) meanwhile,
+  // everything that uses it as the current channel keeps working.
+  bool songFlow_;
 
   int chainRow_; // Current row in chain editor
   int chainCol_; // Current column in chain editor
@@ -84,6 +103,8 @@ public:
   int currentInstrumentID_; // Current edited instrument
 
   int currentTable_; // Current edited table
+
+  int currentFlowTable_; // Table shown by the table view in flow track mode (VT_TABLE_FLOW)
 
   int currentGroove_; // Current edited groove
 
@@ -99,12 +120,17 @@ public:
                                                         // channel
   int phrasePlayPos_[SONG_CHANNEL_COUNT];               // Play position in phrase for each
                                                         // channel
-  int phraseCurPos_;                                    // current UI cursor row position
-  int phraseLastInstrument_;                            // last instrument used in the phrase editor
-  int phraseLastNote_;                                  // last note used in the phrase editor
-  int phraseLastCmd_;                                   // last command used in the phrase editor
-  int phraseLastParam_;                                 // last command parameter used in the phrase editor
-  uint8_t phraseLastVolume_;                            // last volume used in the phrase editor
+  // The flow track while the song plays (written by the player, -1 when it does not play): the song row, the table
+  // and the step of the table (one step per phrase of the leading channel)
+  int flowPlayRow_;
+  int flowPlayTable_;
+  int flowPlayStep_;
+  int phraseCurPos_;         // current UI cursor row position
+  int phraseLastInstrument_; // last instrument used in the phrase editor
+  int phraseLastNote_;       // last note used in the phrase editor
+  int phraseLastCmd_;        // last command used in the phrase editor
+  int phraseLastParam_;      // last command parameter used in the phrase editor
+  uint8_t phraseLastVolume_; // last volume used in the phrase editor
   // The clipboard of the phrase view and the piano roll: the columns clipboardCol_ ... + clipboardWidth_ - 1 (in the
   // order of the phrase view columns / StepField) of clipboardHeight_ steps. Nothing to paste if the height is 0.
   uint8_t clipboardCol_;

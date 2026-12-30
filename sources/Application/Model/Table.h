@@ -19,11 +19,19 @@
 #include "Foundation/Types/Types.h"
 #include <stdint.h>
 
-#define TABLE_COUNT 0x20
+#define TABLE_COUNT 0x60
 #define TABLE_STEPS 16
 #define TABLE_COLUMNS 3
+// the first table a new flow table of the song view is looked for at (the tables before it were there first, a new
+// flow table takes one of the 64 added ones while there is one free)
+#define FLOW_TABLE_START 0x20
 
-#define NO_MORE_TABLE TABLE_COUNT + 10
+#define NO_MORE_TABLE (TABLE_COUNT + 10)
+
+// The command byte of a TableStep holds the command in the low 7 bits (the commands are 0..63). The top bit is the
+// flag of the flow track: 0 = before, 1 = after. Everything that wants the command alone goes through getCmd.
+#define TABLE_CMD_MASK 0x7F
+#define TABLE_CMD_AFTER 0x80
 
 struct TableStep {
   uint16_t param1;
@@ -44,11 +52,23 @@ public:
   inline Token getCmd(int step, int col) const {
     switch (col) {
       case 0:
-        return Token::enum_type(steps_[step].cmd1);
+        return Token::enum_type(steps_[step].cmd1 & TABLE_CMD_MASK);
       case 1:
-        return Token::enum_type(steps_[step].cmd2);
+        return Token::enum_type(steps_[step].cmd2 & TABLE_CMD_MASK);
       default:
-        return Token::enum_type(steps_[step].cmd3);
+        return Token::enum_type(steps_[step].cmd3 & TABLE_CMD_MASK);
+    }
+  }
+
+  // the flow flag of a column: false = before, true = after
+  inline bool isAfter(int step, int col) const {
+    switch (col) {
+      case 0:
+        return (steps_[step].cmd1 & TABLE_CMD_AFTER) != 0;
+      case 1:
+        return (steps_[step].cmd2 & TABLE_CMD_AFTER) != 0;
+      default:
+        return (steps_[step].cmd3 & TABLE_CMD_AFTER) != 0;
     }
   }
 
@@ -87,8 +107,10 @@ public:
   void SetUsed(int table);
   // what has something in it is in use
   void RebuildAllocation();
-  int GetNext();
-  int Clone(int table);
+  // the first free table from start on (wraps around to the ones before it), NO_MORE_TABLE when there is none
+  int GetNext(int start = 0);
+  // a copy of the table in the first free table from start on, NO_MORE_TABLE when there is none
+  int Clone(int table, int start = 0);
   virtual void SaveContent(JsonWriter &writer);
   virtual void RestoreContent(JsonReader &reader);
 

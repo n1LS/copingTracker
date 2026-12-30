@@ -54,9 +54,20 @@ struct Token {
     InstrumentCommandChordDown = 29,              // CHD
     InstrumentCommandChordBidirectional = 30,     // CHB
     InstrumentCommandMaybe = 31,                  // MAY
-    InstrumentCommandTimeStretch = 32,            // STR
-    InstrumentCommandTapeSlowdown = 33,           // TAP
-    // reserved 34..63 for future commands
+    // the register commands, see Player/Registers.h
+    InstrumentCommandRegisterAdd = 32,        // ADD
+    InstrumentCommandRegisterSub = 33,        // SUB
+    InstrumentCommandRegisterMul = 34,        // MUL
+    InstrumentCommandRegisterDiv = 35,        // DIV
+    InstrumentCommandRegisterSet = 36,        // SET
+    InstrumentCommandRegisterCopy = 37,       // CPY
+    InstrumentCommandRegisterIfGreater = 38,  // IF>
+    InstrumentCommandRegisterIfLess = 39,     // IF<
+    InstrumentCommandRegisterIfEqual = 40,    // EQL
+    InstrumentCommandRegisterIfNotEqual = 41, // NEQ
+    InstrumentCommandTimeStretch = 42,        // STR
+    InstrumentCommandTapeSlowdown = 43,       // TAP
+    // reserved 44..63 for future commands
 
     InstrumentParameterVolume = 66,
     InstrumentParameterPan = 69,
@@ -346,6 +357,16 @@ struct Token {
   ETL_ENUM_TYPE_16(InstrumentCommandChordDown, "ChD")
   ETL_ENUM_TYPE_16(InstrumentCommandChordBidirectional, "ChB")
   ETL_ENUM_TYPE_16(InstrumentCommandVibrato, "Vib")
+  ETL_ENUM_TYPE_16(InstrumentCommandRegisterAdd, "Add")
+  ETL_ENUM_TYPE_16(InstrumentCommandRegisterSub, "Sub")
+  ETL_ENUM_TYPE_16(InstrumentCommandRegisterMul, "Mul")
+  ETL_ENUM_TYPE_16(InstrumentCommandRegisterDiv, "Div")
+  ETL_ENUM_TYPE_16(InstrumentCommandRegisterSet, "Set")
+  ETL_ENUM_TYPE_16(InstrumentCommandRegisterCopy, "Cpy")
+  ETL_ENUM_TYPE_16(InstrumentCommandRegisterIfGreater, "If>")
+  ETL_ENUM_TYPE_16(InstrumentCommandRegisterIfLess, "If<")
+  ETL_ENUM_TYPE_16(InstrumentCommandRegisterIfEqual, "Eql")
+  ETL_ENUM_TYPE_16(InstrumentCommandRegisterIfNotEqual, "Neq")
   ETL_ENUM_TYPE_16(InstrumentCommandTimeStretch, "Str")
   ETL_ENUM_TYPE_16(InstrumentCommandTapeSlowdown, "Tap")
 

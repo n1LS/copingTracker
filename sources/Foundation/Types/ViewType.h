@@ -20,10 +20,12 @@ enum ViewType {
   VT_PROJECT,
   VT_DEVICE,
   VT_INSTRUMENT,
-  VT_TABLE,  // Table screen under phrase
-  VT_TABLE2, // Table screen under instrument
+  VT_TABLE,      // Table screen under phrase
+  VT_TABLE2,     // Table screen under instrument
+  VT_TABLE_FLOW, // Table screen of the flow track of the song view (a flag column before each command)
   VT_GROOVE,
   VT_MIXER,
+  VT_REGISTER, // the registers of all tracks, under the flow table
   // second layer screens
   VT_IMPORT,            // Sample file import
   VT_INSTRUMENT_IMPORT, // Instrument file import

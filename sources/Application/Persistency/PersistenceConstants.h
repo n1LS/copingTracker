@@ -94,5 +94,6 @@
 #define JSON_KEY_TABLE_RATIO "table-ratio"
 #define JSON_KEY_SCALE_AWARE "scale-aware"
 #define JSON_KEY_LOOP "loop"
+#define JSON_KEY_FLOW "flow"
 
 #endif // _PERSISTENCE_CONSTANTS_H_
