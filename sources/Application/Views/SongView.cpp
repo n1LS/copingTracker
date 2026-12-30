@@ -29,7 +29,7 @@
 #include <nanoprintf.h>
 #include <string>
 
-// Screen columns of the song grid: master loop marker, row numbers, the channels and the flow track right of them 
+// Screen columns of the song grid: master loop marker, row numbers, the channels and the flow track right of them
 // (3 characters each, the character left of a channel is for its play position)
 static constexpr int LOOP_MARKER_X = 1;
 static constexpr int ROW_NUMBER_X = 2;
@@ -54,6 +54,7 @@ SongView::SongView(GUIWindow &w, ViewData *viewData) : ScreenView(w, viewData) {
     this->lastPlayedPosition_[i] = 0;
     this->lastQueuedPosition_[i] = 0;
   }
+  lastFlowPosition_ = -1;
   clipboard_.active_ = false;
   clipboard_.data_ = nullptr;
 }
@@ -77,6 +78,7 @@ void SongView::Reset() {
     lastPlayedPosition_[i] = 0;
     lastQueuedPosition_[i] = 0;
   }
+  lastFlowPosition_ = -1;
 
   clipboard_.active_ = false;
   clipboard_.data_ = nullptr;
@@ -607,6 +609,8 @@ void SongView::onStart() {
 void SongView::startCurrentRow() {
   Player *player = Player::GetInstance();
   player->SetSequencerMode(SM_LIVE);
+  // the title and the flow track show the mode
+  isDirty_ = true;
   player->OnSongStartButton(0, 7, false, false);
 }
 
@@ -1096,8 +1100,11 @@ void SongView::DrawView() {
       SetBackgroundColor(Theme::View::bg);
       Color color = Theme::Song::fg(isAlt);
       if (i == SONG_FLOW_COLUMN) {
-        // a table without commands is shown like a chain without phrases
-        if (d != EMPTY_SONG_VALUE && TableHolder::GetInstance()->GetTable(d).IsEmpty()) {
+        // the flow track does not play in live mode, it is grayed out like a preview. Otherwise a table without
+        // commands is shown like a chain without phrases
+        if (player->GetSequencerMode() == SM_LIVE) {
+          color = Theme::Song::preview(isAlt);
+        } else if (d != EMPTY_SONG_VALUE && TableHolder::GetInstance()->GetTable(d).IsEmpty()) {
           color = Theme::View::empty(true);
         }
       } else if (d != EMPTY_SONG_VALUE) {
@@ -1221,8 +1228,12 @@ void SongView::drawChainPreviewBracket() {
   SetColor(Theme::Song::fg(isAlt));
   SetBackgroundColor(Theme::View::bg);
 
-  DrawString(x, y - 1, char_border_single_topLeft_s char_border_single_horizontal_s char_border_single_horizontal_s char_border_single_topRight_s);
-  DrawString(x, y + PHRASES_PER_CHAIN, char_border_single_bottomLeft_s char_border_single_horizontal_s char_border_single_horizontal_s char_border_single_bottomRight_s);
+  DrawString(x, y - 1,
+             char_border_single_topLeft_s char_border_single_horizontal_s char_border_single_horizontal_s
+                 char_border_single_topRight_s);
+  DrawString(x, y + PHRASES_PER_CHAIN,
+             char_border_single_bottomLeft_s char_border_single_horizontal_s char_border_single_horizontal_s
+                 char_border_single_bottomRight_s);
 
   for (int i = 0; i < PHRASES_PER_CHAIN; i++) {
     char c = CHAR(char_border_single_vertical_s);
@@ -1499,6 +1510,25 @@ void SongView::AnimationUpdate() {
         }
       }
       pos.x_ += 3;
+    }
+
+    // play position of the flow track, pos is in the column left of it now
+    int y = lastFlowPosition_ - viewData_->songOffset_;
+    if (lastFlowPosition_ >= 0 && y >= 0 && y < View::songRowCount_) {
+      pos.y_ = anchor.y_ + y;
+      SetBackgroundColor(Theme::View::bg);
+      DrawChar(pos.x_, pos.y_, ' ', fRegular, true);
+    }
+    lastFlowPosition_ = -1;
+
+    const int flowRow = viewData_->flowPlayRow_; // written by core1
+    y = flowRow - viewData_->songOffset_;
+    if (player->IsRunning() && flowRow >= 0 && y >= 0 && y < View::songRowCount_) {
+      pos.y_ = anchor.y_ + y;
+      SetBackgroundColor(Theme::View::bg);
+      SetColor(Theme::Song::Playback::active);
+      DrawString(pos.x_, pos.y_, char_indicator_position_s);
+      lastFlowPosition_ = flowRow;
     }
 
     // the positions share a column with the bracket of the chain preview

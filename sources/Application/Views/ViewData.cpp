@@ -34,6 +34,9 @@ void ViewData::Load(Project *project) {
   chainRow_ = 0;
   currentTable_ = 0;
   currentFlowTable_ = FLOW_TABLE_START;
+  flowPlayRow_ = -1;
+  flowPlayTable_ = -1;
+  flowPlayStep_ = -1;
   currentInstrumentID_ = 0;
   currentGroove_ = 0;
   playMode_ = PM_SONG;

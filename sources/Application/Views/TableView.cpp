@@ -150,6 +150,7 @@ void TableView::Reset() {
   lastPosition_[0] = 0;
   lastPosition_[1] = 0;
   lastPosition_[2] = 0;
+  lastFlowStep_ = -1;
 }
 
 bool TableView::isFlowMode() const {
@@ -162,15 +163,42 @@ int TableView::tableIndex() const {
 
 void TableView::setFlag(bool after) {
   Table &table = TableHolder::GetInstance()->GetTable(tableIndex());
-  uint8_t &byte = cmdByte(table.EditStep(row_), columnGroup(col_));
-  byte = after ? (byte | TABLE_CMD_AFTER) : (byte & TABLE_CMD_MASK);
+  TableStep &step = table.EditStep(row_);
+  const int group = columnGroup(col_);
+  // "after" takes the commands to the right along, "before" the ones to the left
+  if (after) {
+    for (int i = group; i < TABLE_COLUMNS; i++) {
+      cmdByte(step, i) |= TABLE_CMD_AFTER;
+    }
+  } else {
+    for (int i = 0; i <= group; i++) {
+      cmdByte(step, i) &= TABLE_CMD_MASK;
+    }
+  }
   isDirty_ = true;
+}
+
+void TableView::normalizeFlags(int row) {
+  if (!isFlowMode()) {
+    return;
+  }
+
+  Table &table = TableHolder::GetInstance()->GetTable(tableIndex());
+  bool after = false;
+  for (int group = 0; group < TABLE_COLUMNS; group++) {
+    if (table.isAfter(row, group)) {
+      after = true;
+    } else if (after) {
+      cmdByte(table.EditStep(row), group) |= TABLE_CMD_AFTER;
+    }
+  }
 }
 
 void TableView::OnFocus() {
   clipboard_.active_ = false;
   viewMode_ = VM_NORMAL;
   lastPosition_[0] = lastPosition_[1] = lastPosition_[2] = 0xFF;
+  lastFlowStep_ = -1;
   updateCursor(0, 0);
 }
 
@@ -260,6 +288,11 @@ void TableView::nudgeSelection(int delta) {
     copyColumns(nudgeTable.EditStep(bottom), jumped);
   }
 
+  // the rows of the selection and the one that jumped
+  for (int row = std::min(top, top + delta); row <= std::max(bottom, bottom + delta); row++) {
+    normalizeFlags(row);
+  }
+
   // the selection, the position it started at (the cursor goes back there after a copy) and the cursor move
   clipboard_.row_ += delta;
   saveRow_ += delta;
@@ -327,17 +360,29 @@ void TableView::cutSelection() {
       TableStep &step = table.EditStep(row);
       switch (columnKind(col)) {
         case kindFlag:
-          // back to "before", the command stays (unless it is selected too)
-          cmdByte(step, group) &= TABLE_CMD_MASK;
+          // back to "before", the command stays (unless it is selected too). The columns left of it are before as
+          // well, as when the flag is set to before
+          for (int g = 0; g <= group; g++) {
+            cmdByte(step, g) &= TABLE_CMD_MASK;
+          }
           break;
         case kindCmd:
           cmdByte(step, group) = Token(Token::InstrumentCommandNone).raw8();
+          // its flag went back to before, so did the ones left of it
+          if (isFlowMode()) {
+            for (int g = 0; g < group; g++) {
+              cmdByte(step, g) &= TABLE_CMD_MASK;
+            }
+          }
           break;
         case kindValue:
           paramRef(step, group) = 0x0000;
           break;
       }
     }
+  }
+  for (int j = 0; j < clipboard_.height_; j++) {
+    normalizeFlags(j + clipboard_.row_);
   }
 
   // Clear selection, end selection process & reposition cursor
@@ -376,6 +421,9 @@ void TableView::pasteClipboard() {
         cmdByte(step, group) = cmdByte(clipboard_.steps_[j], group);
       }
     }
+  }
+  for (int j = 0; j < height; j++) {
+    normalizeFlags((j + row_) % 16);
   }
   int offset = (row_ + height) % 16 - row_;
   updateCursor(0x00, offset);
@@ -773,6 +821,7 @@ void TableView::DrawView() {
   Token helpLegendCommand = Token::InstrumentCommandNone;
 
   Clear();
+  lastFlowStep_ = -1;
 
   // Draw title
 
@@ -911,8 +960,10 @@ void TableView::AnimationUpdate() {
       drawNotes();
     }
 
-    // Only update play position if player is running (the flow track is not played)
-    if (player->IsRunning() && !isFlowMode()) {
+    if (isFlowMode()) {
+      drawFlowPlayPosition();
+    } else if (player->IsRunning()) {
+      // Only update play position if player is running
       // Get current channel
       int channel = viewData_->songX_;
       TablePlayback &tpb = TablePlayback::GetTablePlayback(channel);
@@ -971,6 +1022,31 @@ void TableView::AnimationUpdate() {
   }
 
   // Flush the window to ensure changes are displayed
+}
+
+void TableView::drawFlowPlayPosition() {
+  const GUIPoint anchor = GetAnchor();
+  // written by core1
+  const int table = viewData_->flowPlayTable_;
+  int step = viewData_->flowPlayStep_;
+  if (!Player::GetInstance()->IsRunning() || table != tableIndex() || step < 0 || step >= 16) {
+    step = -1;
+  }
+
+  SetBackgroundColor(Theme::View::bg);
+  SetColor(Theme::Song::Playback::active);
+
+  // in the column left of each command group
+  for (int group = 0; group < TABLE_COLUMNS; group++) {
+    const int x = anchor.x_ + group * groupWidth(true) - 1;
+    if (lastFlowStep_ >= 0 && lastFlowStep_ != step) {
+      DrawString(x, anchor.y_ + lastFlowStep_, " ");
+    }
+    if (step >= 0) {
+      DrawString(x, anchor.y_ + step, char_indicator_position_s);
+    }
+  }
+  lastFlowStep_ = step;
 }
 
 void TableView::ButtonUp(ButtonMask button, ButtonMask mask) {

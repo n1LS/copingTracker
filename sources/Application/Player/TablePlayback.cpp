@@ -12,6 +12,7 @@
 #include "TablePlayback.h"
 #include "Application/Instruments/CommandList.h"
 #include "Application/Instruments/I_Instrument.h"
+#include "Application/Player/Registers.h"
 
 TablePlayback TablePlayback::playback_[SONG_CHANNEL_COUNT];
 TablePlayback TablePlayback::automationPlayback_[SONG_CHANNEL_COUNT];
@@ -186,6 +187,29 @@ bool TablePlayback::ProcessLocalCommand(int row, const Table &table, TablePlayer
   return hopped;
 }
 
+bool TablePlayback::RunRegisterCommand(int column, CommandGate &gate) {
+  // the row the column is on now, a hop has already moved it
+  const int row = position_[column];
+
+  bool ran[TABLE_COLUMNS];
+  for (int k = 0; k < TABLE_COLUMNS; k++) {
+    ran[k] = gate.Runs(k);
+  }
+
+  // every channel has its own register bank, after the one of the flow track
+  if (!gate.RunRegisterCommand(column, table_->getCmd(row, column), table_->getParam(row, column), channel_ + 1)) {
+    return false;
+  }
+
+  // a conditional only reaches the columns that are on its own row
+  for (int k = column + 1; k < TABLE_COLUMNS; k++) {
+    if (ran[k] && position_[k] != row) {
+      gate.Unskip(k);
+    }
+  }
+  return true;
+}
+
 void TablePlayback::ProcessStep(TablePlayerChange &tpc) {
 
   Groove *gs = Groove::GetInstance();
@@ -207,17 +231,35 @@ void TablePlayback::ProcessStep(TablePlayerChange &tpc) {
           groove_ = state.groove_;
         }
 
-        // try local processing for if it changes current table or position
-        for (int n = 0; n < 3; n++) {
+        // Go through the columns from left to right. A conditional decides which of the later columns run, a column
+        // that does not run does nothing: no hop, no local command, nothing for the instrument. The local and the
+        // register commands run here, the instrument commands follow once all columns are done.
+        CommandGate gate;
+        bool forInstrument[TABLE_COLUMNS];
+
+        for (int n = 0; n < TABLE_COLUMNS; n++) {
+          forInstrument[n] = gate.Runs(n);
+          hopped_[n] = false;
+          if (!gate.Runs(n)) {
+            continue;
+          }
+
+          // try local processing for if it changes current table or position
           hopped_[n] = ProcessLocalCommand(n, *table_, tpc);
           // the stop command can actually null table_ so we need to check and abort if that happens
           if (table_ == nullptr)
             return;
+
+          if (RunRegisterCommand(n, gate)) {
+            forInstrument[n] = false;
+          }
         }
 
-        instrument_->ProcessCommand(channel_, table_->getCmd(position_[0], 0), table_->getParam(position_[0], 0));
-        instrument_->ProcessCommand(channel_, table_->getCmd(position_[1], 1), table_->getParam(position_[1], 1));
-        instrument_->ProcessCommand(channel_, table_->getCmd(position_[2], 2), table_->getParam(position_[2], 2));
+        for (int n = 0; n < TABLE_COLUMNS; n++) {
+          if (forInstrument[n]) {
+            instrument_->ProcessCommand(channel_, table_->getCmd(position_[n], n), table_->getParam(position_[n], n));
+          }
+        }
 
         previous_[0] = position_[0];
         previous_[1] = position_[1];

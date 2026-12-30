@@ -60,8 +60,12 @@ protected:
   bool isFlowMode() const;
   // the table that is shown
   int tableIndex() const;
-  // sets the before / after flag under the cursor
+  // sets the before / after flag under the cursor, the flags of the step stay in order (before, then after)
   void setFlag(bool after);
+  // flow mode: every command right of an "after" one becomes "after" too
+  void normalizeFlags(int row);
+  // the play position of the flow track in front of the command groups
+  void drawFlowPlayPosition();
 
   // the selection starts at the cursor
   void beginSelection();
@@ -142,6 +146,7 @@ private:
   }
 
   uint8_t lastPosition_[3];
+  int lastFlowStep_ = -1; // step of the drawn flow track play position, -1 if none
 };
 
 #endif

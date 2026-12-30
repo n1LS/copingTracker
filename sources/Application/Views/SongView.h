@@ -95,6 +95,7 @@ private:
 
   int lastPlayedPosition_[SONG_CHANNEL_COUNT]; // Last position played for song used for drawing purpose
   int lastQueuedPosition_[SONG_CHANNEL_COUNT]; // Last live queued position for song used for drawing purpose
+  int lastFlowPosition_ = -1;                  // Row of the drawn play position of the flow track, -1 if none
 
   struct {                                                             // Clipboard structure
     bool active_;                                                      // If currently making a selection

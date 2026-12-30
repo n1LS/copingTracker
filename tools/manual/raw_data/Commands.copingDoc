@@ -1,3 +1,18 @@
+F  7                  CAE 8F  
+0                             
+Add to register       abcc³Add
+7        A7        C7   E 8   
+0                             
+register b of bank a += cc³   
+C7                        8   
+0                             
+a: 0 own 1-8 track F flow ³   
+7                         8   
+0                             
+wraps around              ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
 F  7                  CAE98F  
 0                             
 Arpeggio              abcd³Arp
@@ -73,6 +88,21 @@ Crush to -b (0-F)         ³
 8                             
 0                             
 ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+F7F 7                 CAE98F  
+0                             
+Copy register         abcd³Cpy
+7             A7        C78   
+0                             
+copy register b of bank a ³   
+7           97        E7  8   
+0                             
+to register d of bank c   ³   
+C7E7                      8   
+0                             
+a,c: 0 own 1-8 trk F flow ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
 F7F7F                 7  C8F  
 0                             
 Delay                 ---a³Dly
@@ -85,6 +115,36 @@ steps                     ³
 8                             
 0                             
                           ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+F  7                  CAE 8F  
+0                             
+Divide register       abcc³Div
+7        A7        C7   E 8   
+0                             
+register b of bank a /= cc³   
+C7                        8   
+0                             
+a: 0 own 1-8 track F flow ³   
+7                         8   
+0                             
+dividing by 0 gives FF    ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+F 7 F7                CAE 8F  
+0                             
+Equal register        abcc³Eql
+7   A7        C7   E 7    8   
+0                             
+reg b of bank a == cc ?   ³   
+7                         8   
+0                             
+cmd 1: runs 2, else 3     ³   
+7                         8   
+0                             
+cmd 2: runs 3 if true     ³   
 8                             
 0                             
 ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
@@ -193,6 +253,36 @@ bb semitones              ³
 8                             
 0                             
 ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+F  7                  CAE 8F  
+0                             
+If> register greater  abcc³If>
+7   A7        C7  E 7     8   
+0                             
+reg b of bank a > cc ?    ³   
+7                         8   
+0                             
+cmd 1: runs 2, else 3     ³   
+7                         8   
+0                             
+cmd 2: runs 3 if true     ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+F  7                  CAE 8F  
+0                             
+If< register less     abcc³If<
+7   A7        C7  E 7     8   
+0                             
+reg b of bank a < cc ?    ³   
+7                         8   
+0                             
+cmd 1: runs 2, else 3     ³   
+7                         8   
+0                             
+cmd 2: runs 3 if true     ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
 F  7                    C 8F  
 0                             
 Kill                  --aa³Kil
@@ -283,6 +373,36 @@ aa <= 7F                  ³
 8                             
 0                             
 ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+F  7                  CAE 8F  
+0                             
+Multiply register     abcc³Mul
+7        A7        C7   E 8   
+0                             
+register b of bank a *= cc³   
+C7                        8   
+0                             
+a: 0 own 1-8 track F flow ³   
+7                         8   
+0                             
+wraps around              ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+F7  F 7               CAE 8F  
+0                             
+Not equal register    abcc³Neq
+7   A7        C7   E 7    8   
+0                             
+reg b of bank a != cc ?   ³   
+7                         8   
+0                             
+cmd 1: runs 2, else 3     ³   
+7                         8   
+0                             
+cmd 2: runs 3 if true     ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
 F                     C A 8F  
 0                             
 Pan                   aabb³Pan
@@ -358,6 +478,21 @@ MIDI: bb                  ³
 8                             
 0                             
 ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+F  7                  CAE 8F  
+0                             
+Set register          abcc³Set
+7        A7        C7  E 78   
+0                             
+register b of bank a = cc ³   
+C7                        8   
+0                             
+a: 0 own 1-8 track F flow ³   
+7                         8   
+0                             
+                          ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
 F7  F7         F7     C A 8F  
 0                             
 Set Instrument Param  aabb³SIP
@@ -385,6 +520,21 @@ current table.            ³
 8                             
 0                             
                           ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+F  7                  CAE 8F  
+0                             
+Sub from register     abcc³Sub
+7        A7        C7   E 8   
+0                             
+register b of bank a -= cc³   
+C7                        8   
+0                             
+a: 0 own 1-8 track F flow ³   
+7                         8   
+0                             
+wraps around              ³   
 8                             
 0                             
 ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ

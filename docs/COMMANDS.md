@@ -1,13 +1,39 @@
 # Commands per instrument
 
-Current state of the phrase commands (`Token::InstrumentCommand*`, list in `sources/Application/Instruments/CommandList.cpp`) for each instrument type. Written from the code on 2026-12-14. Update it whenever a `ProcessCommand` or the player dispatch changes.
+Current state of the phrase commands (`Token::InstrumentCommand*`, list in `sources/Application/Instruments/CommandList.cpp`) for each instrument type. Written from the code on 2026-12-30. Update it whenever a `ProcessCommand` or the player dispatch changes.
 
 ## How a command is handled
 
 - **Instrument** (`x`): the instrument's `ProcessCommand(channel, token, value)` has a `case` for the command.
-- **Player** (`p`): handled before or outside the instrument, so it works for every instrument. `Tempo`, `Table`, `Groove`, `Stop` and `Kill` are in `Player::ProcessChannelCommand` and `TablePlayback`. `Delay` and `Maybe` are checked when a note starts (`Player.cpp`). `Hop` is positional in table playback. `Kill`, `Groove`, `Stop` and `Table` also run inside tables.
+- **Player** (`p`): handled before or outside the instrument, so it works for every instrument. `Tempo`, `Table`, `Groove`, `Stop` and `Kill` are in `Player::ProcessChannelCommand` and `TablePlayback`. The register commands (see below) run in phrases, instrument tables and flow tables. `Delay` and `Maybe` are checked when a note starts (`Player.cpp`). `Hop` is positional in table playback. `Kill`, `Groove`, `Stop` and `Table` also run inside tables.
 - **Table only** (`t`): handled only inside table playback (`TablePlayback.cpp`), not in a phrase step.
 - **Not implemented** (`-`): no handling in the instrument or the player. The step is ignored.
+
+## Register commands
+
+Every track has 16 registers of 8 bits (bank 0 is the flow track, banks 1-8 are the tracks 1-8). They are cleared when playback starts. See `sources/Application/Player/Registers.h`.
+
+In the value `ABCD`, `A` is the bank (`0` the bank of the track running the command, `1`-`8` that track's bank, `F` the flow track, `9`-`E` the command is ignored), `B` the register (`0`-`F`) and `CD` a byte.
+
+| Command | Picker | Effect |
+|---|---|---|
+| `InstrumentCommandRegisterAdd` | `Add` | register `B` of bank `A` + `CD`, wraps around |
+| `InstrumentCommandRegisterSub` | `Sub` | register `B` of bank `A` - `CD`, wraps around |
+| `InstrumentCommandRegisterMul` | `Mul` | register `B` of bank `A` * `CD`, wraps around |
+| `InstrumentCommandRegisterDiv` | `Div` | register `B` of bank `A` / `CD`, dividing by 0 gives `FF` |
+| `InstrumentCommandRegisterSet` | `Set` | register `B` of bank `A` = `CD` |
+| `InstrumentCommandRegisterCopy` | `Cpy` | copies register `B` of bank `A` to register `D` of bank `C` |
+| `InstrumentCommandRegisterIfGreater` | `If>` | condition: register `B` of bank `A` > `CD` |
+| `InstrumentCommandRegisterIfLess` | `If<` | condition: register `B` of bank `A` < `CD` |
+| `InstrumentCommandRegisterIfEqual` | `Eql` | condition: register `B` of bank `A` == `CD` |
+| `InstrumentCommandRegisterIfNotEqual` | `Neq` | condition: register `B` of bank `A` != `CD` |
+
+A condition gates the command columns after it in the same row. Skipped commands do not run at all.
+
+- Table, column 1: true runs column 2 and skips column 3, false skips column 2 and runs column 3.
+- Table, column 2: false skips column 3.
+- Table, column 3: no effect.
+- Phrase (2 columns): column 1 false skips column 2, there is no else.
 
 ## Matrix
 
@@ -36,6 +62,16 @@ Current state of the phrase commands (`Token::InstrumentCommand*`, list in `sour
 | `InstrumentCommandPitchFineTune` | x | - | x | x | x | x | - |
 | `InstrumentCommandPitchSlide` | x | x | x | x | x | x | - |
 | `InstrumentCommandPlayOfset` | x | - | - | - | - | - | - |
+| `InstrumentCommandRegisterAdd` | p | p | p | p | p | p | p |
+| `InstrumentCommandRegisterCopy` | p | p | p | p | p | p | p |
+| `InstrumentCommandRegisterDiv` | p | p | p | p | p | p | p |
+| `InstrumentCommandRegisterIfEqual` | p | p | p | p | p | p | p |
+| `InstrumentCommandRegisterIfGreater` | p | p | p | p | p | p | p |
+| `InstrumentCommandRegisterIfLess` | p | p | p | p | p | p | p |
+| `InstrumentCommandRegisterIfNotEqual` | p | p | p | p | p | p | p |
+| `InstrumentCommandRegisterMul` | p | p | p | p | p | p | p |
+| `InstrumentCommandRegisterSet` | p | p | p | p | p | p | p |
+| `InstrumentCommandRegisterSub` | p | p | p | p | p | p | p |
 | `InstrumentCommandRetrigger` | x | x | x | x | x | x | - |
 | `InstrumentCommandStop` | p | p | p | p | p | p | p |
 | `InstrumentCommandSetInstrumentParameter` | x | x | x | x | x | x | x |
@@ -73,7 +109,7 @@ Counts (player commands are not counted, every instrument gets them; table-only 
 - The command picker (`CommandView`) draws the commands that the effective instrument of the step does not support in the inactive color. The effective instrument is the one the step plays (the last instrument set in the phrase, or `None` if there is none). The player commands (`p`, see `CommandList::IsPlayerCommand`) are always active. Inactive commands can still be picked.
 - MIDI instrument: Pan, FilterCut, FilterResonance and LowPassFilter send control changes through `MidiInstrument::SendControlChange` (CC 10 pan, CC 74 cutoff, CC 71 resonance). The values are scaled to 7 bit (`value / 2` of the low byte). LowPassFilter sends cutoff and resonance together. The speed in the high byte of Pan and FilterCut is not sent, so there is no glide.
 - Chiptune, Stack, Drum and LSDJKit restart the note every N ticks (the value's low byte, 0 is off). The restart calls `Start`, so the envelope starts again. The offset in the high byte, which the rompler uses for sample playback, is not used. A new note or a Stop clears the retrigger.
-- Nothing calls `SupportsCommand` yet. Keep it in step with `ProcessCommand` when a command is added or removed.
+- Keep `SupportsCommand` in step with `ProcessCommand` when a command is added or removed.
 - `None` is the empty instrument. Most commands do nothing there, by design.
 - Findings are from the code, not a run on the device. A command can still behave differently at runtime.
 

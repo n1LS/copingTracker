@@ -17,6 +17,7 @@
 #include "Foundation/Observable.h"
 #include "Foundation/T_Singleton.h"
 #include "PlayerMixer.h"
+#include "Registers.h"
 #include "SyncMaster.h"
 #include "System/Timer/Timer.h"
 #include "config/StringLimits.h"
@@ -141,6 +142,18 @@ protected:
 
   void triggerLiveChains();
 
+  // The flow track (song mode only): it plays the table of the song row of the leading channel, one table step per
+  // phrase of that channel. The commands flagged before run when the leader starts the phrase of the step, the ones
+  // flagged after when it ends it.
+  // a channel enters a song row: prevRow / wasPlaying are where it was before
+  void flowOnSongPos(int channel, int row, int prevRow, bool wasPlaying);
+  // a channel starts / ends the phrase at a chain position
+  void flowOnPhraseStart(int channel, int chainPos);
+  void flowOnPhraseEnd(int channel);
+  void flowStop();
+  // runs the columns of the current step with the flag after (or before)
+  void flowRunBlock(bool after);
+
   void SetAudioActive(bool active);
 
   bool isPlayable(int row, int col, int chainPos = 0);
@@ -158,6 +171,16 @@ private:
 
   int loopA_ = NO_LOOP;
   int loopB_ = NO_LOOP;
+
+  // the flow track: playing, its song row, table, step, the channel it follows, whether the after commands of the
+  // step are still to run, and the conditionals of the step (the before commands gate the after ones)
+  bool flowActive_ = false;
+  int flowRow_ = -1;
+  int flowTable_ = -1;
+  int flowStep_ = -1;
+  int flowLeader_ = -1;
+  bool flowAfterPending_ = false;
+  CommandGate flowGate_;
 
   unsigned long startClock_; // Used to time display live queued chains for blinking effect
   unsigned long now_;

@@ -120,12 +120,17 @@ public:
                                                         // channel
   int phrasePlayPos_[SONG_CHANNEL_COUNT];               // Play position in phrase for each
                                                         // channel
-  int phraseCurPos_;                                    // current UI cursor row position
-  int phraseLastInstrument_;                            // last instrument used in the phrase editor
-  int phraseLastNote_;                                  // last note used in the phrase editor
-  int phraseLastCmd_;                                   // last command used in the phrase editor
-  int phraseLastParam_;                                 // last command parameter used in the phrase editor
-  uint8_t phraseLastVolume_;                            // last volume used in the phrase editor
+  // The flow track while the song plays (written by the player, -1 when it does not play): the song row, the table
+  // and the step of the table (one step per phrase of the leading channel)
+  int flowPlayRow_;
+  int flowPlayTable_;
+  int flowPlayStep_;
+  int phraseCurPos_;         // current UI cursor row position
+  int phraseLastInstrument_; // last instrument used in the phrase editor
+  int phraseLastNote_;       // last note used in the phrase editor
+  int phraseLastCmd_;        // last command used in the phrase editor
+  int phraseLastParam_;      // last command parameter used in the phrase editor
+  uint8_t phraseLastVolume_; // last volume used in the phrase editor
   // The clipboard of the phrase view and the piano roll: the columns clipboardCol_ ... + clipboardWidth_ - 1 (in the
   // order of the phrase view columns / StepField) of clipboardHeight_ steps. Nothing to paste if the height is 0.
   uint8_t clipboardCol_;
