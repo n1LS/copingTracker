@@ -250,7 +250,8 @@ void TablePlayback::ProcessStep(TablePlayerChange &tpc) {
           if (table_ == nullptr)
             return;
 
-          if (RunRegisterCommand(n, gate)) {
+          // KIL is the countdown of the player alone, an instrument would cut the note right away
+          if (RunRegisterCommand(n, gate) || table_->getCmd(position_[n], n) == Token::InstrumentCommandKill) {
             forInstrument[n] = false;
           }
         }

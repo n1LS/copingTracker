@@ -333,10 +333,25 @@ F  7                    C 8F
 Kill                  --aa³Kil
 7                         8   
 0                             
-Stop song playback after  ³   
+Stop instrument playback  ³   
+7     C  7                8   
+0                             
+after aa ticks            ³   
+8                             
+0                             
+                          ³   
+8                             
+0                             
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
+F  7                    C 8F  
+0                             
+Kill                  --aa³Kil
+7                         87  
+0                             
+Stop song playback after  ³TBL
 C  7                      8   
 0                             
-aa ticks.                 ³   
+aa ticks                  ³   
 8                             
 0                             
                           ³   
@@ -351,7 +366,7 @@ Legato                aabb³Leg
 Slide to pitch bb at speed³   
 C 7                       8   
 0                             
-aa.                       ³   
+aa                        ³   
 8                             
 0                             
                           ³   
@@ -553,18 +568,18 @@ bb                        ³
 8                             
 0                             
 ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ
-F 7F 7                    8F  
+F 7F 7                C   8F  
 0                             
-Stop Playback         ----³STP
+Stop Playback         aaaa³STP
 7                         87  
 0                             
-Instantly stop playback   ³   
+Instantly stop playback of³   
 7                         8   
 0                             
-globally                  ³   
-8                             
+the current track or glob-³   
+7       C    7          8     
 0                             
-                          ³   
+ally if aaaa is not 0000  ³   
 8                             
 0                             
 ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÁÄÄÄ

@@ -600,8 +600,14 @@ void Player::Update(Observable &o, I_ObservableData *d) {
     }
 
     // Process commands in current phrase
-    if (viewData_->playMode_ != PM_AUDITION)
+    if (viewData_->playMode_ != PM_AUDITION) {
       ProcessCommands(delayExpired);
+      // a STP with a value in a phrase stops everything
+      flowRunPending();
+      if (!isRunning_) {
+        return;
+      }
+    }
 
     // Initialise retrigger table
     int32_t instrRetrigger[SONG_CHANNEL_COUNT];
@@ -705,7 +711,8 @@ void Player::ProcessCommands(bool delayExpired[SONG_CHANNEL_COUNT]) {
           // if there's any command to trigger, first pass it on the player
           // then pass it on to the instrument
 
-          if (token != Token::InstrumentCommandNone && gate.Runs(1) &&
+          // nothing more happens on a track the first column has stopped
+          if (token != Token::InstrumentCommandNone && mixer_.IsChannelPlaying(i) && !stopPending_ && gate.Runs(1) &&
               !gate.RunRegisterCommand(1, token, param, i + 1, false)) {
             if (!ProcessChannelCommand(i, token, param)) {
               I_Instrument *instrument = mixer_.GetInstrument(i);
@@ -725,6 +732,14 @@ bool Player::ProcessChannelCommand(int channel, Token cmd, uint16_t param) {
   I_Instrument *instr = mixer_.GetInstrument(channel);
 
   switch (cmd) {
+    case Token::InstrumentCommandStop:
+      // 0000 stops the track, any other value the whole playback
+      if (param == 0) {
+        stopTrack(channel);
+      } else {
+        stopPending_ = true;
+      }
+      return true;
     case Token::InstrumentCommandKill:
       if (instr) {
         int timeToLive = (param & 0xFF);
@@ -780,7 +795,7 @@ void Player::flowStop() {
   flowRow_ = flowTable_ = flowStep_ = flowLeader_ = -1;
   flowAfterPending_ = false;
   flowHopPending_ = false;
-  flowStopPending_ = false;
+  stopPending_ = false;
   flowGate_.Reset();
   if (viewData_) {
     viewData_->flowPlayStep_ = -1;
@@ -837,7 +852,7 @@ bool Player::flowOnPhraseEnd(int channel) {
   }
   flowAfterPending_ = false;
   flowRunBlock(true);
-  return flowHopPending_ || flowStopPending_;
+  return flowHopPending_ || stopPending_;
 }
 
 void Player::stopFromPlayer() {
@@ -857,19 +872,37 @@ void Player::stopFromPlayer() {
   NotifyObservers(&pe);
 }
 
+void Player::stopTrack(int channel) {
+  mixer_.StopChannel(channel);
+  TablePlayback::GetTablePlayback(channel).Stop();
+  TablePlayback::GetAutomationPlayback(channel).Stop();
+  timeToLive_[channel] = 0;
+
+  if (!flowActive_ || channel != flowLeader_) {
+    return;
+  }
+  // the flow track goes on with the most forward track left on its row, it does not wait for the next song row
+  for (int i = 0; i < SONG_CHANNEL_COUNT; i++) {
+    if (mixer_.IsChannelPlaying(i) && viewData_->songPlayPos_[i] == flowRow_ &&
+        (flowLeader_ == channel || viewData_->chainPlayPos_[i] > viewData_->chainPlayPos_[flowLeader_])) {
+      flowLeader_ = i;
+    }
+  }
+}
+
 void Player::flowRunPending() {
-  if (!flowStopPending_) {
+  if (!stopPending_) {
     flowRunPendingHop();
   }
   // the hop target's before commands may stop as well
-  if (flowStopPending_ && isRunning_) {
+  if (stopPending_ && isRunning_) {
     stopFromPlayer();
   }
-  flowStopPending_ = false;
+  stopPending_ = false;
 }
 
 void Player::flowRunPendingHop() {
-  for (int n = 0; flowHopPending_ && !flowStopPending_ && n < kFlowHopsPerTick; n++) {
+  for (int n = 0; flowHopPending_ && !stopPending_ && n < kFlowHopsPerTick; n++) {
     flowHopPending_ = false;
     flowHop(flowHopParam_);
   }
@@ -993,7 +1026,7 @@ void Player::flowRunBlock(bool after) {
         }
       case Token::InstrumentCommandStop:
         // stops the playback once the tracks have moved on in this tick, the columns after it don't run
-        flowStopPending_ = true;
+        stopPending_ = true;
         return;
       case Token::InstrumentCommandHop:
         {

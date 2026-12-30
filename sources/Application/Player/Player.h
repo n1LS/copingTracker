@@ -158,6 +158,8 @@ protected:
   void flowRunPendingHop();
   // stops everything from inside the player (the mixer is locked already, Stop() would lock it again)
   void stopFromPlayer();
+  // a STP 0000 in a phrase: only that track stops
+  void stopTrack(int channel);
   void flowHop(uint16_t param);
   // the target of a HOP of the flow track (a chain step or a song row of the leader), false when it does nothing
   bool flowHopTarget(uint16_t param, int &target);
@@ -194,7 +196,7 @@ private:
   bool flowAfterPending_ = false;
   CommandGate flowGate_;
   bool flowHopPending_ = false;
-  bool flowStopPending_ = false;
+  bool stopPending_ = false;
   uint16_t flowHopParam_ = 0;
 
   unsigned long startClock_; // Used to time display live queued chains for blinking effect

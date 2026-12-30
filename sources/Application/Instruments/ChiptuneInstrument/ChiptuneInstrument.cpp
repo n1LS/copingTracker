@@ -97,7 +97,6 @@ void ChiptuneInstrument::ProcessCommand(int channel, Token token, uint16_t value
       voices_[channel].chiptune.command_init_arp(value);
       break;
 
-    case Token::InstrumentCommandKill:
     case Token::InstrumentCommandGateOff:
       Stop(channel);
       break;
