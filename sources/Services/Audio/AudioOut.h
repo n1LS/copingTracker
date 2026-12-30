@@ -16,6 +16,7 @@
 #include "AudioMixer.h"
 #include "Externals/etl/include/etl/string.h"
 #include "Foundation/Observable.h"
+#include "TapeSpeed.h"
 #include "config/StringLimits.h"
 
 class AudioDriver;
@@ -36,10 +37,11 @@ public:
   //       virtual void SetMasterVolume(int vol)=0 ;
 
   // One block of audio is rendered in segments, so a sequencer tick can fall
-  // between two samples of it: BeginBlock(), then RenderSegment() as often as
-  // needed (at most MAX_SAMPLE_COUNT samples in all), then EndBlock() hands the
-  // block to the driver.
-  virtual void BeginBlock() = 0;
+  // between two samples of it: BeginBlock() returns the samples to render (fewer
+  // than MAX_SAMPLE_COUNT while the tape slows down), then RenderSegment() as
+  // often as needed until they are rendered, then EndBlock() stretches them to
+  // the block length (tape) and hands the block to the driver.
+  virtual int BeginBlock() = 0;
   virtual void RenderSegment(int samples) = 0;
   virtual void EndBlock() = 0;
 
@@ -52,5 +54,13 @@ public:
   virtual int GetAudioPreBufferCount() = 0;
 
   virtual double GetStreamTime() = 0;
+
+  // speed of the whole engine (TAP command), only touched with the mixer locked
+  TapeSpeed &GetTapeSpeed() {
+    return tape_;
+  }
+
+protected:
+  TapeSpeed tape_;
 };
 #endif

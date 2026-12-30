@@ -19,6 +19,8 @@ int16_t AudioOutDriver::mixBuffer_[MIX_BUFFER_SIZE];
 AudioOutDriver::AudioOutDriver(AudioDriver &driver) {
   driver_ = &driver;
   driver.AddObserver(*this);
+  // the song render file gets the block after the tape slowdown, see EndBlock()
+  deferFileWrite_ = true;
 }
 
 AudioOutDriver::~AudioOutDriver() {
@@ -52,14 +54,17 @@ stereosample AudioOutDriver::GetLastPeakLevels() {
   return lastPeakVolume_;
 }
 
-void AudioOutDriver::BeginBlock() {
+int AudioOutDriver::BeginBlock() {
   sampleCount_ = 0;
   hasSound_ = false;
+  int samples = tape_.BeginBlock(MAX_SAMPLE_COUNT);
+  blockOffset_ = MAX_SAMPLE_COUNT - samples;
+  return samples;
 }
 
 void AudioOutDriver::RenderSegment(int samples) {
-  NAssert(sampleCount_ + samples <= MAX_SAMPLE_COUNT);
-  fixed *dst = primarySoundBuffer_ + sampleCount_ * 2;
+  NAssert(blockOffset_ + sampleCount_ + samples <= MAX_SAMPLE_COUNT);
+  fixed *dst = primarySoundBuffer_ + (blockOffset_ + sampleCount_) * 2;
   if (AudioMixer::Render(dst, samples)) {
     hasSound_ = true;
   } else {
@@ -70,6 +75,17 @@ void AudioOutDriver::RenderSegment(int samples) {
 }
 
 void AudioOutDriver::EndBlock() {
+  if (tape_.IsActive()) {
+    // the slowed down engine samples are stretched over the whole block
+    tape_.Process(primarySoundBuffer_, MAX_SAMPLE_COUNT);
+    sampleCount_ = MAX_SAMPLE_COUNT;
+    hasSound_ = true;
+  } else {
+    tape_.Process(primarySoundBuffer_, sampleCount_);
+  }
+  // song render: the file gets what is heard, with the tape slowdown. A segment
+  // without data was cleared in RenderSegment(), so the buffer is complete.
+  writeFile(primarySoundBuffer_, sampleCount_);
   clipToMix();
   driver_->AddBuffer(mixBuffer_, sampleCount_);
 }

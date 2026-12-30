@@ -27,6 +27,14 @@
 // vibrato step at this rate. The table tick (tick()) comes from the player.
 constexpr int32_t sampledTicksKrate = SAMPLE_RATE_HZ / 441;
 
+// Time stretch (STR): a second head, the time head, moves through the sample at the speed of the note times the
+// stretch. The read head plays at the speed of the note and jumps to the time head every window, it crossfades
+// linearly from where it was to where it lands. Pitch and length of the note are independent this way.
+constexpr int32_t sampledStretchWindow = 350; // frames between two jumps of the read head
+constexpr int32_t sampledStretchFade = 50;    // frames the jump crossfades over
+static_assert(sampledStretchFade > 0 && sampledStretchFade <= 255 && sampledStretchFade < sampledStretchWindow,
+              "the fade has to be shorter than the window and fit in a byte");
+
 // The loop modes of a zone, the order is the one of the saved loop mode option lists
 enum SampleInstrumentLoopMode { SILM_ONESHOT = 0, SILM_LOOP, SILM_LOOP_PINGPONG, SILM_OSC, SILM_LOOPSYNC, SILM_LAST };
 
@@ -66,6 +74,7 @@ enum sampled_mod_e : uint8_t {
   smFineTune = 1 << 4, // fine tune slide (PFN), exponential
   smArp = 1 << 5,      // arpeggio (ARP), steps on table ticks
   smVibrato = 1 << 6,  // vibrato (VIB)
+  smStretch = 1 << 7,  // time stretch (STR)
 };
 
 // linear ramp, moves current towards target by speed per k-rate step, a speed of 0 jumps to the target
@@ -193,6 +202,33 @@ typedef struct sampled_vibrato_t {
   }
 } sampled_vibrato_t;
 
+// a head moving through the sample: the read head of render(), and with the time stretch the time head and the head
+// that fades out
+typedef struct sampled_head_t {
+  int32_t index;  // frame to the left of the head
+  fixed frac;     // distance to it, 0..1
+  bool backwards; // going backwards through the sample
+  bool silent;    // ran out of a one shot (time stretch)
+
+  inline void load(float position, bool inBackwards, bool inSilent) {
+    index = int32_t(position);
+    frac = fl2fp(position - float(index));
+    backwards = inBackwards;
+    silent = inSilent;
+  }
+
+  inline float stored() const {
+    return float(index) + fp2fl(frac);
+  }
+} sampled_head_t;
+
+// where a head turns, wraps or ends, worked out once per render(): a head going forwards is inside the zone below
+// forwardLimit, one going backwards at or above backwardLimit. Only a head that crosses a limit needs the loop mode.
+typedef struct sampled_bounds_t {
+  int32_t forwardLimit;
+  int32_t backwardLimit;
+} sampled_bounds_t;
+
 /******************************************************************************
  * voice                                                                      *
  ******************************************************************************/
@@ -233,6 +269,14 @@ typedef struct sampled_voice_t {
   sampled_arp_t arp;
   sampled_vibrato_t vibrato;
 
+  // time stretch (STR), see sampledStretchWindow
+  sampled_log_ramp_t stretch; // speed factor of the time head to the read head
+  float timePosition;         // time head, in frames
+  float fadePosition;         // the read head of the previous window while it fades out, in frames
+  int16_t grainCount;         // frames until the read head jumps to the time head
+  uint8_t fadeCount;          // frames of the fade left
+  uint8_t stretchSilent;      // bit 0: the read head ran out of a one shot, bit 1: the fading head did
+
   adsr_envelope_t envelope;
 
   uint8_t midiNote;     // current note
@@ -244,7 +288,8 @@ typedef struct sampled_voice_t {
   bool finished;        // nothing left to play
   uint8_t gain;         // volume of the zone (0..255), folded into baseVolume
 
-  uint8_t alignmentSentinel[2]; // pads the size to a multiple of 4
+  bool timeReverse; // the time head goes backwards (time stretch), pads the size to a multiple of 4 with fadeReverse
+  bool fadeReverse; // the fading head goes backwards
 
   // implementation ------------------------------------------------------------
 
@@ -321,6 +366,9 @@ typedef struct sampled_voice_t {
     }
     if (mods & smVibrato) {
       vibrato.step();
+    }
+    if (mods & smStretch) {
+      stretch.step();
     }
     apply_mods();
   }
@@ -432,6 +480,9 @@ typedef struct sampled_voice_t {
       retrigCount = 0;
       retrigOffset = 0;
       mods = 0;
+    } else if (mods & smStretch) {
+      // the stretch goes on into the new note, its time head starts where the new note does
+      sync_stretch();
     }
   }
 
@@ -468,18 +519,131 @@ typedef struct sampled_voice_t {
         if (position < 0) {
           position = 0;
         }
+        if (mods & smStretch) {
+          sync_stretch();
+        }
         retrigCount = retrigLoop;
       }
       retrigCount--;
     }
   }
 
+  /****************************************************************************
+   *  heads                                                                   *
+   ****************************************************************************/
+
+  // the limits of the zone for the loop mode, one shot and loops end where the sample ends in the direction the head
+  // goes (the loop end), a ping pong turns at both ends of its loop
+  inline sampled_bounds_t zone_bounds() const {
+    sampled_bounds_t bounds = {loopEnd - 1, loopEnd};
+    if (loopMode == SILM_LOOP_PINGPONG) {
+      bounds = (loopStart <= loopEnd) ? sampled_bounds_t{loopEnd - 1, loopStart + 1}
+                                      : sampled_bounds_t{loopStart, loopEnd + 1};
+    }
+    // a head below forwardLimit reads its frame and the next one, both have to be in the buffer
+    bounds.forwardLimit = std::min<int32_t>(bounds.forwardLimit, length - 1);
+    return bounds;
+  }
+
+  // keeps a head in the zone: a loop starts over at its start (in the direction of the loop), a ping pong turns.
+  // Returns false when the head ran out of a one shot. A head that stays inside the limits stays inside the buffer
+  // (forwards it is below forwardLimit, backwards it only gets lower), only the one that crosses one is clamped.
+  inline bool keep_in_zone(sampled_head_t &head, const sampled_bounds_t &bounds) const {
+    if (head.backwards ? (head.index >= bounds.backwardLimit) : (head.index < bounds.forwardLimit)) {
+      return true;
+    }
+    return cross_limit(head);
+  }
+
+  // the rare part of keep_in_zone(), out of line so the loop of render() stays small
+  __attribute__((noinline)) bool cross_limit(sampled_head_t &head) const {
+    switch ((SampleInstrumentLoopMode)loopMode) {
+      case SILM_LOOP_PINGPONG:
+        head.backwards = !head.backwards;
+        break;
+      case SILM_LOOP:
+      case SILM_OSC:
+      case SILM_LOOPSYNC:
+        head.index = loopStart;
+        head.backwards = loopStart > loopEnd;
+        break;
+      default:
+        return false;
+    }
+    // a fast head overshoots the turn of a ping pong, a loop can start at the end of the buffer
+    clamp_head(head);
+    return true;
+  }
+
+  // moves a head on by step (positive) frames in its direction
+  inline bool step_head(sampled_head_t &head, fixed step, const sampled_bounds_t &bounds) const {
+    head.frac = fp_add(head.frac, head.backwards ? -step : step);
+    const int32_t delta = fp2i(head.frac);
+    head.index += delta;
+    head.frac = fp_sub(head.frac, i2fp(delta));
+    return keep_in_zone(head, bounds);
+  }
+
+  // puts a head back into the buffer, it reads its frame and the one after it. A head past the end reads the last
+  // frame, as close as the interpolation gets to it.
+  inline void clamp_head(sampled_head_t &head) const {
+    const int32_t last = std::max<int32_t>(length - 2, 0);
+    if (head.index > last) {
+      head.index = last;
+      head.frac = FP_ONE - 1;
+    } else if (head.index < 0) {
+      head.index = 0;
+      head.frac = 0;
+    }
+  }
+
+  // the frame under a head, interpolated like render() does. The head is in the buffer (clamp_head()). The buffer and
+  // the channels come from render() as locals: the members could alias the output and would be read again every frame.
+  static inline void read_head(const int16_t *wavbuf, int channels, const sampled_head_t &head, int interpolation,
+                               fixed *ch) {
+    const int16_t *i1 = wavbuf + channels * head.index;
+    const int16_t *i2 = i1 + channels;
+    for (int i = 0; i < channels; i++) {
+      fixed s1 = i2fp(i1[i]);
+      const fixed s2 = i2fp(i2[i]);
+      if (interpolation == 0) {
+        s1 = fp_mul_coef(s1, fp_sub(FP_ONE, head.frac)) + fp_mul_coef(s2, head.frac);
+      } else if (head.frac > FP_ONE / 2) {
+        s1 = s2;
+      }
+      ch[i] = s1;
+    }
+  }
+
+  // the time head starts over where the read head is, the next window starts from there (STR, POF, RTG)
+  inline void sync_stretch() {
+    timePosition = position;
+    timeReverse = reverse;
+    grainCount = sampledStretchWindow;
+    fadeCount = 0;
+    stretchSilent = 0;
+  }
+
   // renders size interleaved stereo frames. interpolation 0 is linear, anything else nearest neighbour. filter is
-  // called for every frame as filter(fixed *left, fixed *right, bool isMono), before the pan.
+  // called for every frame as filter(fixed *left, fixed *right, bool isMono), before the pan. A single cycle (OSC) is
+  // not stretched.
   template <typename Filter> inline void render(fixed *outBuffer, int size, int interpolation, Filter &&filter) {
-    const SampleInstrumentLoopMode mode = (SampleInstrumentLoopMode)loopMode;
+    if ((mods & smStretch) && loopMode != SILM_OSC) {
+      render_heads<true>(outBuffer, size, interpolation, filter);
+    } else {
+      render_heads<false>(outBuffer, size, interpolation, filter);
+    }
+  }
+
+  // the read head plays the sample. With Stretch the time head moves at speed * stretch as well, every window the
+  // read head jumps to it and the head it leaves fades out (see sampledStretchWindow).
+  template <bool Stretch, typename Filter>
+  inline void render_heads(fixed *outBuffer, int size, int interpolation, Filter &&filter) {
     const int channels = channelCount;
-    const int16_t *wavbuf = buffer;
+    const int16_t *const wavbuf = buffer;
+    const sampled_bounds_t bounds = zone_bounds();
+    // the speed as a local, it only changes at k-rate
+    fixed readStep = speed;
 
     // volume (0..255) and envelope
     const fixed volscale = fl2fp(0.003921568627450980392156862745098f);
@@ -491,97 +655,100 @@ typedef struct sampled_voice_t {
     const fixed panLeft = panlaw[panIndex];
     const fixed panRight = panlaw[0xFE - panIndex];
 
-    // input is the frame to the left of the position, fpPos the distance to it
-    const int n = int(position);
-    const int16_t *input = wavbuf + channels * n;
-    fixed fpPos = fl2fp(position - n);
+    sampled_head_t read;
+    read.load(position, reverse, Stretch && (stretchSilent & 1) != 0);
+    sampled_head_t fade = read;
+    sampled_head_t time = read;
+    int grain = 0;
+    int fadeLeft = 0;
+    fixed timeStep = 0;
+    if constexpr (Stretch) {
+      fade.load(fadePosition, fadeReverse, (stretchSilent & 2) != 0);
+      time.load(timePosition, timeReverse, false);
+      grain = grainCount;
+      fadeLeft = fadeCount;
+      timeStep = fp_mul(speed, stretch.current);
+    }
 
-    bool backwards = reverse;
-    fixed fpSpeed = backwards ? -speed : speed;
+    // a command (play offset, retrigger, loop offset) can have moved a head out of the zone, that is checked on the
+    // position it has. Then the heads are clamped to the buffer once, inside the loop only keep_in_zone() can move them
+    // past it.
+    if (!(Stretch && read.silent) && !keep_in_zone(read, bounds)) {
+      if constexpr (Stretch) {
+        read.silent = true;
+      } else {
+        finished = true;
+      }
+    }
+    clamp_head(read);
+    if constexpr (Stretch) {
+      if (!keep_in_zone(time, bounds)) {
+        finished = true;
+      }
+      clamp_head(time);
+      clamp_head(fade);
+    }
 
-    const int16_t *loopPosition = wavbuf + loopStart * channels;
-    const int16_t *lastSample = wavbuf + (loopEnd - (backwards ? 0 : 1)) * channels;
-
-    constexpr fixed zerofive = FP_ONE / 2;
     int krate = krateCount;
     fixed *result = outBuffer;
     int count = size;
 
     while (count > 0) {
-      // the end of the sample or loop
-      if (!backwards ? (input >= lastSample) : (input < lastSample)) {
-        switch (mode) {
-          case SILM_ONESHOT:
-            finished = true;
-            break;
-          case SILM_LOOP:
-          case SILM_OSC:
-          case SILM_LOOPSYNC:
-            input = loopPosition;
-            backwards = (loopPosition > lastSample);
-            fpSpeed = backwards ? -speed : speed;
-            break;
-          case SILM_LOOP_PINGPONG:
-            if (loopPosition > lastSample) {
-              if (input <= lastSample || input >= loopPosition) {
-                backwards = !backwards;
-                fpSpeed = -fpSpeed;
-              }
-            } else {
-              if (input >= lastSample || input <= loopPosition) {
-                backwards = !backwards;
-                fpSpeed = -fpSpeed;
-              }
-            }
-            break;
-          case SILM_LAST:
-            break;
-        }
-      }
-
       if (finished) {
         // the rest of the buffer is silent, the mixer does not clear it
         memset(result, 0, count * 2 * sizeof(fixed));
         break;
       }
 
+      if constexpr (Stretch) {
+        // the next window: the read head jumps to the time head, the one it leaves fades out
+        if (grain <= 0) {
+          fade = read;
+          read = time;
+          fadeLeft = sampledStretchFade;
+          grain = sampledStretchWindow;
+        }
+      }
+
       // k-rate: envelope and commands
       if (krate-- == 0) {
         krate = sampledTicksKrate;
-
         if (envelope.tick()) {
-          // the envelope is idle, the note is over after this sample
+          // the envelope is idle, the note is over after this frame
           finished = true;
         }
-
         if (mods) {
           tick_krate();
-          volfactor = fp_mul(volume, volscale);
-          fpSpeed = backwards ? -speed : speed;
-        } else {
-          // from the volume again, otherwise the envelope would be applied on top of the previous one
-          volfactor = fp_mul(volume, volscale);
+          readStep = speed;
+          if constexpr (Stretch) {
+            timeStep = fp_mul(speed, stretch.current);
+          }
         }
+        // from the volume again, otherwise the envelope would be applied on top of the previous one
+        volfactor = fp_mul(volume, volscale);
         volfactor = fp_mul(volfactor, (fixed)(envelope.value >> 1));
       }
 
       // one frame, channel 0 is the left one, channel 1 the right one
-      const int16_t *i1 = input;
-      const int16_t *i2 = input + channels;
       fixed ch[2] = {0, 0};
-
-      for (int i = 0; i < channels; i++) {
-        fixed s1 = i2fp(*i1++);
-        fixed s2 = i2fp(*i2++);
-
-        if (interpolation == 0) {
-          // linear
-          s1 = fp_mul_coef(s1, fp_sub(FP_ONE, fpPos)) + fp_mul_coef(s2, fpPos);
-        } else if (fpPos > zerofive) {
-          // nearest neighbour
-          s1 = s2;
+      if (!(Stretch && read.silent)) {
+        read_head(wavbuf, channels, read, interpolation, ch);
+      }
+      if constexpr (Stretch) {
+        if (fadeLeft > 0) {
+          // linear from the head that was playing to the one that jumped, the old one is at full weight first
+          fixed old[2] = {0, 0};
+          if (!fade.silent) {
+            read_head(wavbuf, channels, fade, interpolation, old);
+          }
+          const fixed weight = (fadeLeft * FP_ONE) / sampledStretchFade;
+          for (int i = 0; i < channels; i++) {
+            ch[i] = fp_mul_coef(old[i], weight) + fp_mul_coef(ch[i], fp_sub(FP_ONE, weight));
+          }
         }
-        ch[i] = fp_mul(s1, volfactor);
+      }
+      for (int i = 0; i < channels; i++) {
+        ch[i] = fp_mul(ch[i], volfactor);
       }
 
       filter(&ch[0], &ch[1], channels == 1);
@@ -590,16 +757,41 @@ typedef struct sampled_voice_t {
       *result++ = fp_mul_coef(ch[0], panLeft);
       *result++ = fp_mul_coef(ch[channels - 1], panRight);
 
-      // the next position, fpPos stays relative to input
-      fpPos = fp_add(fpPos, fpSpeed);
-      const int delta = fp2i(fpPos);
-      input += channels * delta;
-      fpPos = fp_sub(fpPos, i2fp(delta));
+      // the next position. Without the stretch the note is over when the read head runs out of a one shot, with it
+      // when the time head does (the read head is silent until the next window then)
+      if (!(Stretch && read.silent) && !step_head(read, readStep, bounds)) {
+        if constexpr (Stretch) {
+          read.silent = true;
+        } else {
+          finished = true;
+        }
+      }
+      if constexpr (Stretch) {
+        if (fadeLeft > 0) {
+          if (!fade.silent && !step_head(fade, readStep, bounds)) {
+            fade.silent = true;
+          }
+          fadeLeft--;
+        }
+        if (!step_head(time, timeStep, bounds)) {
+          finished = true;
+        }
+        grain--;
+      }
       count--;
     }
 
-    reverse = backwards;
-    position = (input - wavbuf) / channels + fp2fl(fpPos);
+    position = read.stored();
+    reverse = read.backwards;
+    if constexpr (Stretch) {
+      fadePosition = fade.stored();
+      fadeReverse = fade.backwards;
+      timePosition = time.stored();
+      timeReverse = time.backwards;
+      grainCount = int16_t(grain);
+      fadeCount = uint8_t(fadeLeft);
+      stretchSilent = (read.silent ? 1 : 0) | (fade.silent ? 2 : 0);
+    }
     krateCount = krate;
   }
 
@@ -641,6 +833,9 @@ typedef struct sampled_voice_t {
     }
     while (position >= wavSize) {
       position -= wavSize;
+    }
+    if (mods & smStretch) {
+      sync_stretch();
     }
   }
 
@@ -737,6 +932,26 @@ typedef struct sampled_voice_t {
     vibrato.set(value >> 8, value & 0xFF);
     mods |= smVibrato;
   }
+
+  // high byte: speed (0 jumps), low byte: stretch on a log scale, 0x01 (0.25x, slower) over 0x80 (1x) to 0xFF (4x,
+  // faster), 63.5 steps per octave. 0x00 turns it off at once, the note goes on from where the read head is.
+  void command_time_stretch(uint16_t value) {
+    const int amount = value & 0xFF;
+    if (amount == 0) {
+      mods &= ~smStretch;
+      return;
+    }
+    float rampSpeed = float(value >> 8);
+    const float start = (mods & smStretch) ? fp2fl(stretch.current) : 1.0f;
+    const float target = powf(2.0f, float(amount - 0x80) / 63.5f);
+    rampSpeed = (rampSpeed == 0) ? 0.0f : float(1 + 50.0 / sampledTicksKrate / rampSpeed);
+    stretch.set(target, rampSpeed, start);
+    if (!(mods & smStretch)) {
+      // the time head starts where the note plays now
+      sync_stretch();
+    }
+    mods |= smStretch;
+  }
 } sampled_voice_t;
 #pragma pack(pop)
 
@@ -747,4 +962,6 @@ static_assert(offsetof(sampled_voice_t, volumeRamp) % 4 == 0, "sampled_voice_t: 
 static_assert(offsetof(sampled_voice_t, fineTune) % 4 == 0, "sampled_voice_t: ramps must be 4-byte aligned");
 static_assert(offsetof(sampled_voice_t, arp) % 4 == 0, "sampled_voice_t: arp must be 4-byte aligned");
 static_assert(offsetof(sampled_voice_t, vibrato) % 4 == 0, "sampled_voice_t: vibrato must be 4-byte aligned");
+static_assert(offsetof(sampled_voice_t, stretch) % 4 == 0, "sampled_voice_t: stretch must be 4-byte aligned");
+static_assert(offsetof(sampled_voice_t, timePosition) % 4 == 0, "sampled_voice_t: timePosition must be 4-byte aligned");
 static_assert(offsetof(sampled_voice_t, envelope) % 4 == 0, "sampled_voice_t: envelope must be 4-byte aligned");

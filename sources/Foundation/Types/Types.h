@@ -65,7 +65,9 @@ struct Token {
     InstrumentCommandRegisterIfLess = 39,     // IF<
     InstrumentCommandRegisterIfEqual = 40,    // EQL
     InstrumentCommandRegisterIfNotEqual = 41, // NEQ
-    // reserved 42..63 for future commands
+    InstrumentCommandTimeStretch = 42,        // STR
+    InstrumentCommandTapeSlowdown = 43,       // TAP
+    // reserved 44..63 for future commands
 
     InstrumentParameterVolume = 66,
     InstrumentParameterPan = 69,
@@ -365,6 +367,8 @@ struct Token {
   ETL_ENUM_TYPE_16(InstrumentCommandRegisterIfLess, "If<")
   ETL_ENUM_TYPE_16(InstrumentCommandRegisterIfEqual, "Eql")
   ETL_ENUM_TYPE_16(InstrumentCommandRegisterIfNotEqual, "Neq")
+  ETL_ENUM_TYPE_16(InstrumentCommandTimeStretch, "Str")
+  ETL_ENUM_TYPE_16(InstrumentCommandTapeSlowdown, "Tap")
 
   ETL_ENUM_TYPE_16(InstrumentParameterVolume, "volume")
   ETL_ENUM_TYPE_16(InstrumentParameterPan, "pan")
