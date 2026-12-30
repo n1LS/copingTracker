@@ -47,6 +47,12 @@ protected:
   // applied. Only called when any module delivered data.
   virtual void PreFader(fixed *buffer, int samplecount) {};
 
+  // Writes a rendered buffer to the render file, if rendering is on. A mixer
+  // that sets deferFileWrite_ does not write in Render() but calls this itself
+  // once the buffer is final (the output, after the tape slowdown).
+  void writeFile(fixed *buffer, int samplecount);
+  bool deferFileWrite_ = false;
+
 private:
   bool enableRendering_;
   etl::string<STRING_AUDIO_RENDER_PATH_MAX> renderPath_;

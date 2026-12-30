@@ -162,13 +162,19 @@ bool AudioMixer::Render(fixed *buffer, int samplecount) {
     windowSamples_ = 0;
   }
 
-  if (enableRendering_ && writer_.IsOpen()) {
+  if (!deferFileWrite_ && enableRendering_ && writer_.IsOpen()) {
     if (!gotData) {
       memset(buffer, 0, samplecount * 2 * sizeof(fixed));
     };
     writer_.AddBuffer(buffer, samplecount);
   }
   return gotData;
+}
+
+void AudioMixer::writeFile(fixed *buffer, int samplecount) {
+  if (enableRendering_ && writer_.IsOpen()) {
+    writer_.AddBuffer(buffer, samplecount);
+  }
 }
 
 void AudioMixer::SetVolume(fixed volume) {

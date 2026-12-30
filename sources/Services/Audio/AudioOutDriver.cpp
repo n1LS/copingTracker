@@ -19,6 +19,8 @@ int16_t AudioOutDriver::mixBuffer_[MIX_BUFFER_SIZE];
 AudioOutDriver::AudioOutDriver(AudioDriver &driver) {
   driver_ = &driver;
   driver.AddObserver(*this);
+  // the song render file gets the block after the tape slowdown, see EndBlock()
+  deferFileWrite_ = true;
 }
 
 AudioOutDriver::~AudioOutDriver() {
@@ -81,6 +83,9 @@ void AudioOutDriver::EndBlock() {
   } else {
     tape_.Process(primarySoundBuffer_, sampleCount_);
   }
+  // song render: the file gets what is heard, with the tape slowdown. A segment
+  // without data was cleared in RenderSegment(), so the buffer is complete.
+  writeFile(primarySoundBuffer_, sampleCount_);
   clipToMix();
   driver_->AddBuffer(mixBuffer_, sampleCount_);
 }
