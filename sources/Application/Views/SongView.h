@@ -41,6 +41,7 @@ protected:
   void processSelectionButtonMask(ButtonMask newButton, ButtonMask mask);
   void switchTo(ViewType vt, ViewTransition transition);
   void enterChainUnderCursor();
+  void enterFlowTableUnderCursor();
 
   void extendSelection();
   // starts a selection at the cursor, if there is none
@@ -60,7 +61,14 @@ protected:
   void copySelection();
   void pasteClipboard();
   void cutSelection();
+  // the channels the cursor or the selection is on, false if that is the flow track alone
+  bool cursorChannels(int &from, int &to);
+  void drawSongNotes();
+  // while ALT is held on a chain: its phrases in the column right of it
+  bool wantsChainPreview() const;
   void drawChainPreview();
+  // the bracket from the chain to its preview, in the column between them
+  void drawChainPreviewBracket();
 
   // the legend for the current mode (clone/selection), None in normal mode
   ContextLegend currentContextLegend() const override;
@@ -81,16 +89,19 @@ protected:
   void toggleLoopState();
 
 private:
-  unsigned char lastChain_; // Last chain clipboard
+  unsigned char lastChain_;   // Last chain clipboard
+  unsigned char lastTable_;   // Last table clipboard of the flow track
+  bool chainPreview_ = false; // the chain preview is on the screen
 
   int lastPlayedPosition_[SONG_CHANNEL_COUNT]; // Last position played for song used for drawing purpose
   int lastQueuedPosition_[SONG_CHANNEL_COUNT]; // Last live queued position for song used for drawing purpose
 
-  struct {                // Clipboard structure
-    bool active_;         // If currently making a selection
-    unsigned char *data_; // Null if clipboard empty
-    unsigned char storage_[SONG_CHANNEL_COUNT * SONG_ROW_COUNT];
-    int x_; // Current selection positions
+  struct {                                                             // Clipboard structure
+    bool active_;                                                      // If currently making a selection
+    unsigned char *data_;                                              // Null if clipboard empty
+    unsigned char storage_[(SONG_CHANNEL_COUNT + 1) * SONG_ROW_COUNT]; // the channels and the flow track
+    int column_; // Leftmost column of the data (SONG_FLOW_COLUMN is the flow track)
+    int x_;      // Current selection positions, column SONG_FLOW_COLUMN is the flow track
     int y_;
     int offset_;
     int width_; // Size of selection

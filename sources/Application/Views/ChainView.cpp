@@ -983,9 +983,6 @@ void ChainView::AnimationUpdate() {
   // Get player instance safely
   Player *player = Player::GetInstance();
 
-  // Always update VU meter even if other parts of UI dont need updating
-  drawMasterVuMeter(player);
-
   // Handle any pending updates from OnPlayerUpdate
   // This ensures all UI drawing happens on the "main" thread (core0)
   if (needsUIUpdate_) {

@@ -155,16 +155,17 @@ void TableHolder::RebuildAllocation() {
 }
 
 void TableHolder::SetUsed(int i) {
-  // a command can hold a table number of up to 0x7F, the player plays everything from 0x20 on as table 0x1F: there
-  // is nothing to mark
+  // a command can hold a table number of up to 0x7F, the player plays everything from TABLE_COUNT on as the last
+  // table: there is nothing to mark
   if (i < 0 || i >= TABLE_COUNT) {
     return;
   }
   allocation_[i] = true;
 }
 
-int TableHolder::GetNext() {
-  for (int i = 0; i < TABLE_COUNT; i++) {
+int TableHolder::GetNext(int start) {
+  for (int n = 0; n < TABLE_COUNT; n++) {
+    const int i = (start + n) % TABLE_COUNT;
     if (!allocation_[i]) {
       if (table_[i].IsEmpty()) {
         allocation_[i] = true;
@@ -175,8 +176,8 @@ int TableHolder::GetNext() {
   return NO_MORE_TABLE;
 }
 
-int TableHolder::Clone(int table) {
-  int target = GetNext();
+int TableHolder::Clone(int table, int start) {
+  int target = GetNext(start);
   if (target != NO_MORE_TABLE) {
     table_[target].Copy(table_[table]);
   };

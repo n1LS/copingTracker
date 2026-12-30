@@ -218,6 +218,7 @@ private:
         return &instrumentView;
       case VT_TABLE:
       case VT_TABLE2:
+      case VT_TABLE_FLOW:
         return &tableView;
       case VT_BOOT:
         return &bootView;

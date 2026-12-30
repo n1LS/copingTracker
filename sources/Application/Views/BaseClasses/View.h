@@ -196,7 +196,9 @@ protected:
   void drawMap();
   void drawRegularNote(const GUIPoint &pos, uint8_t channel);
   void drawInstrument(const GUIPoint &pos, uint8_t instrument);
-  void drawNotes();
+  // the notes of the channels in the info area: x of the first channel (-1: the default, margin_ + 5), the channel
+  // that is highlighted (-1: the current channel songX_, a value out of range: none)
+  void drawNotes(int x = -1, int highlighted = -1);
   void drawRowNumbers(int x, int y, int start, int numRows, int limit = 256, int altRowNumber = ALT_ROW_NUMBER);
   void drawCommandLegend(uint8_t x, uint8_t y, Token command);
   // the live button/combo help for the current mode of a view, shown in the info area
@@ -219,7 +221,7 @@ protected:
   void drawScrollBar(uint16_t x, uint16_t y, uint16_t height, uint16_t index, uint16_t total);
   void drawBattery();
   void drawPlaybackIndicator();
-  void drawMasterVuMeter(Player *player, bool forceRedraw = false, uint8_t xoffset = 24);
+  void drawMasterVuMeter(Player *player, bool forceRedraw = false, int xoffset = 24);
   void drawTitleVuMeter(Player *player);
   void drawTitleCPUMeter();
   void drawPlayTime(Player *player, GUIPoint pos);

@@ -22,10 +22,20 @@
 
 namespace {
 
-// the command / parameter of a column of a step, recorded in the undo history before it is handed out
-inline uint8_t &getCmdRef(Table &table, int row, int col) {
-  TableStep &step = table.EditStep(row);
-  switch (col) {
+// what a cursor column holds, per command group (see TableColumn)
+enum ColumnKind { kindFlag, kindCmd, kindValue };
+
+inline int columnGroup(int col) {
+  return col / COLUMNS_PER_GROUP;
+}
+
+inline ColumnKind columnKind(int col) {
+  return static_cast<ColumnKind>(col % COLUMNS_PER_GROUP);
+}
+
+// the command byte (command and flow flag) / parameter of a command group of a step
+inline uint8_t &cmdByte(TableStep &step, int group) {
+  switch (group) {
     case 0:
       return step.cmd1;
     case 1:
@@ -35,15 +45,39 @@ inline uint8_t &getCmdRef(Table &table, int row, int col) {
   }
 }
 
-inline uint16_t &getParamRef(Table &table, int row, int col) {
-  TableStep &step = table.EditStep(row);
-  switch (col) {
+inline uint16_t &paramRef(TableStep &step, int group) {
+  switch (group) {
     case 0:
       return step.param1;
     case 1:
       return step.param2;
     default:
       return step.param3;
+  }
+}
+
+// replaces the command, the flow flag stays as it is
+inline void setCommand(TableStep &step, int group, uint8_t command) {
+  uint8_t &byte = cmdByte(step, group);
+  byte = (byte & TABLE_CMD_AFTER) | (command & TABLE_CMD_MASK);
+}
+
+// screen width of a command group: command, value and a space, in flow mode the flag in front of them
+inline int groupWidth(bool flow) {
+  return flow ? 9 : 8;
+}
+
+// x of a cursor column, relative to the anchor
+inline int columnOffset(int col, bool flow) {
+  const int flagWidth = flow ? 1 : 0;
+  const int x = columnGroup(col) * groupWidth(flow);
+  switch (columnKind(col)) {
+    case kindFlag:
+      return x;
+    case kindCmd:
+      return x + flagWidth;
+    default:
+      return x + flagWidth + 3;
   }
 }
 
@@ -57,23 +91,12 @@ static void SetCommandCallback(View &v, ModalView &dialog) {
 }
 
 void TableView::setCurrentlySelectedCommand(Token command) {
-  Table &table = TableHolder::GetInstance()->GetTable(viewData_->currentTable_);
-  if (col_ != colCmd1 && col_ != colCmd2 && col_ != colCmd3) {
+  Table &table = TableHolder::GetInstance()->GetTable(tableIndex());
+  if (columnKind(col_) != kindCmd) {
     return;
   }
 
-  TableStep &step = table.EditStep(row_);
-  switch (col_) {
-    case colCmd1:
-      step.cmd1 = command.raw();
-      break;
-    case colCmd2:
-      step.cmd2 = command.raw();
-      break;
-    case colCmd3:
-      step.cmd3 = command.raw();
-      break;
-  }
+  setCommand(table.EditStep(row_), columnGroup(col_), command.raw());
 
   lastCmd_ = command.raw();
   SetDirty(true);
@@ -129,6 +152,21 @@ void TableView::Reset() {
   lastPosition_[2] = 0;
 }
 
+bool TableView::isFlowMode() const {
+  return viewType_ == VT_TABLE_FLOW;
+}
+
+int TableView::tableIndex() const {
+  return isFlowMode() ? viewData_->currentFlowTable_ : viewData_->currentTable_;
+}
+
+void TableView::setFlag(bool after) {
+  Table &table = TableHolder::GetInstance()->GetTable(tableIndex());
+  uint8_t &byte = cmdByte(table.EditStep(row_), columnGroup(col_));
+  byte = after ? (byte | TABLE_CMD_AFTER) : (byte & TABLE_CMD_MASK);
+  isDirty_ = true;
+}
+
 void TableView::OnFocus() {
   clipboard_.active_ = false;
   viewMode_ = VM_NORMAL;
@@ -143,7 +181,7 @@ void TableView::cutPosition() {
   saveRow_ = row_;
   saveCol_ = col_;
 
-  if ((col_ == colCmd1) || (col_ == colCmd2) || (col_ == colCmd3)) {
+  if (columnKind(col_) == kindCmd) {
     col_ += 1; // This way, A+B on note cuts the instruments too and parameters get cut with commands
   }
   cutSelection();
@@ -173,7 +211,7 @@ void TableView::fillClipboardData() {
 
   // Copy the data
 
-  Table &table = TableHolder::GetInstance()->GetTable(viewData_->currentTable_);
+  Table &table = TableHolder::GetInstance()->GetTable(tableIndex());
 
   for (int i = 0; i < clipboard_.height_; i++) {
     clipboard_.steps_[i] = table.Step(clipboard_.row_ + i);
@@ -193,31 +231,19 @@ void TableView::nudgeSelection(int delta) {
     return;
   }
 
-  Table &nudgeTable = TableHolder::GetInstance()->GetTable(viewData_->currentTable_);
+  Table &nudgeTable = TableHolder::GetInstance()->GetTable(tableIndex());
   const TableStep jumped = nudgeTable.Step(delta > 0 ? bottom + 1 : top - 1);
 
   // only the columns of the selection move
   auto copyColumns = [&](TableStep &target, const TableStep &source) {
     for (int col = left; col <= right; col++) {
-      switch (col) {
-        case colCmd1:
-          target.cmd1 = source.cmd1;
-          break;
-        case colCmdVal1:
-          target.param1 = source.param1;
-          break;
-        case colCmd2:
-          target.cmd2 = source.cmd2;
-          break;
-        case colCmdVal2:
-          target.param2 = source.param2;
-          break;
-        case colCmd3:
-          target.cmd3 = source.cmd3;
-          break;
-        case colCmdVal3:
-          target.param3 = source.param3;
-          break;
+      const int group = columnGroup(col);
+      TableStep from = source;
+      // a flag goes with its command, the whole byte moves
+      if (columnKind(col) == kindValue) {
+        paramRef(target, group) = paramRef(from, group);
+      } else {
+        cmdByte(target, group) = cmdByte(from, group);
       }
     }
   };
@@ -243,13 +269,14 @@ void TableView::nudgeSelection(int delta) {
 
 void TableView::extendSelection() {
   GUIRect rect = getSelectionRect();
-  if (rect.Left() > 0 || rect.Right() < 6) {
+  const int first = isFlowMode() ? colFlag1 : colCmd1;
+  if (rect.Left() > first || rect.Right() <= colCmdVal3) {
     if (col_ < clipboard_.col_) {
-      col_ = 0;
-      clipboard_.col_ = 6;
+      col_ = first;
+      clipboard_.col_ = colCmdVal3;
     } else {
-      col_ = 6;
-      clipboard_.col_ = 0;
+      col_ = colCmdVal3;
+      clipboard_.col_ = first;
     }
     isDirty_ = true;
   } else {
@@ -290,29 +317,24 @@ void TableView::cutSelection() {
 
   // Loop over selection col, row & clear data inside it
 
-  Table &table = TableHolder::GetInstance()->GetTable(viewData_->currentTable_);
+  Table &table = TableHolder::GetInstance()->GetTable(tableIndex());
 
   for (int i = 0; i < clipboard_.width_; i++) {
     for (int j = 0; j < clipboard_.height_; j++) {
       const int row = j + clipboard_.row_;
-      switch (i + clipboard_.col_) {
-        case colCmd1:
-          table.EditStep(row).cmd1 = Token(Token::InstrumentCommandNone).raw8();
+      const int col = i + clipboard_.col_;
+      const int group = columnGroup(col);
+      TableStep &step = table.EditStep(row);
+      switch (columnKind(col)) {
+        case kindFlag:
+          // back to "before", the command stays (unless it is selected too)
+          cmdByte(step, group) &= TABLE_CMD_MASK;
           break;
-        case colCmdVal1:
-          table.EditStep(row).param1 = 0x0000;
+        case kindCmd:
+          cmdByte(step, group) = Token(Token::InstrumentCommandNone).raw8();
           break;
-        case colCmd2:
-          table.EditStep(row).cmd2 = Token(Token::InstrumentCommandNone).raw8();
-          break;
-        case colCmdVal2:
-          table.EditStep(row).param2 = 0x0000;
-          break;
-        case colCmd3:
-          table.EditStep(row).cmd3 = Token(Token::InstrumentCommandNone).raw8();
-          break;
-        case colCmdVal3:
-          table.EditStep(row).param3 = 0x0000;
+        case kindValue:
+          paramRef(step, group) = 0x0000;
           break;
       }
     }
@@ -339,30 +361,19 @@ void TableView::pasteClipboard() {
 
   int height = clipboard_.height_;
 
-  Table &table = TableHolder::GetInstance()->GetTable(viewData_->currentTable_);
+  Table &table = TableHolder::GetInstance()->GetTable(tableIndex());
 
   for (int i = 0; i < clipboard_.width_; i++) {
     for (int j = 0; j < height; j++) {
       const int row = (j + row_) % 16;
-      switch (i + clipboard_.col_) {
-        case colCmd1:
-          table.EditStep(row).cmd1 = clipboard_.steps_[j].cmd1;
-          break;
-        case colCmdVal1:
-          table.EditStep(row).param1 = clipboard_.steps_[j].param1;
-          break;
-        case colCmd2:
-          table.EditStep(row).cmd2 = clipboard_.steps_[j].cmd2;
-          break;
-        case colCmdVal2:
-          table.EditStep(row).param2 = clipboard_.steps_[j].param2;
-          break;
-        case colCmd3:
-          table.EditStep(row).cmd3 = clipboard_.steps_[j].cmd3;
-          break;
-        case colCmdVal3:
-          table.EditStep(row).param3 = clipboard_.steps_[j].param3;
-          break;
+      const int col = i + clipboard_.col_;
+      const int group = columnGroup(col);
+      TableStep &step = table.EditStep(row);
+      // a flag goes with its command, the whole byte is pasted
+      if (columnKind(col) == kindValue) {
+        paramRef(step, group) = paramRef(clipboard_.steps_[j], group);
+      } else {
+        cmdByte(step, group) = cmdByte(clipboard_.steps_[j], group);
       }
     }
   }
@@ -372,13 +383,19 @@ void TableView::pasteClipboard() {
 }
 
 void TableView::updateCursor(int dx, int dy) {
+  const bool flow = isFlowMode();
   col_ += dx;
   row_ += dy;
 
-  if (col_ > 5) {
-    col_ = 5;
-  } else if (col_ < 0) {
-    col_ = 0;
+  const int first = flow ? colFlag1 : colCmd1;
+  if (col_ > colCmdVal3) {
+    col_ = colCmdVal3;
+  } else if (col_ < first) {
+    col_ = first;
+  }
+  // the flag columns are only there in flow mode
+  if (!flow && columnKind(col_) == kindFlag) {
+    col_ += dx < 0 ? -1 : 1;
   }
 
   if (row_ > 15) {
@@ -387,44 +404,33 @@ void TableView::updateCursor(int dx, int dy) {
     row_ = 0;
   }
 
-  Table &table = TableHolder::GetInstance()->GetTable(viewData_->currentTable_);
+  Table &table = TableHolder::GetInstance()->GetTable(tableIndex());
 
   GUIPoint p = GetAnchor();
+  p.x_ += columnOffset(col_, flow);
 
-  const int colPositions[6] = {p.x_, p.x_ + 3, p.x_ + 8, p.x_ + 11, p.x_ + 16, p.x_ + 19};
+  const ColumnKind kind = columnKind(col_);
+  if (kind == kindValue) {
+    const bool hilit = row_ % ALT_ROW_NUMBER == 0;
+    const int group = columnGroup(col_);
+    GUIPoint fieldPos(p.x_, p.y_ + row_);
+    cmdEditField_.SetPosition(fieldPos);
+    cmdEditField_.SetFieldConfiguration(group == 0   ? command1Configuration(hilit)
+                                        : group == 1 ? command2Configuration(hilit)
+                                                     : command3Configuration(hilit));
+    cmdEdit_.SetInt(table.getParam(row_, group));
+  }
 
-  switch (col_) {
-    case colCmdVal1:
-      p.x_ = colPositions[1];
-      p.y_ += row_;
-      cmdEditField_.SetPosition(p);
-      cmdEditField_.SetFieldConfiguration(command1Configuration(row_ % ALT_ROW_NUMBER == 0));
-      cmdEdit_.SetInt(table.Step(row_).param1);
-      break;
-    case colCmdVal2:
-      p.x_ = colPositions[3];
-      p.y_ += row_;
-      cmdEditField_.SetPosition(p);
-      cmdEditField_.SetFieldConfiguration(command2Configuration(row_ % ALT_ROW_NUMBER == 0));
-      cmdEdit_.SetInt(table.Step(row_).param2);
-      break;
-    case colCmdVal3:
-      p.x_ = colPositions[5];
-      p.y_ += row_;
-      cmdEditField_.SetPosition(p);
-      cmdEditField_.SetFieldConfiguration(command3Configuration(row_ % ALT_ROW_NUMBER == 0));
-      cmdEdit_.SetInt(table.Step(row_).param3);
-      break;
-  };
-
-  focusRect_ = GUIRect(colPositions[col_], row_ + 3, 3 + (col_ & 1), 1);
+  const int width = kind == kindFlag ? 1 : kind == kindCmd ? 3 : 4;
+  focusRect_ = GUIRect(p.x_, row_ + 3, width, 1);
 
   isDirty_ = true;
 }
 
 void TableView::warpToNeighbour(int dir) {
 
-  int current = viewData_->currentTable_ + dir;
+  int &table = isFlowMode() ? viewData_->currentFlowTable_ : viewData_->currentTable_;
+  int current = table + dir;
 
   if (current >= TABLE_COUNT) {
     current -= TABLE_COUNT;
@@ -432,7 +438,7 @@ void TableView::warpToNeighbour(int dir) {
   if (current < 0) {
     current += TABLE_COUNT;
   }
-  viewData_->currentTable_ = current;
+  table = current;
   updateCursor(0, 0);
   isDirty_ = true;
 }
@@ -472,32 +478,31 @@ void TableView::updateCursorValue(ButtonMask button) {
   bool wrap = false;
   Token *cc;
 
-  Table &table = TableHolder::GetInstance()->GetTable(viewData_->currentTable_);
+  Table &table = TableHolder::GetInstance()->GetTable(tableIndex());
+  const int group = columnGroup(col_);
 
-  switch (col_) {
-    case colCmd1:
-    case colCmd2:
-    case colCmd3:
+  switch (columnKind(col_)) {
+    case kindFlag:
+      // ENTER + RIGHT / UP is "after", ENTER + LEFT / DOWN is "before" (ENTER alone toggles)
+      setFlag(button == BM_RIGHT || button == BM_UP);
+      break;
+
+    case kindCmd:
       {
-        const int commandColumn = col_ / 2;
-        Token command = table.getCmd(row_, commandColumn);
-        command = stepCommand(command, button);
-        getCmdRef(table, row_, commandColumn) = Token(command).raw8();
+        Token command = stepCommand(table.getCmd(row_, group), button);
+        setCommand(table.EditStep(row_), group, command.raw8());
         lastCmd_ = command;
         break;
       }
 
-    case colCmdVal1:
-    case colCmdVal2:
-    case colCmdVal3:
+    case kindValue:
       {
         cmdEditField_.ProcessArrow(button);
-        const int commandColumn = col_ / 2;
-        Token currentCmd = table.getCmd(row_, commandColumn);
+        Token currentCmd = table.getCmd(row_, group);
         uint16_t paramValue = cmdEdit_.GetInt();
         paramValue = CommandList::RangeLimitCommandParam(currentCmd, paramValue);
         cmdEdit_.SetInt(paramValue);
-        getParamRef(table, row_, commandColumn) = paramValue;
+        paramRef(table.EditStep(row_), group) = paramValue;
         lastParam_ = paramValue;
         break;
       }
@@ -506,26 +511,30 @@ void TableView::updateCursorValue(ButtonMask button) {
 }
 
 void TableView::pasteLast() {
-  Table &table = TableHolder::GetInstance()->GetTable(viewData_->currentTable_);
+  Table &table = TableHolder::GetInstance()->GetTable(tableIndex());
 
-  switch (col_) {
-    case colCmd1:
-    case colCmd2:
-    case colCmd3:
-      {
-        const int commandColumn = col_ / 2;
-        if (table.getCmd(row_, commandColumn) == Token::InstrumentCommandNone) {
-          getCmdRef(table, row_, commandColumn) = static_cast<uint8_t>(lastCmd_);
-          isDirty_ = true;
-        } else {
-          lastCmd_ = table.getCmd(row_, commandColumn);
-        }
-        break;
-      }
+  if (columnKind(col_) != kindCmd) {
+    return;
+  }
+
+  const int group = columnGroup(col_);
+  if (table.getCmd(row_, group) == Token::InstrumentCommandNone) {
+    setCommand(table.EditStep(row_), group, static_cast<uint8_t>(lastCmd_));
+    isDirty_ = true;
+  } else {
+    lastCmd_ = table.getCmd(row_, group);
   }
 }
 
 bool TableView::NavigationDown(ButtonMask direction) {
+  if (isFlowMode()) {
+    // the flow table is reached from the song view, it only goes back there
+    if (direction == BM_LEFT) {
+      Navigate(VT_SONG, vtRevealFromLeft);
+    }
+    return true;
+  }
+
   switch (direction) {
     case BM_UP:
       if (viewType_ == VT_TABLE) {
@@ -578,34 +587,28 @@ void TableView::processNormalButtonMask(ButtonMask newButton, ButtonMask mask) {
   Player *player = Player::GetInstance();
 
   if (IsChord(newButton, mask, BM_ENTER)) {
+    // a flag is toggled
+    if (columnKind(col_) == kindFlag) {
+      const Table &table = TableHolder::GetInstance()->GetTable(tableIndex());
+      setFlag(!table.isAfter(row_, columnGroup(col_)));
+      return;
+    }
+
     // enter only (check if picker for commands is enabled)
     bool picker = Config::GetInstance()->FindVariable(Token::VarConfigCommandPicker)->GetInt();
 
     if (picker) {
-      if (col_ == colCmd1 || col_ == colCmd2 || col_ == colCmd3) {
-        Table &table = TableHolder::GetInstance()->GetTable(viewData_->currentTable_);
-        const TableStep &step = table.Step(row_);
-        uint8_t cmd = Token::InstrumentCommandNone;
-
-        switch (col_) {
-          case colCmd1:
-            cmd = step.cmd1;
-            break;
-          case colCmd2:
-            cmd = step.cmd2;
-            break;
-          case colCmd3:
-            cmd = step.cmd3;
-            break;
-        }
+      if (columnKind(col_) == kindCmd) {
+        const Table &table = TableHolder::GetInstance()->GetTable(tableIndex());
+        Token command = table.getCmd(row_, columnGroup(col_));
 
         // use lastCmd if we hit an empty command field
-        if (cmd == Token::InstrumentCommandNone) {
-          cmd = lastCmd_;
+        if (command == Token::InstrumentCommandNone) {
+          command = Token::enum_type(lastCmd_);
         }
 
         // a table can play on any instrument, so no instrument decides which commands are inactive here
-        CommandView *cv = CommandView::Create(*this, Token::enum_type(cmd), nullptr);
+        CommandView *cv = CommandView::Create(*this, command, nullptr);
         DoModal(cv, ModalViewCallback::create<&SetCommandCallback>());
       }
     }
@@ -752,6 +755,9 @@ ContextLegend TableView::currentContextLegend() const {
     case BM_ALT:
       return ContextLegend::TableChordsAlt;
     case BM_NAV:
+      if (isFlowMode()) {
+        return ContextLegend::TableFlowChordsNav;
+      }
       return viewType_ == VT_TABLE2 ? ContextLegend::Table2ChordsNav : ContextLegend::TableChordsNav;
     case BM_EDIT:
       return ContextLegend::TableChordsEdit;
@@ -770,8 +776,9 @@ void TableView::DrawView() {
 
   // Draw title
 
-  Table &table = TableHolder::GetInstance()->GetTable(viewData_->currentTable_);
-  DrawTitle("Table %2.2X", viewData_->currentTable_);
+  const bool flow = isFlowMode();
+  Table &table = TableHolder::GetInstance()->GetTable(tableIndex());
+  DrawTitle("Table %2.2X", tableIndex());
 
   // Compute song grid location
 
@@ -781,7 +788,7 @@ void TableView::DrawView() {
 
   SetColor(Theme::View::inactive);
   SetBackgroundColor(Theme::View::bg);
-  DrawString(anchor.x_, anchor.y_ - 1, "Cmd1Val Cmd2Val Cmd3Val");
+  DrawString(anchor.x_, anchor.y_ - 1, flow ? " Cmd1Val  Cmd2Val  Cmd3Val" : "Cmd1Val Cmd2Val Cmd3Val");
 
   // Display row numbers
   drawRowNumbers(anchor.x_ - 3, anchor.y_, 0, 16);
@@ -798,65 +805,44 @@ void TableView::DrawView() {
     const int y = anchor.y_ + j;
     const bool hilit = j % ALT_ROW_NUMBER == 0;
 
-    // command 1
+    for (int group = 0; group < TABLE_COLUMNS; group++) {
+      const int flagCol = group * COLUMNS_PER_GROUP;
+      const int cmdCol = flagCol + kindCmd;
+      const int valueCol = flagCol + kindValue;
+      const Color color = group == 0   ? Theme::Phrase::command1(hilit)
+                          : group == 1 ? Theme::Phrase::command2(hilit)
+                                       : Theme::Phrase::command3(hilit);
 
-    Token command1 = table.getCmd(j, 0);
-    setTextProps(0, j, Theme::Phrase::command1(hilit));
-    DrawString(anchor.x_, y, command1.c_str());
-    if (j == row_ && (col_ == 0 || col_ == 1)) {
-      helpLegendCommand = command1;
+      // before / after flag
+      if (flow) {
+        setTextProps(flagCol, j, color);
+        DrawString(anchor.x_ + columnOffset(flagCol, flow), y, table.isAfter(j, group) ? char_after_s : char_before_s);
+      }
+
+      // command
+
+      Token command = table.getCmd(j, group);
+      setTextProps(cmdCol, j, color);
+      DrawString(anchor.x_ + columnOffset(cmdCol, flow), y, command.c_str());
+      if (j == row_ && columnGroup(col_) == group) {
+        helpLegendCommand = command;
+      }
+
+      // command param
+
+      setTextProps(valueCol, j, color);
+      wordToHexString(table.getParam(j, group), buffer);
+      DrawString(anchor.x_ + columnOffset(valueCol, flow), y, buffer);
+
+      // the space to the next group is part of a selection that spans it
+      const int nextCol = flagCol + COLUMNS_PER_GROUP + (flow ? kindFlag : kindCmd);
+      if (group < TABLE_COLUMNS - 1 && selRect.Contains({valueCol, j}) && selRect.Contains({nextCol, j})) {
+        DrawChar(anchor.x_ + (group + 1) * groupWidth(flow) - 1, y, ' ');
+      }
     }
-
-    // command 1 param
-
-    setTextProps(1, j, Theme::Phrase::command1(hilit));
-    wordToHexString(table.getParam(j, 0), buffer);
-    DrawString(anchor.x_ + 3, y, buffer);
-
-    bool selected = selRect.Contains({1, j});
-    bool nextSelected = selRect.Contains({2, j});
-    if (selected && nextSelected) {
-      DrawChar(anchor.x_ + 7, y, ' ');
-    }
-
-    // command 2
-
-    Token command2 = table.getCmd(j, 1);
-    setTextProps(2, j, Theme::Phrase::command2(hilit));
-    DrawString(anchor.x_ + 8, y, command2.c_str());
-    if (j == row_ && (col_ == 2 || col_ == 3)) {
-      helpLegendCommand = command2;
-    }
-
-    // command 2 param
-
-    setTextProps(3, j, Theme::Phrase::command2(hilit));
-    wordToHexString(table.getParam(j, 1), buffer);
-    DrawString(anchor.x_ + 11, y, buffer);
-
-    selected = selRect.Contains({3, j});
-    nextSelected = selRect.Contains({4, j});
-    if (selected && nextSelected) {
-      DrawChar(anchor.x_ + 15, y, ' ');
-    }
-
-    // command 3
-
-    Token command3 = table.getCmd(j, 2);
-    setTextProps(4, j, Theme::Phrase::command3(hilit));
-    DrawString(anchor.x_ + 16, y, command3.c_str());
-    if (j == row_ && (col_ == 4 || col_ == 5)) {
-      helpLegendCommand = command3;
-    }
-
-    // command 3 param
-
-    setTextProps(5, j, Theme::Phrase::command3(hilit));
-    wordToHexString(table.getParam(j, 2), buffer);
-    DrawString(anchor.x_ + 19, y, buffer);
   }
 
-  if ((viewMode_ != VM_SELECTION) && ((col_ == 1) || (col_ == 3) || (col_ == 5))) {
+  if ((viewMode_ != VM_SELECTION) && (columnKind(col_) == kindValue)) {
     cmdEditField_.SetFocus();
     cmdEditField_.Draw(w_);
   };
@@ -925,13 +911,13 @@ void TableView::AnimationUpdate() {
       drawNotes();
     }
 
-    // Only update play position if player is running
-    if (player->IsRunning()) {
+    // Only update play position if player is running (the flow track is not played)
+    if (player->IsRunning() && !isFlowMode()) {
       // Get current channel
       int channel = viewData_->songX_;
       TablePlayback &tpb = TablePlayback::GetTablePlayback(channel);
       TablePlayback &atp = TablePlayback::GetAutomationPlayback(channel);
-      Table &viewTable = th->GetTable(viewData_->currentTable_);
+      Table &viewTable = th->GetTable(tableIndex());
 
       if (viewData_->playMode_ != PM_AUDITION) {
         SetBackgroundColor(Theme::View::bg);

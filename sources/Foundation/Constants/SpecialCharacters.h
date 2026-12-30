@@ -166,6 +166,8 @@
 
 #define char_dotted_arrow_left_s "\xA0"
 #define char_dotted_arrow_right_s "\xA1"
+#define char_before_s "\xA2"
+#define char_after_s "\xA3"
 
 #define char_back_s "\xC7"
 

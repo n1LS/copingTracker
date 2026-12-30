@@ -19,16 +19,23 @@
 
 namespace {
 
+// The cursor columns: per command the flow flag, the command and its value. The flag columns are only there in flow
+// mode (VT_TABLE_FLOW), the cursor skips them otherwise.
 typedef enum TableColumn {
+  colFlag1,
   colCmd1,
   colCmdVal1,
+  colFlag2,
   colCmd2,
   colCmdVal2,
+  colFlag3,
   colCmd3,
   colCmdVal3,
 } TableColumn;
 
-};
+constexpr int COLUMNS_PER_GROUP = 3;
+
+}; // namespace
 class TableView : public ScreenView {
 public:
   TableView(GUIWindow &w, ViewData *viewData);
@@ -49,6 +56,13 @@ public:
   void setCurrentlySelectedCommand(Token command);
 
 protected:
+  // the table view of the flow track of the song view
+  bool isFlowMode() const;
+  // the table that is shown
+  int tableIndex() const;
+  // sets the before / after flag under the cursor
+  void setFlag(bool after);
+
   // the selection starts at the cursor
   void beginSelection();
   void processNormalButtonMask(ButtonMask newButton, ButtonMask mask);

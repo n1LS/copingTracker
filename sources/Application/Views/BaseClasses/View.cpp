@@ -130,9 +130,13 @@ void View::drawMap() {
   // PIANO ROLL or PHRASE view
   const ViewType phraseType = PhraseEditingView::currentViewType();
   const char phraseChar = phraseType == VT_PHRASE ? 'P' : 'R';
+  // the flow track: the cursor of the song view is on it or its table is open. The map has F where C is, P, I, G and
+  // the T's are gone (the flow table is only reached from the song view)
+  const bool flow = (viewType_ == VT_SONG && viewData_->songFlow_) || viewType_ == VT_TABLE_FLOW;
   // reachability of different portions
-  bool chainReachable = *(viewData_->GetCurrentSongPointer()) != EMPTY_SONG_VALUE;
-  bool phraseReachable = chainReachable && (*(viewData_->GetCurrentChainPointer()) != EMPTY_CHAIN_VALUE);
+  bool chainReachable = flow ? *(viewData_->GetCurrentFlowPointer()) != EMPTY_SONG_VALUE
+                             : *(viewData_->GetCurrentSongPointer()) != EMPTY_SONG_VALUE;
+  bool phraseReachable = !flow && chainReachable && (*(viewData_->GetCurrentChainPointer()) != EMPTY_CHAIN_VALUE);
 
   // draw entire map
   SetColor(Theme::View::inactive);
@@ -141,14 +145,14 @@ void View::drawMap() {
   // this is just a placeholder map that gets overwritten
   DrawString(0, y + 0, "   ");
   DrawString(0, y + 1, "XX  ");
-  DrawString(0, y + 2, "X" char_dotted_arrow_left_s "X  ");
-  DrawString(0, y + 3, "XXXX ");
-  DrawString(0, y + 4, "X" char_dotted_arrow_left_s "XX ");
+  DrawString(0, y + 2, flow ? "X    " : "X" char_dotted_arrow_left_s "X  ");
+  DrawString(0, y + 3, flow ? "XX   " : "XXXX ");
+  DrawString(0, y + 4, flow ? "X    " : "X" char_dotted_arrow_left_s "XX ");
 
   const int viewCount = 11;
 
   // clang-format off
-  struct MapEntry { ViewType viewType; uint8_t x; uint8_t y; char character; bool reachable = true;};
+  struct MapEntry { ViewType viewType; uint8_t x; uint8_t y; char character; bool reachable = true; bool shown = true;};
   
   MapEntry mapEntries[viewCount] = {
     {VT_SONG,       0, 3, songChar},
@@ -156,17 +160,20 @@ void View::drawMap() {
     {VT_DEVICE,     0, 1, 'D'},
     {VT_HELP,       1, 1, 'H'},
     {VT_PROJECT,    0, 2, 'W'},
-    {VT_CHAIN,      1, 3, 'C', chainReachable},
-    {phraseType,    2, 3, phraseChar, phraseReachable},
-    {VT_INSTRUMENT, 3, 3, 'I', phraseReachable},
-    {VT_TABLE,      2, 4, 'T', phraseReachable},
-    {VT_TABLE2,     3, 4, 'T', phraseReachable},
-    {VT_GROOVE,     2, 2, 'G', phraseReachable}
+    {flow ? VT_TABLE_FLOW : VT_CHAIN, 1, 3, flow ? 'F' : 'C', chainReachable},
+    {phraseType,    2, 3, phraseChar, phraseReachable, !flow},
+    {VT_INSTRUMENT, 3, 3, 'I', phraseReachable, !flow},
+    {VT_TABLE,      2, 4, 'T', phraseReachable, !flow},
+    {VT_TABLE2,     3, 4, 'T', phraseReachable, !flow},
+    {VT_GROOVE,     2, 2, 'G', phraseReachable, !flow}
   };
   // clang-format on
 
   // draw current screen on map
   for (int n = 0; n < viewCount; n++) {
+    if (!mapEntries[n].shown) {
+      continue;
+    }
     bool selected = (viewType_ == mapEntries[n].viewType);
     SetColor(mapEntries[n].reachable ? Theme::View::Map::fg(selected) : Theme::View::Map::unreachable);
     SetBackgroundColor(Theme::View::Map::bg(selected));
@@ -223,16 +230,17 @@ void View::drawRegularNote(const GUIPoint &pos, uint8_t channel) {
   DrawString(pos.x_, pos.y_ + 2, "  ");
 }
 
-void View::drawNotes() {
+void View::drawNotes(int x, int highlight) {
   GUIPoint anchor = GetAnchor();
-  int initialX = View::margin_ + 5;
+  int initialX = x >= 0 ? x : View::margin_ + 5;
+  const int highlightedChannel = highlight >= 0 ? highlight : viewData_->songX_;
   int initialY = anchor.y_ + View::songRowCount_ + 2;
   GUIPoint pos(initialX, initialY);
 
   Player *player = Player::GetInstance();
 
   for (int i = 0; i < SONG_CHANNEL_COUNT; i++) {
-    bool highlighted = (i == viewData_->songX_);
+    bool highlighted = (i == highlightedChannel);
     SetBackgroundColor(Theme::Notes::bg(highlighted));
     SetColor(Theme::Notes::fg(highlighted));
 
@@ -261,7 +269,7 @@ void View::drawNotes() {
   }
 }
 
-void View::drawMasterVuMeter(Player *player, bool forceRedraw, uint8_t xoffset) {
+void View::drawMasterVuMeter(Player *player, bool forceRedraw, int xoffset) {
   stereosample playerLevel = player->GetMasterLevel();
 
   // Convert amplitude to bar levels
