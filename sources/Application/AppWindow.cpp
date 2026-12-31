@@ -31,6 +31,7 @@
 #include "Application/Utility/ProjectLoader.h"
 #include "Application/Utils/char.h"
 #include "Application/Views/BaseClasses/AnimationPool.h"
+#include "Application/Views/BaseClasses/PushTransition.h"
 #include "Application/Views/ViewPool.h"
 #include "Application/Views/Views.h"
 #include "BaseClasses/View.h"
@@ -486,31 +487,25 @@ void AppWindow::FlushWindow() {
 }
 
 // Directional transitions push the old view out while the new one slides in from the named side. The old view is the
-// snapshot taken when the switch happened, the offset grows by an equal step each frame.
+// snapshot taken when the switch happened, the offset grows by an equal step each frame. The title bar and the map stay
+// in place and cross dissolve.
 void AppWindow::FlushPush() {
   const bool horizontal = transitionType_ == vtRevealFromLeft || transitionType_ == vtRevealFromRight;
   const bool fromStart = transitionType_ == vtRevealFromLeft || transitionType_ == vtRevealFromTop;
-  const int extent = horizontal ? SCREEN_WIDTH : SCREEN_HEIGHT;
-  // how much of the new view is visible
-  const int shown = extent * (transitionFrame_ + 1) / (VIEW_TRANSITION_FRAMES + 1);
 
   for (int y = 0; y < SCREEN_HEIGHT; y++) {
     for (int x = 0; x < SCREEN_WIDTH; x++) {
-      const int pos = horizontal ? x : y;
-      bool isNew;
-      int source;
-      if (fromStart) {
-        isNew = pos < shown;
-        source = isNew ? pos + extent - shown : pos - shown;
-      } else {
-        isNew = pos >= extent - shown;
-        source = isNew ? pos - (extent - shown) : pos + shown;
+      const PushTransition::Cell cell = PushTransition::Source(
+          horizontal, fromStart, transitionFrame_, VIEW_TRANSITION_FRAMES, x, y, SCREEN_WIDTH, SCREEN_HEIGHT);
+      if (cell.blank) {
+        GUIWindow::SetColor(Theme::View::fg);
+        GUIWindow::SetBackgroundColor(Theme::View::bg);
+        GUIWindow::DrawChar(x, y, 0, fRegular);
+        continue;
       }
-      const int sx = horizontal ? source : x;
-      const int sy = horizontal ? y : source;
-      const int index = sx + sy * SCREEN_WIDTH;
-      const ScreenCharacter *c = isNew ? _screen + index : _preScreen + index;
-      const color_t *color = isNew ? _screenColor + index : _preScreenColor + index;
+      const int index = cell.x + cell.y * SCREEN_WIDTH;
+      const ScreenCharacter *c = cell.isNew ? _screen + index : _preScreen + index;
+      const color_t *color = cell.isNew ? _screenColor + index : _preScreenColor + index;
       GUIWindow::SetColor(color->fg);
       GUIWindow::SetBackgroundColor(color->bg);
       GUIWindow::DrawChar(x, y, c->character, c->font);
