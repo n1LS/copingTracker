@@ -30,6 +30,7 @@ TODO.md
 tools/sf2converter/*.SF2
 tools/sf2converter/*.sf2
 tools/sf2converter/ctsb_converter/__pycache__
+tools/*_test
 
 ## generated source code
 *.generated.*
