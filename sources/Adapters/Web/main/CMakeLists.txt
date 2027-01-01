@@ -24,8 +24,17 @@ set(WEB_PERSISTENCE "${CMAKE_CURRENT_SOURCE_DIR}/../shell/persistence.js")
 set(WEB_MIDI "${CMAKE_CURRENT_SOURCE_DIR}/../shell/midi.js")
 
 set_target_properties(copingTracker PROPERTIES
+  OUTPUT_NAME "index"
   SUFFIX ".html"
   LINK_DEPENDS "${WEB_SHELL};${WEB_PERSISTENCE};${WEB_MIDI}"
+)
+
+# the favicon goes next to index.html. Copied on every build, not only when the page is relinked.
+set(WEB_FAVICON "${CMAKE_CURRENT_SOURCE_DIR}/../../../../assets/web/favicon.svg")
+add_custom_target(web_favicon ALL
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different "${WEB_FAVICON}" "${CMAKE_CURRENT_BINARY_DIR}/favicon.svg"
+  BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/favicon.svg"
+  VERBATIM
 )
 
 # EXPORTED_FUNCTIONS includes what libremidi needs, its own list is removed in ../CMakeLists.txt

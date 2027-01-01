@@ -235,7 +235,7 @@ def main():
                 ["cmake", "--build", "build-web", f"-j{args.jobs}"],
             )
             if not args.build_only:
-                print("\n  http://localhost:8000/copingTracker.html")
+                print("\n  http://localhost:8000/index.html")
                 run([sys.executable, "-m", "http.server", "--bind", "127.0.0.1", "-d", "build-web/main", "8000"])
         else:
             toolchain = os.environ.get("PICO_TOOLCHAIN_FILE")

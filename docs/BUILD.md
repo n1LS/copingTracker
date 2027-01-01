@@ -19,7 +19,7 @@ itself), and so does setting `COPING_NO_VENV=1`.
 - `python3 build.py`: firmware, uploaded with picotool unless `--build-only`.
 - `python3 build.py --host`: desktop build with SDL2 (`build-host`).
 - `python3 build.py --web`: browser build with Emscripten and SDL2 (`build-web`). Needs `emcc` (`brew install emscripten`).
-  Without `--build-only` it serves the result on http://localhost:8000/copingTracker.html.
+  Without `--build-only` it serves the result on http://localhost:8000/index.html.
 - `--quick` skips the prebuild and the CMake configure step.
 
 ## Web build

@@ -79,6 +79,35 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libsdl2-dev
       - run: python3 build.py --ci --host
 
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+      - run: pip install -r tools/requirements.txt
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          # the version of the local Emscripten install
+          version: "7.0.5"
+      - run: python3 build.py --ci --web --build-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-${{ github.sha }}
+          path: |
+            build-web/main/index.html
+            build-web/main/index.js
+            build-web/main/index.wasm
+            build-web/main/favicon.svg
+          if-no-files-found: error
+          retention-days: 90
+
   format:
     runs-on: ubuntu-latest
     steps:
