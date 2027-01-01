@@ -126,7 +126,7 @@ Master, Modulation, Project, Theme, Mixer, SampleEditor, SampleSlices, etc.
 | `ALT + UP` | chord | Page up (via `HandleUp(page=true)`) |
 | `DOWN` | chord | Move down one item |
 | `ALT + DOWN` | chord | Page down |
-| `ENTER` | chord | `HandleEnter()` (activate item) |
+| `ENTER` | release | `HandleEnter()` (activate item); fires when ENTER is let go with no other button held |
 | `EDIT` | chord | `HandleEdit()` (edit item) |
 
 ### 2.3 `FileListView` (`BaseClasses/FileListView.cpp`) — base for
@@ -138,14 +138,14 @@ Master, Modulation, Project, Theme, Mixer, SampleEditor, SampleSlices, etc.
 | `EDIT + UP` | chord | Page up |
 | `DOWN` | chord | Move down one item |
 | `EDIT + DOWN` | chord | Page down |
-| `ENTER` | chord | `HandleEnter()` — enter directory / activate item |
+| `ENTER` | chord | `HandleEnter()` — enter directory / activate item, on press (lists with enter-on-release act on the release, see below) |
 | any button pressed while `ENTER` is held | chord | Consumes the pending directory-enter so it does **not** fire on release |
-| `EDIT` alone | chord | `HandleEdit()` — open editor for the selected item |
+| `EDIT` alone | chord | `HandleEdit()` — calls `OnItemEdit()`, which no file list implements yet, so nothing happens |
 | `NAV + LEFT` | chord | `HandleBackNavigation()` (leave list / go back) |
 | `LEFT / RIGHT` | chord | Tabs (`HasTabSelection()`) or bottom buttons (`HasButtonSystem()`) |
-| `ENTER` release | release | Open the selected directory / `..` parent (enter-on-release) |
+| `ENTER` release | release | Only in lists with enter-on-release (`SampleImportView`): open the selected directory / `..` parent, or select the file (`HandleEnter`) |
 
-> Subclass `SampleImportView` adds more combos — see §14.
+> Subclass `SampleImportView` adds more combos — see §5.3.
 
 `SelectProjectView` has three tabs at the bottom: **Load**, **Rename** and **Delete** (`LEFT / RIGHT` select one, `ENTER` activates it).
 **Rename** opens the on screen keyboard (`TextInputModal`, as the project name field of the project view) with the name of the
@@ -154,7 +154,7 @@ be a name (not empty, none of the characters `\ / : * ? " < > |`, spaces around 
 no project has it already (upper and lower case are the same on the card, only the case of a name can change) and it is not the
 project that is loaded (that one is saved to its directory). A toast tells how it went (success or the reason). The projects
 are scanned again and the renamed one is selected.
-**Load** asks "Load song and lose changes?" first. If the project has an autosave file a second box asks which one to load, with the
+**Load** asks "Discard changes and load project?" first (**Yes** / **No**). If the project has an autosave file a second box ("Load saved project or latest changes?") asks which one to load, with the
 buttons **Autosave** (selected, the autosave is newer than the project file) and **Project** (`LEFT / RIGHT` select, `ENTER` confirms).
 The answer is the `useAutosave` argument of `PersistencyService::Load`: the boot state file (`.current`) gets the project name, and a
 second line `project` when the project file was chosen, then the system reboots into the project. At boot `LoadCurrentProjectName`
@@ -163,7 +163,7 @@ autosave file, only saving the project does.
 
 ### 2.4 Value fields (`UIIntField`, `UIIntVarField`, `UIHexVarField`, ...)
 Generic value editing reached through `FieldView`:
-`ENTER+arrow` = change value, `ENTER+EDIT` = reset to default (only when modified).
+`ENTER+arrow` = change value, `ENTER+EDIT` = reset to default (only when modified; `UIIntVarField` and the classes derived from it, such as `UIHexVarField`. The plain `UIIntField` has no reset).
 
 ---
 
@@ -594,7 +594,7 @@ The only way in is `NAV + DOWN` in the flow table view.
 | `EDIT + ALT` | chord, either order | Open the **menu** (legend `RegisterMenu`; any other button or letting go of `ALT` starts the selection) |
 | `PLAY` / `NAV + PLAY` | chord | Start / stop as in the song view, with the column of the cursor as the channel |
 | `EDIT + PLAY` | chord | Live mode: start immediate (not on `Fl`) |
-| `ALT + PLAY` | chord | Start playing from the current song row |
+| `ALT + PLAY` | chord | Start playing from the current song row (also switches the sequencer to live mode, as the song view does) |
 | `NAV + UP` | chord | Navigate → **Flow table view** |
 | `NAV + LEFT` | chord | Navigate → **Mixer view** |
 | `NAV + RIGHT` / `NAV + DOWN` | chord | Nothing |
@@ -649,14 +649,15 @@ The clipboard is kept when another groove is opened, so values can be pasted int
 
 | Combination | Type | Action |
 |-------------|------|--------|
-| `EDIT + ENTER` | chord | First field: **reset instrumentation** prompt (MessageBox yes/no); sample-end field: set end to sample size−1 |
+| `EDIT + ENTER` | chord | First field: **reset instrumentation** prompt (MessageBox yes/no, only when the instrument was modified); sample-end field: set end to sample size−1 |
 | `ENTER` alone (on sample field) | chord | Open the **sample editor / import** flow — a second ENTER opens the import (SD↔project) list. While the sample field is selected the context legend (`InstrumentSample` in `ContextLegends.copingDoc`) shows `ENTER, ENTER` or `ALT + ENTER` load new sample and `ENTER + LEFT / RIGHT` select from pool |
 | `ALT + ENTER` (on sample field) | chord, either order | Load a new sample at once, the same as the second `ENTER` above (not in clone mode) |
 | `ENTER` alone (on table field) | chord | Create a new table |
-| `ALT + ENTER` | chord | Clone mode: clone the instrumentation table |
-| `EDIT + LEFT / RIGHT` | chord | Warp to previous / next instrument (`warpToNext`) |
-| `EDIT + DOWN` | chord | Warp to next instrument |
-| `EDIT + UP` | chord | Warp to previous instrument |
+| `ENTER` held (drum instrument, voice field) | hold | Previews the focused voice's note on the last channel while ENTER is held; releasing it stops the preview |
+| `ALT + ENTER` | chord | In clone mode (after `EDIT + ALT`): clone the table of the focused table field; other fields do nothing |
+| `EDIT + LEFT / RIGHT` | chord | Warp to previous / next instrument (`warpToNext(∓1)`) |
+| `EDIT + DOWN` | chord | Warp 16 instruments back (`warpToNext(-16)`) |
+| `EDIT + UP` | chord | Warp 16 instruments forward (`warpToNext(+16)`) |
 | `EDIT + ALT` | chord, either order | Enter **clone mode** |
 | `NAV + LEFT` | chord | Navigate → **Phrase view** |
 | `NAV + DOWN` | chord | Navigate → **Table2 view** |
@@ -682,7 +683,6 @@ The clipboard is kept when another groove is opened, so values can be pasted int
 | Combination | Type | Action |
 |-------------|------|--------|
 | `NAV + UP` | chord | Navigate → **Song view** |
-| `NAV + RIGHT` | chord | Navigate → **Table view** |
 | `PLAY` | chord | Toggle play / stop |
 | `EDIT + NAV` | chord, either order | Toggle mute, taken back when `EDIT` is let go while `NAV` is held (see appendix) |
 | `ENTER + NAV` | chord | Toggle solo, taken back when `ENTER` is let go while `NAV` is held; a kept solo ends with the next `ENTER + NAV` (see appendix) |
@@ -703,7 +703,6 @@ The clipboard is kept when another groove is opened, so values can be pasted int
 | Combination | Type | Action |
 |-------------|------|--------|
 | `NAV + DOWN` | chord | Navigate → **Song view** |
-| `NAV + RIGHT` | chord | Navigate → **Groove view** |
 | `NAV + UP` | chord | Navigate → **Device view** |
 | `PLAY` | chord | Start song playback |
 | bare arrows | chord | Field navigation (§2.1) |
@@ -755,7 +754,7 @@ the cap of a button is left of it. Applying an operation shows a progress dialog
 | `EDIT + ENTER + LEFT / RIGHT` | chord | Move the current marker to the next **zero crossing** to the left / right (the left channel, read from the file, see §5.2 for what a zero crossing is). Without another zero crossing it moves to the start / the last sample. It does not pass the other marker |
 | `EDIT + UP` | chord | Zoom in (`adjustZoom(+1)`), down to one sample per pixel (the last zoom level, always reachable; a sample with fewer samples than pixels does not zoom, every sample is wider than a pixel already) |
 | `EDIT + DOWN` | chord | Zoom out (`adjustZoom(-1)`) |
-| `ENTER + EDIT` | chord | On the Marker field: it selects Start again, the markers stay where they are. On the other fields it resets them |
+| `ENTER + EDIT` | chord | On the Marker field: it selects Start again (the markers stay where they are). On the other fields (the operation and file buttons) nothing happens |
 | `PLAY` (hold) | chord | Start sample playback / streaming; **release stops** |
 | bare arrows | chord | Field navigation (§2.1) |
 
@@ -770,8 +769,8 @@ does not click the field that has the focus.
 | `NAV + RIGHT` | chord | Navigate → **Sample editor** with the sample of the instrument (the project pool sample); `NAV + LEFT` there returns here |
 | `EDIT + UP` | chord | Zoom in (`adjustZoom(+1)`) |
 | `EDIT + DOWN` | chord | Zoom out (`adjustZoom(-1)`) |
-| `EDIT + LEFT` | chord | Move slice start −`viewSpan` |
-| `EDIT + RIGHT` | chord | Move slice start +`viewSpan` |
+| `EDIT + LEFT` | chord | Move slice start −`viewSpan/64` (a single sample at the last zoom level) |
+| `EDIT + RIGHT` | chord | Move slice start +`viewSpan/64` (a single sample at the last zoom level) |
 | `EDIT + ENTER + LEFT / RIGHT` | chord | Move the selected slice point to the next **zero crossing** to the left / right (the left channel; a zero crossing is between two neighbouring samples on different sides of zero, zero counts as positive, the one closer to zero is the position). The slice points it passes pile up on its new position, to the right as well as to the left. Without another zero crossing it moves to the start / the last sample. Pressing `ENTER + EDIT` also acts on the field that has the focus (it resets it), so use it with the graph focused |
 | `PLAY` (hold) | chord | Preview slice / sample; **release stops** |
 | bare arrows | chord | Field navigation (§2.1) |
@@ -787,14 +786,14 @@ Extends `FileListView` (see §2.3) with its own buttons:
 | Combination | Type | Action |
 |-------------|------|--------|
 | `EDIT + LEFT` | chord | Navigate to parent directory (`parentPath`) |
-| `PLAY + ALT` | chord | **Import** selected sample (SD list); in the pool list **Load**: the sample is handed to the instrument without copying (only when opened from the instrument view) |
+| `PLAY + ALT` | chord | **Import** selected sample (SD list); in the pool list **Load**: the sample is handed to the instrument without copying (only when opened from the instrument view or the rompler edit view) |
 | `PLAY` alone | chord | Preview selected sample (hold to stream; **release stops**) |
 | `NAV` double tap | tap | Switch source: SD card sample library ↔ project sample pool; the title shows `Import Sample (SD)` or `Import Sample (Pool)` |
 | `ENTER` | chord | Released on a file: runs the selected bottom tab (`OnTabAction`); released on a directory: opens it. Same as the other file lists (`FileListView`) |
 | `LEFT / RIGHT` | chord | Change selected bottom tab; stops at the first and last tab (no wrap) |
 | `EDIT` alone | tap | Nothing; the actions are on the bottom tabs |
 
-The bottom tabs are the action tabs of `FileListView` (`SetActionTabs`, selection by `allowTabSelection`), drawn like `SelectProjectView`. They are `Import` / `Edit` in the SD list and `Load` / `Edit` / `Remove` in the pool list (`Load` only when opened from the instrument view). `Load` assigns the pool sample to the instrument like `Import` does, without copying a file.
+The bottom tabs are the action tabs of `FileListView` (`SetActionTabs`, selection by `allowTabSelection`), drawn like `SelectProjectView`. They are `Import` / `Edit` in the SD list and `Load` / `Edit` / `Remove` in the pool list (`Load` only when opened from the instrument view or the rompler edit view, otherwise `Edit` / `Remove` only). `Load` assigns the pool sample to the instrument like `Import` does, without copying a file.
 | `ENTER` held | chord | Enter is consumed (prevents dir-enter on release while held) |
 
 
@@ -809,7 +808,12 @@ presets (GM) can't be cloned.
 
 | Combination | Type | Action |
 |-------------|------|--------|
-| `ALT` held, then `ENTER` | chord | **Clone** the active slot (`onClone`). Says "Read only" on a read-only preset and "Nothing to clone" when the active slot or all other slots are empty. Otherwise the clone modal (`ModalDialogs/RomplerCloneModal.cpp`) opens |
+| `ALT` held, then `ENTER` | chord | **Clone** the active slot (`onClone`). Says "Read only" on a read-only preset and "Nothing to clone" when the active slot is empty. Otherwise the clone modal (`ModalDialogs/RomplerCloneModal.cpp`) opens |
+| `EDIT + UP / DOWN` | chord | Zoom the waveform in / out (`adjustZoom`) |
+| `PLAY` (hold) | chord | Preview the active slot; **release stops** |
+| `LEFT / RIGHT` (slot row focused) | chord | Pick the active slot (`slotField_`) |
+| `NAV + LEFT` | chord | Navigate → **Instrument view** (`vtCollapse`) |
+| `NAV + RIGHT` | chord | Navigate → **Sample editor** with the sample of the active slot; when the slot has no pool sample but is a GM sample (or the instrument is read-only) a box says the GM samples can't be edited; otherwise nothing |
 
 The clone modal picks the target slots and the fields to copy: **Root**, **Finetune**, **Settings** (the sample, loop mode, offset and loop start / end), **Attack**, **Decay**, **Sustain**, **Release** and **Volume**. **Copy** writes the checked fields of the active slot into the target slots (`applyClone`); **Cancel** changes nothing. The range (**Top** / **Bottom**) is never copied. Empty slots can be targets too (they are drawn dimmed). While `ALT` is held the legend is shown (the spot of the map stays empty). `ALT + ENTER` on an empty slot only shows a toast.
 
@@ -832,7 +836,7 @@ The clone modal picks the target slots and the fields to copy: **Root**, **Finet
 
 | Combination | Type | Action |
 |-------------|------|--------|
-| *any button* | any | Navigate → **Song view** & begin |
+| *any button* | any | Navigate → **Song view** & begin (ignored while a project load is in progress) |
 
 ---
 
@@ -842,9 +846,9 @@ The clone modal picks the target slots and the fields to copy: **Root**, **Finet
 
 | Combination | Type | Action |
 |-------------|------|--------|
-| `LEFT` | any held buttons ignored | Select previous button |
-| `RIGHT` | any held buttons ignored | Select next button |
-| `ENTER` | any held buttons ignored | Activate / confirm the selected button |
+| `LEFT` | any held buttons ignored | Move the selection one button to the right (the index goes up) |
+| `RIGHT` | any held buttons ignored | Move the selection one button to the left (the index goes down) |
+| `ENTER` | press arms, release confirms; any held buttons ignored | Press shows the button pressed, **release** activates / confirms the selected button |
 
 ### 7.2 `TextInputModal` (`ModalDialogs/TextInputModal.cpp`)
 
@@ -858,13 +862,14 @@ The clone modal picks the target slots and the fields to copy: **Root**, **Finet
 | `UP / DOWN / LEFT / RIGHT` | chord | Move the character-grid cursor |
 
 > On-screen hint shows exactly: `PLAY=OK`, `ENTER=Use`, `EDIT=lower/UPPER`,
-> `NAV+←=Abort`, `ALT+ENTER=Backspace`.
+> `NAV+←=Abort`, `ALT+ENTER=Backspace`. A sixth line, `ALT+EDIT=Clear`, is drawn too, but no handler for `ALT + EDIT` exists yet (the button does nothing).
 
 ### 7.3 `CommandView` (`ModalDialogs/CommandView.cpp`) — command picker
 
 | Combination | Type | Action |
 |-------------|------|--------|
 | `UP / DOWN / LEFT / RIGHT` | any held buttons ignored | Move the command-selection grid (picker opens while `ENTER` is held) |
+| `EDIT` (press) | any held buttons ignored | Clear: closes the picker with no command (`InstrumentCommandNone`) |
 | *release the last held key* (`mask == 0` after release) | release | Confirm the highlighted command (`EndModal`) |
 
 > A tap-and-release (no other key) closes the picker with the focused command.
@@ -874,8 +879,8 @@ The clone modal picks the target slots and the fields to copy: **Root**, **Finet
 | Combination | Type | Action |
 |-------------|------|--------|
 | **Hold `ALT + PLAY + EDIT` for ~2 s** | hold (`DELETE_HOLDmask_ = BM_ALT\|BM_PLAY\|BM_EDIT`) | **Confirm & delete** the project, shown via a progress bar; hold must be kept for `DELETE_HOLD_DURATION_MS = 2000` ms |
-| `ENTER` | chord | **Cancel** delete |
-| *any other button* | chord | Aborts the hold (resets `holdingCombo_`, progress) |
+| `ENTER` | release | **Cancel** delete (press arms, release cancels) |
+| *letting go of one of the three* | release | Resets the hold (`holdingCombo_`, progress). Other buttons pressed meanwhile do not reset it |
 
 ### 7.5 `ProgressModal` (`ModalDialogs/ProgressModal.cpp`) — `RenderProgressModal`, `SampleEditProgressModal`
 
@@ -885,7 +890,7 @@ chunk at a time and closes itself when it is done.
 
 | Combination | Type | Action |
 |-------------|------|--------|
-| `ENTER` | chord | **Render:** close modal (stops the player if it is still running). **Sample edit:** cancel the edit, only while the file is untouched (Trim: before it starts, Peak Normalize: while it looks for the peak, copying the sample beforehand: always); after that the button is gone and `ENTER` does nothing until the edit is done |
+| `ENTER` | release | **Render:** close modal (stops the player if it is still running). **Sample edit:** cancel the edit, only while the file is untouched (Trim: before it starts, Peak Normalize: while it looks for the peak, copying the sample beforehand: always); after that the button is gone and `ENTER` does nothing until the edit is done |
 
 ### 7.6 `WizardModal` / `GeneratorWizardModal` (`ModalDialogs/WizardModal.cpp`,
 `ModalDialogs/GeneratorWizardModal.cpp`)
@@ -901,12 +906,20 @@ chunk at a time and closes itself when it is done.
 | `LEFT / RIGHT` (on button row) | chord | Switch between the two bottom buttons (`BTN_LEFT` ⇄ `BTN_RIGHT`) |
 | `ENTER` release | release | Activate the current row / button (`activate()`) — skipped if ENTER was only used as edit modifier |
 
+### 7.7 `RomplerCloneModal` (`ModalDialogs/RomplerCloneModal.cpp`) — opened by `ALT + ENTER` in the rompler edit view (§5.4)
+
+| Combination | Type | Action |
+|-------------|------|--------|
+| `NAV + LEFT` | chord | **Cancel** (closes, nothing is copied) |
+| `LEFT / RIGHT / UP / DOWN` | chord | Move the focus between the cells (slots, fields, Cancel / Copy) |
+| `ENTER` | release | Activate the focused cell (press arms, release acts): a slot toggles as a copy target (empty slots too), a field toggles its checkbox, Cancel closes, Copy copies the checked fields (only when it can copy) |
+
 ---
 
 ## 8. Appendix
 
-- **View-mode semantics** (`ViewMode` in `View.h`): `VM_NEW`, `VM_CLONE` and
-  `VM_SELECTION` arm an action for the *next* press.
+- **View-mode semantics** (`ViewMode` in `View.h`): `VM_NEW` and `VM_CLONE`
+  arm an action for the *next* press; `VM_SELECTION` lasts until the selection is copied, cut or ended.
 - **Mute and solo** (`UIController::BeginMute` / `BeginSolo` / `OnButtonUp`, the
   same in the song, chain, phrase and mixer view): `EDIT + NAV` toggles the mute of the
   channel (the selected channels in the song view), `ENTER + NAV` solos it. Both
@@ -922,10 +935,10 @@ chunk at a time and closes itself when it is done.
 - **Key repeat**: held directions are re-sent as `ButtonDown(direction, mask)`,
   so `UP` held with `ENTER` keeps adjusting a value, but holding `RIGHT` and
   tapping `UP` does nothing.
-- **Navigation convention**: `NAV + direction` always jumps to a sibling view;
+- **Navigation convention**: where a view defines `NAV + direction` it jumps to a sibling view (many views ignore it);
   `NAV + PLAY` starts playback with retrig; `PLAY` alone starts without retrig.
 - **Field views** additionally inherit `FieldView` (§2.1): `ENTER+arrow` edits a
-  value, `ENTER+EDIT` resets it, `EDIT` alone opens the edit context.
+  value, `ENTER+EDIT` resets it, `EDIT` alone fires the focused field's `OnEditClick()` on release.
 - **Import list views** inherit `FileListView` (§2.3): `EDIT+UP/DOWN` page,
   `ENTER` enter, `NAV+LEFT` back.
 
