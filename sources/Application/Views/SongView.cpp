@@ -1264,16 +1264,17 @@ ContextLegend SongView::currentContextLegend() const {
   if (loopState_ == lsSelecting) {
     return ContextLegend::SongLoop;
   }
-  // a single button that is down (not an arrow): the chords that can follow
+  // a single button that is down (not an arrow): the chords that can follow. The flow track holds tables, not chains
+  const bool flow = viewData_->songFlow_;
   switch (chordHintButtons()) {
     case BM_ALT:
       return ContextLegend::SongChordsAlt;
     case BM_NAV:
-      return ContextLegend::SongChordsNav;
+      return flow ? ContextLegend::SongFlowChordsNav : ContextLegend::SongChordsNav;
     case BM_EDIT:
       return ContextLegend::SongChordsEdit;
     case BM_ENTER:
-      return ContextLegend::SongChordsEnter;
+      return flow ? ContextLegend::SongFlowChordsEnter : ContextLegend::SongChordsEnter;
     default:
       break;
   }

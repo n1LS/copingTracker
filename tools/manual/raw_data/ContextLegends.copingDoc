@@ -313,6 +313,36 @@ F 7         F  7           8
 8           F  7           8  
 0                             
             ô  Chain -10   ∞∞∞
+0                             
+4                          8  
+SongFlowChordsNav             
+F 7         F  C        9  8  
+0                             
+ù Unmute *  ò  Workspace   ∞∞∞
+F 7         F  C      9    8  
+0                             
+õ Stop      ó  Table       ∞∞∞
+F 7         F  C    9      8  
+0                             
+ü Mute      ô  Mixer       ∞∞∞
+F 7         F  7           8  
+0                             
+ú Solo      ö  Toggle Loop ∞∞∞
+0                          8  
+4                          8  
+SongFlowChordsEnter           
+F 7         F  7           8  
+0                             
+ü Cut       ó  Table +1    ∞∞∞
+8           F  7           8  
+0                             
+            ö  Table -1    ∞∞∞
+8           F  7           8  
+0                             
+            ò  Table +10   ∞∞∞
+8           F  7           8  
+0                             
+            ô  Table -10   ∞∞∞
 0                          8  
 4                          8  
 ChainChordsAlt                
