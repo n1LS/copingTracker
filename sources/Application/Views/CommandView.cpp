@@ -44,9 +44,9 @@ bool CommandView::supported(Token command) const {
 
 void CommandView::DrawView() {
   int top = 2;
-  DrawWindow(1, top, 30, 19, "Command Selector");
+  DrawWindow(1, top, 30, 20, "Command Selector");
 
-  DrawFilledBorder(2, top + 3, 28, 9, Theme::Dialog::Panel::sub, true);
+  DrawFilledBorder(2, top + 3, 28, 10, Theme::Dialog::Panel::sub, true);
 
   for (int cmd = 0; cmd < CommandList::CommandCount; cmd++) {
     bool active = cmd == index_;
@@ -68,8 +68,8 @@ void CommandView::DrawView() {
     DrawString(x, y, command.c_str());
   }
 
-  DrawFilledBorder(2, top + 12, 28, 6, Theme::Dialog::Panel::bg, true);
-  drawCommandLegend(3, top + 13, CommandList::AllCommands[index_], context_);
+  DrawFilledBorder(2, top + 13, 28, 6, Theme::Dialog::Panel::bg, true);
+  drawCommandLegend(3, top + 14, CommandList::AllCommands[index_], context_);
 }
 
 void CommandView::ProcessSelection(ButtonMask mask) {
