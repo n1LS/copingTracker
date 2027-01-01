@@ -162,15 +162,16 @@ void MessageBox::OnFocus() {
 
 void MessageBox::ButtonDown(ButtonMask newButton, ButtonMask mask) {
   // Dialogs are usually opened mid-chord, so other held buttons are ignored here
+  // buttons are drawn left to right by index, so LEFT goes to the lower index and RIGHT to the higher one
   if (newButton == BM_LEFT) {
-    selected_ = (selected_ + 1);
-    if (selected_ >= buttonCount_) {
-      selected_ = 0;
-    }
-  } else if (newButton == BM_RIGHT) {
     selected_ = (selected_ - 1);
     if (selected_ < 0) {
       selected_ = buttonCount_ - 1;
+    }
+  } else if (newButton == BM_RIGHT) {
+    selected_ = (selected_ + 1);
+    if (selected_ >= buttonCount_) {
+      selected_ = 0;
     }
   } else if (newButton == BM_ENTER) {
     // the choice is confirmed on release (see ButtonUp)

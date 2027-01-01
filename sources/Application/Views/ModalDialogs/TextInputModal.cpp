@@ -287,6 +287,14 @@ void TextInputModal::ButtonDown(ButtonMask newButton, ButtonMask mask) {
     return;
   }
 
+  if (IsPair(newButton, mask, BM_EDIT, BM_ALT)) {
+    // ALT + EDIT clears the whole value
+    value_.clear();
+    cursor_ = 0;
+    isDirty_ = true;
+    return;
+  }
+
   if (IsChord(newButton, mask, BM_EDIT)) {
     upperCase_ = !upperCase_;
     isDirty_ = true;

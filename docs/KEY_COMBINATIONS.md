@@ -754,7 +754,6 @@ the cap of a button is left of it. Applying an operation shows a progress dialog
 | `EDIT + ENTER + LEFT / RIGHT` | chord | Move the current marker to the next **zero crossing** to the left / right (the left channel, read from the file, see §5.2 for what a zero crossing is). Without another zero crossing it moves to the start / the last sample. It does not pass the other marker |
 | `EDIT + UP` | chord | Zoom in (`adjustZoom(+1)`), down to one sample per pixel (the last zoom level, always reachable; a sample with fewer samples than pixels does not zoom, every sample is wider than a pixel already) |
 | `EDIT + DOWN` | chord | Zoom out (`adjustZoom(-1)`) |
-| `ENTER + EDIT` | chord | On the Marker field: it selects Start again (the markers stay where they are). On the other fields (the operation and file buttons) nothing happens |
 | `PLAY` (hold) | chord | Start sample playback / streaming; **release stops** |
 | bare arrows | chord | Field navigation (§2.1) |
 
@@ -846,8 +845,8 @@ The clone modal picks the target slots and the fields to copy: **Root**, **Finet
 
 | Combination | Type | Action |
 |-------------|------|--------|
-| `LEFT` | any held buttons ignored | Move the selection one button to the right (the index goes up) |
-| `RIGHT` | any held buttons ignored | Move the selection one button to the left (the index goes down) |
+| `LEFT` | any held buttons ignored | Move the selection one button to the left (the index goes down) |
+| `RIGHT` | any held buttons ignored | Move the selection one button to the right (the index goes up) |
 | `ENTER` | press arms, release confirms; any held buttons ignored | Press shows the button pressed, **release** activates / confirms the selected button |
 
 ### 7.2 `TextInputModal` (`ModalDialogs/TextInputModal.cpp`)
@@ -859,10 +858,11 @@ The clone modal picks the target slots and the fields to copy: **Root**, **Finet
 | `NAV + LEFT` | chord | **Abort** (close without accepting) |
 | `PLAY` | chord | **Accept** the text (close) |
 | `EDIT` | chord | Toggle uppercase ⇄ lowercase (next typed chars) |
+| `ALT + EDIT` | chord, either order | Clear the whole value (EDIT pressed first still toggles the case) |
 | `UP / DOWN / LEFT / RIGHT` | chord | Move the character-grid cursor |
 
 > On-screen hint shows exactly: `PLAY=OK`, `ENTER=Use`, `EDIT=lower/UPPER`,
-> `NAV+←=Abort`, `ALT+ENTER=Backspace`. A sixth line, `ALT+EDIT=Clear`, is drawn too, but no handler for `ALT + EDIT` exists yet (the button does nothing).
+> `NAV+←=Abort`, `ALT+ENTER=Backspace`, `ALT+EDIT=Clear`.
 
 ### 7.3 `CommandView` (`ModalDialogs/CommandView.cpp`) — command picker
 
