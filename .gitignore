@@ -36,6 +36,8 @@ tools/*_test
 *.generated.*
 build-debug
 build-host
+build-web
+.venv
 build-xcode
 .env
 tools/ram_usage/__pycache__

@@ -152,7 +152,12 @@ uint32_t HostSystem::Millis() {
 }
 
 void HostSystem::Sleep(uint32_t millis) {
+#ifdef __EMSCRIPTEN__
+  // single threaded: nothing else runs while this thread waits, so there is nothing to wait for
+  (void)millis;
+#else
   std::this_thread::sleep_for(std::chrono::milliseconds(millis));
+#endif
 }
 
 SysMutex *HostSystem::GetMutex() {

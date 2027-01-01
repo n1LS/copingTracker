@@ -21,6 +21,9 @@
 #include <algorithm>
 #include <cstring>
 #include <iostream>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 static GUIEventPadButtonType eventMappingHost[11] = {
     EPBT_LEFT,   // Left
@@ -270,98 +273,138 @@ static HostGUIWindowImp *s_window_imp = nullptr;
 class HostEventManager : public EventManager {
 public:
   virtual int MainLoop() override;
+  // one frame of the main loop, false when the loop is to be left with result
+  bool Step(int &result);
   virtual void SetVirtualButtonMask(ButtonMask buttonMask, bool pressed) override;
 
 private:
+  static constexpr int FRAME_MS = 33;
+
+  unsigned long tick_ = 0;
+  bool initialized_ = false;
   ButtonMask previous_mask_ = BM_EMPTY;
   unsigned long last_key_time_ = 0;
   bool is_repeating_ = false;
+  // buttons held on screen (the button pad of the web build), merged with the keyboard
+  ButtonMask virtual_mask_ = BM_EMPTY;
   static constexpr unsigned long KEY_DELAY = 500;
   static constexpr unsigned long KEY_REPEAT = 25;
 };
 
-int HostEventManager::MainLoop() {
-  unsigned long tick = 0;
+bool HostEventManager::Step(int &result) {
   AppWindow *app_window = AppWindow::GetInstance();
-  if (!app_window)
+  if (!app_window) {
+    result = 1;
+    return false;
+  }
+
+  tick_++;
+
+  SDL_Event event;
+  while (SDL_PollEvent(&event)) {
+    if (event.type == SDL_QUIT) {
+      result = 0;
+      return false;
+    }
+  }
+
+  if (MidiService *midi = MidiService::GetInstance()) {
+    midi->Poll();
+  }
+
+  ButtonMask new_mask = static_cast<ButtonMask>(scanKeys() | virtual_mask_);
+
+  unsigned long now = tick_ * FRAME_MS;
+
+  // A change event only reports the buttons that changed, so a held
+  // direction is not re-sent when another button is pressed or released.
+  // Repeat ticks (no change) re-send the held directions.
+  ButtonMask send_mask =
+      static_cast<ButtonMask>((new_mask != previous_mask_) ? (new_mask ^ previous_mask_) : (new_mask & BM_DIRECTIONAL));
+  bool newly_pressed = (new_mask & ~previous_mask_) != 0;
+
+  bool got_event = false;
+
+  if (new_mask == previous_mask_) {
+    if (is_repeating_ && (now - last_key_time_) > KEY_REPEAT) {
+      got_event = (send_mask != 0);
+    }
+    if (!is_repeating_ && (now - last_key_time_) > KEY_DELAY) {
+      got_event = (send_mask != 0);
+      if (got_event)
+        is_repeating_ = true;
+    }
+  } else {
+    got_event = (send_mask != 0);
+    // a release alone must not interrupt the repeat of a still held direction
+    if (got_event && newly_pressed)
+      is_repeating_ = false;
+  }
+
+  if (got_event && initialized_) {
+    last_key_time_ = now;
+    s_window_imp->ProcessButtonChange(send_mask, new_mask);
+    previous_mask_ = new_mask;
+  }
+
+  if (tick_ > 5) {
+    initialized_ = true;
+  }
+
+  if (initialized_) {
+    try {
+      app_window->ClockTick();
+      app_window->Flush();
+    } catch (const std::exception &e) {
+      std::cerr << "Exception in MainLoop: " << e.what() << std::endl;
+      result = 1;
+      return false;
+    } catch (...) {
+      std::cerr << "Unknown exception in MainLoop" << std::endl;
+      result = 1;
+      return false;
+    }
+  }
+
+  return true;
+}
+
+int HostEventManager::MainLoop() {
+  if (!AppWindow::GetInstance())
     return 1;
 
-  static bool initialized = false;
-
-  while (true) {
-    tick++;
-
-    SDL_Event event;
-    while (SDL_PollEvent(&event)) {
-      if (event.type == SDL_QUIT) {
-        return 0;
-      }
-    }
-
-    if (MidiService *midi = MidiService::GetInstance()) {
-      midi->Poll();
-    }
-
-    ButtonMask new_mask = scanKeys();
-
-    unsigned long now = tick * 33;
-
-    // A change event only reports the buttons that changed, so a held
-    // direction is not re-sent when another button is pressed or released.
-    // Repeat ticks (no change) re-send the held directions.
-    ButtonMask send_mask = static_cast<ButtonMask>((new_mask != previous_mask_) ? (new_mask ^ previous_mask_)
-                                                                                : (new_mask & BM_DIRECTIONAL));
-    bool newly_pressed = (new_mask & ~previous_mask_) != 0;
-
-    bool got_event = false;
-
-    if (new_mask == previous_mask_) {
-      if (is_repeating_ && (now - last_key_time_) > KEY_REPEAT) {
-        got_event = (send_mask != 0);
-      }
-      if (!is_repeating_ && (now - last_key_time_) > KEY_DELAY) {
-        got_event = (send_mask != 0);
-        if (got_event)
-          is_repeating_ = true;
-      }
-    } else {
-      got_event = (send_mask != 0);
-      // a release alone must not interrupt the repeat of a still held direction
-      if (got_event && newly_pressed)
-        is_repeating_ = false;
-    }
-
-    if (got_event && initialized) {
-      last_key_time_ = now;
-      s_window_imp->ProcessButtonChange(send_mask, new_mask);
-      previous_mask_ = new_mask;
-    }
-
-    if (tick > 5) {
-      initialized = true;
-    }
-
-    if (initialized) {
-      try {
-        app_window->ClockTick();
-        app_window->Flush();
-      } catch (const std::exception &e) {
-        std::cerr << "Exception in MainLoop: " << e.what() << std::endl;
-        return 1;
-      } catch (...) {
-        std::cerr << "Unknown exception in MainLoop" << std::endl;
-        return 1;
-      }
-    }
-
-    SDL_Delay(33);
+#ifdef __EMSCRIPTEN__
+  // the browser calls the frames, this does not return. A frame that fails ends the loop.
+  emscripten_set_main_loop_arg(
+      [](void *self) {
+        int result = 0;
+        if (!static_cast<HostEventManager *>(self)->Step(result)) {
+          emscripten_cancel_main_loop();
+        }
+      },
+      this, 1000 / FRAME_MS, 1);
+  return 0;
+#else
+  int result = 0;
+  while (Step(result)) {
+    SDL_Delay(FRAME_MS);
   }
+  return result;
+#endif
 }
 
 void HostEventManager::SetVirtualButtonMask(ButtonMask buttonMask, bool pressed) {
+  virtual_mask_ = static_cast<ButtonMask>(pressed ? (virtual_mask_ | buttonMask) : (virtual_mask_ & ~buttonMask));
 }
 
 static HostEventManager s_event_manager;
+
+#ifdef __EMSCRIPTEN__
+// called by the button pad of the web shell page (shell.html), mask is a ButtonMask
+extern "C" EMSCRIPTEN_KEEPALIVE void coping_virtual_button(int mask, int pressed) {
+  s_event_manager.SetVirtualButtonMask(static_cast<ButtonMask>(mask), pressed != 0);
+}
+#endif
 
 HostGUIFactory::HostGUIFactory() {
 }
