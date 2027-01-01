@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PROPS NORTH AUDIO - copingTRACKER</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    display: flex; flex-direction: column;
+    background: #101012; color: #c8c8cc;
+    font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  button {
+    font: inherit; color: inherit; background: #1d1d21; cursor: pointer;
+    border: 1px solid #34343a; border-radius: 4px; padding: 5px 12px;
+  }
+  button:hover:not(:disabled) { background: #29292f; }
+  button:disabled { opacity: .4; cursor: default; }
+  /* portrait: the view on top, the button pad below it: directions and ALT / NAV on the left, EDIT / ENTER / PLAY on the right */
+  main {
+    flex: 1; min-height: 0; position: relative;
+    display: grid; gap: 8px 4px;
+    /* room for the menu button in the top right corner */
+    padding: calc(52px + env(safe-area-inset-top)) env(safe-area-inset-right) calc(8px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas: "view view" "padl padr" "padm padm";
+  }
+  #view { grid-area: view; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  /* portrait: the largest button that still fits the width (two groups of three across, 4px gap between the columns)
+     and the height left after the rows of the pad, the gaps, and a display that keeps its full width at 4:3 */
+  .pad-group {
+    --pad-btn: min(
+      calc((100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)) / 6),
+      calc((100dvh - 88px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+            - 0.75 * (100vw - env(safe-area-inset-left) - env(safe-area-inset-right))) / 4)
+    );
+    display: grid; gap: 6px; justify-self: center; align-self: center;
+  }
+  #pad-left {
+    grid-area: padl;
+    grid-template-columns: repeat(3, var(--pad-btn)); grid-template-rows: repeat(3, var(--pad-btn));
+    grid-template-areas: ". up ." "left . right" ". down .";
+  }
+  #pad-right {
+    grid-area: padr;
+    grid-template-columns: repeat(2, calc(var(--pad-btn) * 1.3)); grid-template-rows: repeat(2, var(--pad-btn));
+    grid-template-areas: "edit enter" "play .";
+  }
+  /* portrait: ALT and NAV sit centered below the two groups; the copies in the side groups only show in landscape */
+  #pad-mid {
+    grid-area: padm;
+    grid-template-columns: repeat(2, calc(var(--pad-btn) * 1.3)); grid-template-rows: var(--pad-btn);
+    justify-self: center;
+  }
+  #pad-left .dup, #pad-right .dup { display: none; }
+  /* landscape: directions, ALT and NAV left of the view, EDIT / ENTER / PLAY, ALT and NAV right of it */
+  @media (orientation: landscape) {
+    .pad-group { --pad-btn: clamp(50px, 11vmin, 68px); }
+    main {
+      gap: 0 8px;
+      padding: calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-rows: minmax(0, 1fr);
+      grid-template-areas: "padl view padr";
+    }
+    #pad-mid { display: none; }
+    #pad-left, #pad-right { align-self: center; }
+    #pad-left {
+      grid-template-rows: repeat(4, var(--pad-btn));
+      grid-template-areas: ". up ." "left . right" ". down ." "alt nav .";
+    }
+    #pad-right {
+      grid-template-rows: repeat(3, var(--pad-btn));
+      grid-template-areas: "edit enter" "play ." "alt nav";
+    }
+    #pad-left .dup, #pad-right .dup { display: flex; }
+  }
+  .pad-btn {
+    padding: 0; font-size: 11px; letter-spacing: .05em; border-radius: 8px;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  .pad-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; line-height: 1;
+  }
+  .pad-btn kbd {
+    font: inherit; font-size: 9px; padding: 2px 5px; border: 1px solid currentColor; border-radius: 4px; opacity: .7;
+  }
+  .pad-btn.held { background: #3a3a42; border-color: #8a8a92; color: #fff; }
+  canvas {
+    display: block; background: #000; outline: none;
+    image-rendering: crisp-edges; image-rendering: pixelated;
+  }
+  /* status messages float over the page and fade out, so they take no room from the display */
+  #status {
+    position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); transform: translateX(-50%);
+    max-width: calc(100% - 32px); padding: 6px 12px; border-radius: 6px; z-index: 2; pointer-events: none;
+    background: rgba(29, 29, 33, .92); border: 1px solid #34343a; color: #c8c8cc; text-align: center;
+    transition: opacity .3s;
+  }
+  #status.hidden { opacity: 0; }
+  #status.error { color: #e07070; border-color: #6a3434; }
+  /* the load / save actions sit in a menu that opens from a button in the pad area */
+  #menu { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); z-index: 3; }
+  #menu-btn { width: 44px; height: 44px; padding: 0; font-size: 20px; border-radius: 8px; }
+  #menu-list {
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: 3;
+    display: flex; flex-direction: column; gap: 4px; padding: 6px; min-width: 230px;
+    background: #17171a; border: 1px solid #34343a; border-radius: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, .5);
+  }
+  #menu-list[hidden] { display: none; }
+  #menu-list button { text-align: left; padding: 9px 12px; border: 0; background: none; }
+  #menu-list button:hover:not(:disabled) { background: #29292f; }
+  #overlay {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(16, 16, 18, .85); cursor: pointer; z-index: 1; font-size: 15px; padding: 16px;
+  }
+  .overlay-card { width: 100%; max-width: 520px; line-height: 1.5; }
+  .overlay-card p { margin: 0 0 12px; }
+  .overlay-card a { color: #8fd3ff; }
+  #overlay[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main id="stage">
+  <div id="view">
+    <canvas id="canvas" width="640" height="480" tabindex="0"></canvas>
+  </div>
+  <div class="pad-group" id="pad-left">
+    <button type="button" class="pad-btn" data-button="up" style="grid-area: up" aria-label="Up"><span class="lbl">UP</span><kbd>&#8593;</kbd></button>
+    <button type="button" class="pad-btn" data-button="left" style="grid-area: left" aria-label="Left"><span class="lbl">LEFT</span><kbd>&#8592;</kbd></button>
+    <button type="button" class="pad-btn" data-button="right" style="grid-area: right" aria-label="Right"><span class="lbl">RIGHT</span><kbd>&#8594;</kbd></button>
+    <button type="button" class="pad-btn" data-button="down" style="grid-area: down" aria-label="Down"><span class="lbl">DOWN</span><kbd>&#8595;</kbd></button>
+    <button type="button" class="pad-btn dup" data-button="alt" style="grid-area: alt"><span class="lbl">ALT</span><kbd>A</kbd></button>
+    <button type="button" class="pad-btn dup" data-button="nav" style="grid-area: nav"><span class="lbl">NAV</span><kbd>S</kbd></button>
+  </div>
+  <div class="pad-group" id="pad-right">
+    <button type="button" class="pad-btn" data-button="edit" style="grid-area: edit"><span class="lbl">EDIT</span><kbd>E</kbd></button>
+    <button type="button" class="pad-btn" data-button="enter" style="grid-area: enter"><span class="lbl">ENTER</span><kbd>D</kbd></button>
+    <button type="button" class="pad-btn" data-button="play" style="grid-area: play"><span class="lbl">PLAY</span><kbd>Space</kbd></button>
+    <button type="button" class="pad-btn dup" data-button="alt" style="grid-area: alt"><span class="lbl">ALT</span><kbd>A</kbd></button>
+    <button type="button" class="pad-btn dup" data-button="nav" style="grid-area: nav"><span class="lbl">NAV</span><kbd>S</kbd></button>
+  </div>
+  <div class="pad-group" id="pad-mid">
+    <button type="button" class="pad-btn" data-button="alt" style="grid-area: auto"><span class="lbl">ALT</span><kbd>A</kbd></button>
+    <button type="button" class="pad-btn" data-button="nav" style="grid-area: auto"><span class="lbl">NAV</span><kbd>S</kbd></button>
+  </div>
+</main>
+<div id="menu">
+  <button type="button" id="menu-btn" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#9776;</button>
+  <div id="menu-list" role="menu" hidden>
+    <button type="button" role="menuitem" id="import-samples" disabled>Import samples</button>
+    <button type="button" role="menuitem" id="import-zip" disabled>Import project / backup (.zip)</button>
+    <button type="button" role="menuitem" id="export-zip" disabled>Export all (.zip)</button>
+    <button type="button" role="menuitem" id="save-now" disabled>Save now</button>
+  </div>
+  <input type="file" id="samples-input" accept=".wav,audio/wav,audio/x-wav" multiple hidden>
+  <input type="file" id="zip-input" accept=".zip,application/zip" hidden>
+</div>
+<div id="status" role="status">Loading...</div>
+<div id="overlay">
+  <div class="overlay-card">
+    <p>Welcome to the experimental side of copingTRACKER!</p>
+    <p>This version is still largely untested, so expect bugs, glitches and the occasional surprise. It's here for testing and evaluation, so if you find something broken, let us know on our <a href="https://props-north.com/discord" target="_blank" rel="noopener">Discord</a>!</p>
+    <p><strong>Click, tap or press any key to continue.</strong></p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
+<script>
+  var SAMPLES_DIR = '/home/web_user/copingTracker/samples';
+
+  var canvas = document.getElementById('canvas');
+  var view = document.getElementById('view');
+  var statusLine = document.getElementById('status');
+  var overlay = document.getElementById('overlay');
+
+  // Errors and progress ("...") stay until replaced, other messages fade out after a few seconds.
+  var statusTimer = null;
+  function showStatus(text, isError) {
+    clearTimeout(statusTimer);
+    statusLine.textContent = text;
+    statusLine.className = isError ? 'error' : (text ? '' : 'hidden');
+    if (text && !isError && !/\.\.\.(\s*\(.*\))?$/.test(text)) {
+      statusTimer = setTimeout(function () { statusLine.className = 'hidden'; }, 3000);
+    }
+  }
+
+  // Largest 4:3 size (320x240 tracker pixels) that fits the view, rounded down to whole device pixels. Not limited to
+  // whole multiples of the tracker pixels, so the display uses all of the width (or height) it has. Registered
+  // before SDL's own resize handler, which picks up the CSS size set here.
+  function fitCanvas() {
+    var dpr = window.devicePixelRatio || 1;
+    var fit = Math.max(Math.min(view.clientWidth / 320, view.clientHeight / 240), 0.1);
+    canvas.style.width = (Math.floor(320 * fit * dpr) / dpr) + 'px';
+    canvas.style.height = (Math.floor(240 * fit * dpr) / dpr) + 'px';
+  }
+  window.addEventListener('resize', fitCanvas);
+  if (window.ResizeObserver) new ResizeObserver(fitCanvas).observe(view);
+  fitCanvas();
+
+  function focusCanvas() {
+    canvas.focus({ preventScroll: true });
+  }
+  canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  canvas.addEventListener('mousedown', focusCanvas);
+  canvas.addEventListener('click', focusCanvas);
+
+  // browsers only start audio after a user gesture
+  function dismissOverlay(e) {
+    if (overlay.hidden) return;
+    if (e.type === 'keydown') {
+      // the key is not meant for the tracker
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    overlay.hidden = true;
+    window.removeEventListener('keydown', dismissOverlay, true);
+    var audio = window.Module && Module.SDL2 && Module.SDL2.audioContext;
+    if (audio && audio.state === 'suspended') audio.resume();
+    focusCanvas();
+  }
+  overlay.addEventListener('click', dismissOverlay);
+  // the Discord link opens in a new tab and keeps the welcome text up
+  overlay.querySelector('a').addEventListener('click', function (e) { e.stopPropagation(); });
+  window.addEventListener('keydown', dismissOverlay, true);
+
+  var Module = {
+    canvas: canvas,
+    print: function (text) { console.log(text); },
+    printErr: function (text) { console.error(text); },
+    setStatus: function (text) {
+      if (Module.copingFailed) return;
+      showStatus(text || '');
+    },
+    totalDependencies: 0,
+    monitorRunDependencies: function (left) {
+      this.totalDependencies = Math.max(this.totalDependencies, left);
+      Module.setStatus(left
+        ? 'Preparing... (' + (this.totalDependencies - left) + '/' + this.totalDependencies + ')'
+        : 'Starting...');
+    },
+    onRuntimeInitialized: function () {
+      if (Module.copingPersistenceError) {
+        Module.copingFailed = true;
+        showStatus('Browser storage unavailable, changes will be lost: ' + Module.copingPersistenceError, true);
+      } else {
+        showStatus('');
+      }
+      document.querySelectorAll('#menu-list button').forEach(function (button) {
+        button.disabled = button.id === 'save-now' && !!Module.copingPersistenceError;
+      });
+    },
+    onAbort: function (what) {
+      Module.copingFailed = true;
+      overlay.hidden = true;
+      showStatus('copingTracker stopped: ' + what, true);
+    }
+  };
+
+  window.addEventListener('error', function (e) {
+    showStatus('Error: ' + e.message, true);
+  });
+  canvas.addEventListener('webglcontextlost', function (e) {
+    e.preventDefault();
+    showStatus('Graphics context lost, please reload the page', true);
+  });
+
+  // SDL listens for keys on the window, keep the ones used in the menu away from it
+  var menu = document.getElementById('menu');
+  var menuButton = document.getElementById('menu-btn');
+  var menuList = document.getElementById('menu-list');
+  ['keydown', 'keypress'].forEach(function (type) {
+    menu.addEventListener(type, function (e) {
+      e.stopPropagation();
+      if (type === 'keydown' && e.key === 'Escape') closeMenu();
+    });
+  });
+
+  function closeMenu() {
+    if (menuList.hidden) return;
+    menuList.hidden = true;
+    menuButton.setAttribute('aria-expanded', 'false');
+    focusCanvas();
+  }
+  menuButton.addEventListener('click', function () {
+    if (!menuList.hidden) return closeMenu();
+    menuList.hidden = false;
+    menuButton.setAttribute('aria-expanded', 'true');
+    var first = menuList.querySelector('button:not(:disabled)');
+    if (first) first.focus();
+  });
+  // a press anywhere outside the menu closes it
+  document.addEventListener('pointerdown', function (e) {
+    if (!menu.contains(e.target)) closeMenu();
+  }, true);
+
+  // Button pad: each button holds its bit of the tracker's ButtonMask (Foundation/Types/ButtonTypes.h) while it is
+  // pressed. Pointer events, so several fingers can hold buttons at once (e.g. ALT plus a direction). ALT and NAV are
+  // on the pad twice, so a mask stays held while any button with that mask is pressed.
+  var PAD_MASKS = { left: 1, down: 2, right: 4, up: 8, alt: 16, edit: 32, enter: 64, nav: 128, play: 256 };
+  var holdCount = {};
+  function padHold(mask, pressed) {
+    holdCount[mask] = Math.max(0, (holdCount[mask] || 0) + (pressed ? 1 : -1));
+    if ((pressed && holdCount[mask] === 1) || (!pressed && holdCount[mask] === 0)) {
+      if (Module._coping_virtual_button) Module._coping_virtual_button(mask, pressed ? 1 : 0);
+    }
+  }
+  var padReleases = [];
+  document.querySelectorAll('.pad-btn').forEach(function (button) {
+    var mask = PAD_MASKS[button.dataset.button];
+    var held = false;
+    function set(pressed) {
+      if (held === pressed) return;
+      held = pressed;
+      button.classList.toggle('held', pressed);
+      padHold(mask, pressed);
+    }
+    button.addEventListener('pointerdown', function (e) {
+      // keeps the focus (and so the keyboard) on the canvas
+      e.preventDefault();
+      button.setPointerCapture(e.pointerId);
+      set(true);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (type) {
+      button.addEventListener(type, function () { set(false); });
+    });
+    button.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    padReleases.push(function () { set(false); });
+  });
+  // nothing stays held when the page loses the focus in the middle of a press
+  window.addEventListener('blur', function () { padReleases.forEach(function (release) { release(); }); });
+
+  function onButton(id, action) {
+    var button = document.getElementById(id);
+    button.addEventListener('click', function () {
+      closeMenu();
+      focusCanvas();
+      action(button);
+    });
+  }
+
+  function reportError(what) {
+    return function (error) {
+      showStatus(what + ' failed: ' + ((error && error.message) || error), true);
+    };
+  }
+
+  function onFiles(buttonId, inputId, action) {
+    var input = document.getElementById(inputId);
+    onButton(buttonId, function () { input.click(); });
+    input.addEventListener('change', function () {
+      var files = Array.from(input.files);
+      input.value = '';
+      focusCanvas();
+      if (files.length) action(files);
+    });
+    input.addEventListener('cancel', focusCanvas);
+  }
+
+  onFiles('import-samples', 'samples-input', function (files) {
+    showStatus('Importing...');
+    Module.copingImportFiles(files, SAMPLES_DIR).then(function (result) {
+      var text = 'Imported ' + result.written.length + ' sample(s)';
+      if (result.renamed.length) text += ', renamed ' + result.renamed.length + ' to fit the tracker';
+      if (result.skipped.length) text += ', skipped (not .wav): ' + result.skipped.join(', ');
+      showStatus(text);
+    }).catch(reportError('Import'));
+  });
+
+  onFiles('import-zip', 'zip-input', function (files) {
+    if (!window.confirm('Import "' + files[0].name + '"? Files with the same name are overwritten.')) {
+      focusCanvas();
+      return;
+    }
+    showStatus('Importing...');
+    Module.copingImportFiles(files, SAMPLES_DIR).then(function (result) {
+      showStatus('Imported ' + result.written.length + ' file(s)');
+      // the running tracker still has the old project in memory and would save it over the imported one
+      if (result.written.length && !Module.copingPersistenceError
+          && window.confirm('Import done. Reload now to open the imported data?')) {
+        window.location.reload();
+      }
+      focusCanvas();
+    }).catch(reportError('Import'));
+  });
+
+  onButton('export-zip', function () {
+    showStatus('Exporting...');
+    Module.copingExportZip().then(function () {
+      showStatus('Export downloaded');
+    }).catch(reportError('Export'));
+  });
+
+  onButton('save-now', function (button) {
+    Module.copingSync().then(function () {
+      showStatus('Saved in this browser');
+    }).catch(reportError('Saving'));
+  });
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

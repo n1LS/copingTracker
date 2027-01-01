@@ -51,7 +51,7 @@ constexpr size_t MarkerCount = 3;
  ******************************************************************************/
 
 RomplerSlotField::RomplerSlotField(const GUIPoint &position, Variable &slot) : UIField(position), slot_(slot) {
-  focusWidth_ = 3;
+  focusWidth_ = 1;
 }
 
 void RomplerSlotField::Draw(GUIWindow &w, int offset) {
@@ -107,7 +107,7 @@ void RomplerSlotField::OnClick() {
 
 int RomplerSlotField::GetFocusOffset() {
   // each slot box is 3 characters wide
-  return 3 * std::clamp(slot_.GetInt(), 0, RomplerInstrument::SlotCount - 1);
+  return 1 + 3 * std::clamp(slot_.GetInt(), 0, RomplerInstrument::SlotCount - 1);
 }
 
 RomplerNoteField::RomplerNoteField(const GUIPoint &position, Variable &v, const char *format)

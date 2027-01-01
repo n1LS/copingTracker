@@ -93,6 +93,8 @@ In the tables, **Type** is `chord` (exact match), `chord, either order`, or
 
 > Host mapping lives in `sources/Adapters/Host/system/input.cpp` (`scanKeys()`).
 > On the device the same buttons are physical keys / virtual (mirrorUI) buttons.
+> The web build uses the same keys and also shows the nine buttons on the page (`sources/Adapters/Web/shell/shell.html`),
+> held buttons are merged with the keyboard (`HostEventManager::SetVirtualButtonMask`).
 
 In the tables below a **modifier** is one of `ALT`, `NAV`, `EDIT`, `ENTER`;
 a **direction** is one of `UP`, `DOWN`, `LEFT`, `RIGHT`.

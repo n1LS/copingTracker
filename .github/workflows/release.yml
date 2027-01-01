@@ -96,12 +96,19 @@ jobs:
           name: bootloader-${{ github.sha }}
           path: artifacts/bootloader
 
+      - name: Download web build
+        uses: actions/download-artifact@v4
+        with:
+          name: web-${{ github.sha }}
+          path: artifacts/web
+
       - name: Name the release files
         run: |
           set -euo pipefail
           mkdir release-files
           cp artifacts/firmware/copingTracker.patched.uf2 "release-files/copingTracker-${TAG}.uf2"
           cp artifacts/bootloader/PatchBay.uf2 "release-files/PatchBay-${TAG}.uf2"
+          (cd artifacts/web && zip -q -r "$GITHUB_WORKSPACE/release-files/copingTracker-${TAG}-web.zip" .)
           ls -l release-files
 
       - name: Create GitHub Release
@@ -147,3 +154,31 @@ jobs:
           curl --fail-with-body --silent --show-error \
             -H "Content-Type: application/json" \
             -d @- "$DISCORD_WEBHOOK_URL"
+
+  # the web build goes to the web server after the release is made. The secrets log in to the SFTP server in the
+  # folder the account starts in, so the files go to the relative path "."
+  deploy-web:
+    needs: [build, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      FTP_HOST: ${{ secrets.FTP_HOST }}
+      FTP_USER: ${{ secrets.FTP_USER }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+
+    steps:
+      - name: Download web build
+        uses: actions/download-artifact@v4
+        with:
+          name: web-${{ github.sha }}
+          path: web
+
+      - name: Upload to the web server over SFTP
+        run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y lftp
+          # sftp:auto-confirm accepts the server's host key without checking it against a known one
+          lftp -u "$FTP_USER","$FTP_PASSWORD" \
+            -e "set sftp:auto-confirm yes; mirror -R --verbose web .; bye" \
+            "sftp://$FTP_HOST"

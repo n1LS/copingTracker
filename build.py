@@ -8,6 +8,28 @@ import time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SDK = ROOT / "sources/Externals/pico-sdk"
+VENV = ROOT / ".venv"
+REQUIREMENTS = ROOT / "tools/requirements.txt"
+
+def ensure_venv():
+    """Runs the build inside .venv with the packages of tools/requirements.txt, so the prebuild tools do not depend
+    on whichever Python is linked as python3. The venv is created on the first run and updated when the
+    requirements change. CI (--ci) installs the requirements itself and keeps its own Python."""
+    if "--ci" in sys.argv or os.environ.get("COPING_NO_VENV"):
+        return
+    bindir = VENV / ("Scripts" if os.name == "nt" else "bin")
+    python = bindir / ("python.exe" if os.name == "nt" else "python")
+    if not python.exists():
+        print(f"Creating {VENV.name} for the build tools...", flush=True)
+        subprocess.run([sys.executable, "-m", "venv", str(VENV)], check=True)
+    stamp = VENV / ".requirements"
+    wanted = REQUIREMENTS.read_text()
+    if not stamp.exists() or stamp.read_text() != wanted:
+        print(f"Installing {REQUIREMENTS.relative_to(ROOT)} into {VENV.name}...", flush=True)
+        subprocess.run([str(python), "-m", "pip", "install", "-q", "--disable-pip-version-check", "-r", str(REQUIREMENTS)], check=True)
+        stamp.write_text(wanted)
+    if Path(sys.prefix).resolve() != VENV.resolve():
+        os.execv(str(python), [str(python), str(Path(__file__).resolve()), *sys.argv[1:]])
 
 def load_env():
     path = ROOT / ".env"
@@ -131,12 +153,14 @@ def prebuild(args):
 
 
 def main():
+    ensure_venv()
     load_env()
     parser = argparse.ArgumentParser()
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--pre", action="store_true")
     parser.add_argument("--bootloader", action="store_true")
     parser.add_argument("--host", action="store_true")
+    parser.add_argument("--web", action="store_true", help="browser build with Emscripten")
     parser.add_argument("--minimal-gm", action="store_true")
     parser.add_argument(
         "--manual",
@@ -166,8 +190,8 @@ def main():
         cxxflags = os.environ.get("CXXFLAGS", "")
         if "cstdint" not in cxxflags:
             os.environ["CXXFLAGS"] = f"{cxxflags} -include cstdint".strip()
-    if args.host and args.bootloader:
-        parser.error("--host and --bootloader are mutually exclusive")
+    if args.host + args.web + args.bootloader > 1:
+        parser.error("--host, --web and --bootloader are mutually exclusive")
     start = time.monotonic()
     try:
         if not args.quick:
@@ -193,6 +217,26 @@ def main():
                     "Running host",
                     ["./build-host/main/copingTracker"],
                 )
+        elif args.web:
+            if not args.quick:
+                web_cfg = [
+                    "emcmake", "cmake",
+                    "-S", "sources/Adapters/Web",
+                    "-B", "build-web",
+                    "-DCMAKE_BUILD_TYPE=Release",
+                ]
+                if shutil.which("ninja"):
+                    web_cfg += ["-G", "Ninja"]
+                if not args.ci:
+                    web_cfg += ["-DCMAKE_C_FLAGS=-w", "-DCMAKE_CXX_FLAGS=-w"]
+                step("Configuring web", web_cfg)
+            step(
+                "Building web",
+                ["cmake", "--build", "build-web", f"-j{args.jobs}"],
+            )
+            if not args.build_only:
+                print("\n  http://localhost:8000/index.html")
+                run([sys.executable, "-m", "http.server", "--bind", "127.0.0.1", "-d", "build-web/main", "8000"])
         else:
             toolchain = os.environ.get("PICO_TOOLCHAIN_FILE")
             if not args.quick and not toolchain:
